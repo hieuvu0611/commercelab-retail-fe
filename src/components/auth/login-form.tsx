@@ -13,6 +13,8 @@ import { useI18n, type MessageKey } from '@/i18n'
 import { safeCallbackUrl } from '@/utils/safe-redirect'
 import { LoginFormSchema, type LoginFormInput } from '@/validations/auth'
 import { FormAlert } from './form-alert'
+import { MfaStep } from './mfa-step'
+import { decodeMfaChallenge, type MfaChallenge, type MfaProof } from '@/auth/mfa-challenge'
 
 const ERROR_MESSAGE_KEYS: Record<string, MessageKey> = {
   CredentialsSignin: 'auth.error.credentials',
@@ -44,6 +46,8 @@ export function LoginForm({
   const router = useRouter()
   const { t } = useI18n()
   const [formError, setFormError] = useState<string>()
+  const [challenge, setChallenge] = useState<MfaChallenge>()
+  const [notice, setNotice] = useState<string>()
   const resolvedHeading =
     heading ?? (requireStaff ? t('auth.staffSignInHeading') : t('auth.signInHeading'))
   const resolvedSubmitLabel = submitLabel ?? t('auth.signInButton')
@@ -58,16 +62,48 @@ export function LoginForm({
 
   async function onSubmit(values: LoginFormInput) {
     setFormError(undefined)
+    setNotice(undefined)
     const result = await signIn('credentials', {
       redirect: false,
       email: values.email,
       password: values.password,
     })
+    const required = decodeMfaChallenge(result?.error)
+    if (required) {
+      setChallenge(required)
+      return
+    }
     if (!result || result.error || !result.ok) {
       const key = ERROR_MESSAGE_KEYS[result?.error ?? ''] ?? 'auth.error.loginFallback'
       setFormError(t(key))
       return
     }
+    await enter()
+  }
+
+  async function onVerify(proof: MfaProof): Promise<string | undefined> {
+    const result = await signIn('credentials', {
+      redirect: false,
+      challengeToken: challenge!.token,
+      ...proof,
+    })
+    if (result?.error === 'MFA_CHALLENGE_EXPIRED') {
+      setChallenge(undefined)
+      setFormError(t('mfa.expired'))
+      return undefined
+    }
+    if (!result || result.error || !result.ok) {
+      return t(
+        result?.error === 'TOO_MANY_ATTEMPTS'
+          ? 'auth.error.tooManyLoginAttempts'
+          : 'mfa.invalidCode'
+      )
+    }
+    await enter()
+    return undefined
+  }
+
+  async function enter() {
     if (requireStaff) {
       const current = await getSession()
       if (!isStaff(current?.user)) {
@@ -80,6 +116,18 @@ export function LoginForm({
     router.refresh()
   }
 
+  if (challenge)
+    return (
+      <MfaStep
+        challenge={challenge}
+        onVerify={onVerify}
+        onRestart={(message) => {
+          setChallenge(undefined)
+          setNotice(message)
+        }}
+      />
+    )
+
   return (
     <section className="max-w-[28rem] border-t-4 border-ink pt-6">
       <h1 className="text-3xl">{resolvedHeading}</h1>
@@ -89,12 +137,9 @@ export function LoginForm({
         className="mt-6 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        {statusMessage && (
-          <p
-            role="status"
-            className="border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink"
-          >
-            {statusMessage}
+        {(notice ?? statusMessage) && (
+          <p role="status" className="border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink">
+            {notice ?? statusMessage}
           </p>
         )}
         <FormAlert message={formError} />

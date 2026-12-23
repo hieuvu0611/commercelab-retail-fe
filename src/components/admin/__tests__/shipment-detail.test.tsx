@@ -249,9 +249,7 @@ describe('ShipmentAdminDetail', () => {
       shipment({ status: 'DELIVERED', version: 5, paymentMethod: 'COD' })
     )
     wrap()
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Confirm COD Collected/i })
-    )
+    await userEvent.click(await screen.findByRole('button', { name: /Confirm COD Collected/i }))
     expect(api.deliverShipment).toHaveBeenCalledWith('SHP-O-001', 4)
     expect(await screen.findByText(/Carrier COD collection confirmed/i)).toBeInTheDocument()
 
@@ -266,14 +264,26 @@ describe('ShipmentAdminDetail', () => {
       shipment({ status: 'DELIVERY_FAILED', version: 7, paymentMethod: 'COD' })
     )
     wrap()
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Delivery Failed/i })
-    )
+    await userEvent.click(await screen.findByRole('button', { name: /Delivery Failed/i }))
     expect(api.failShipmentDelivery).toHaveBeenCalledWith(
       'SHP-O-001',
       6,
       'Carrier delivery failed or customer rejected parcel'
     )
     expect(await screen.findByText(/Delivery marked failed/i)).toBeInTheDocument()
+  })
+
+  it('confirms delivery of a handed-over prepaid parcel', async () => {
+    api.getShipment.mockResolvedValue(
+      shipment({ status: 'HANDED_OVER', version: 4, paymentMethod: 'PREPAID' })
+    )
+    api.deliverShipment.mockResolvedValue(
+      shipment({ status: 'DELIVERED', version: 5, paymentMethod: 'PREPAID' })
+    )
+    wrap()
+    await userEvent.click(await screen.findByRole('button', { name: /Confirm delivered/i }))
+    expect(api.deliverShipment).toHaveBeenCalledWith('SHP-O-001', 4)
+    expect(await screen.findByText(/Delivery confirmed/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /COD/i })).not.toBeInTheDocument()
   })
 })

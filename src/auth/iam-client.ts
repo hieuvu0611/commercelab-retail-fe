@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MfaRequiredError, type MfaProof } from './mfa-challenge'
 import { IamError, type IamClient, type IamSession, type RefreshedTokens } from './types'
 
 const REQUEST_TIMEOUT_MS = 10_000
@@ -36,6 +37,17 @@ const loginSchema = z.object({
     refreshToken: z.string().min(1),
   }),
 })
+
+const signInSchema = z.union([
+  z.object({
+    data: z.object({
+      mfaRequired: z.literal(true),
+      mfaEnrolled: z.boolean(),
+      challengeToken: z.string().min(1),
+    }),
+  }),
+  loginSchema,
+])
 
 const refreshSchema = z.object({
   data: z.object({ accessToken: z.string().min(1), refreshToken: z.string().min(1) }),
@@ -94,22 +106,33 @@ export function createHttpIamClient({
     return parsed.data
   }
 
+  function toSession(data: z.infer<typeof loginSchema>['data']): IamSession {
+    return {
+      user: {
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        ...(data.phone !== undefined && { phone: data.phone }),
+        roles: data.roles,
+        warehouseScopes: data.warehouseScopes,
+      },
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      accessTokenExpires: tokenExpiry(data.accessToken, now()),
+    }
+  }
+
   return {
     async login(email, password): Promise<IamSession> {
-      const { data } = await post('/auth/login', { email, password }, loginSchema)
-      return {
-        user: {
-          id: data.id,
-          name: data.name,
-          email: data.email,
-          ...(data.phone !== undefined && { phone: data.phone }),
-          roles: data.roles,
-          warehouseScopes: data.warehouseScopes,
-        },
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        accessTokenExpires: tokenExpiry(data.accessToken, now()),
-      }
+      const { data } = await post('/auth/login', { email, password }, signInSchema)
+      if ('mfaRequired' in data)
+        throw new MfaRequiredError({ token: data.challengeToken, enrolled: data.mfaEnrolled })
+      return toSession(data)
+    },
+
+    async verifyMfa(challengeToken: string, proof: MfaProof): Promise<IamSession> {
+      const { data } = await post('/auth/mfa/verify', { challengeToken, ...proof }, loginSchema)
+      return toSession(data)
     },
 
     async refresh(refreshToken): Promise<RefreshedTokens> {

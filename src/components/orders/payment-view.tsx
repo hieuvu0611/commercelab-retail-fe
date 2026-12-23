@@ -5,7 +5,15 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { describePayment, isPaidStatus, type PaymentTone } from '@/orders/order-state'
-import { getOrder, orderKey, reportPaymentOutcome } from '@/orders/order-api'
+import { useI18n } from '@/i18n'
+import {
+  getOrder,
+  getPaymentMode,
+  orderKey,
+  paymentConfigKey,
+  processLocalPayment,
+  reportPaymentOutcome,
+} from '@/orders/order-api'
 import type { Order, SimulatorOutcome } from '@/types/order'
 
 const POLL_MS = 3000
@@ -51,6 +59,14 @@ export function PaymentView({ orderId }: { orderId: string }) {
       queryClient.setQueryData(orderKey(orderId), updated)
     },
   })
+  const { t } = useI18n()
+  const paymentMode = useQuery({ queryKey: paymentConfigKey, queryFn: getPaymentMode })
+  const pay = useMutation({
+    mutationFn: () => processLocalPayment(order.data!.paymentAttemptId),
+    onSuccess: (updated: Order) => {
+      queryClient.setQueryData(orderKey(orderId), updated)
+    },
+  })
   const isConfirmed = order.data ? isPaidStatus(order.data.status) : false
   useEffect(() => {
     // A confirmed order empties the cart on the server.
@@ -72,8 +88,10 @@ export function PaymentView({ orderId }: { orderId: string }) {
 
   const view = describePayment(order.data)
   const isCOD = order.data.paymentMethod === 'COD'
+  const canPayLocally =
+    !isCOD && paymentMode.data === 'local' && order.data.status === 'RESERVED'
   const actions =
-    isCOD
+    isCOD || paymentMode.data !== 'simulator'
       ? []
       : order.data.status === 'RESERVED'
         ? WAITING_ACTIONS
@@ -118,6 +136,38 @@ export function PaymentView({ orderId }: { orderId: string }) {
           </Link>
         )}
       </section>
+
+      {canPayLocally && (
+        <section
+          aria-labelledby="local-payment-heading"
+          aria-busy={pay.isPending}
+          className="border-t border-rule-2 pt-4"
+        >
+          <h2 id="local-payment-heading" className="font-label text-lg text-ink">
+            {t('payment.local.heading')}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{t('payment.local.notice')}</p>
+          {pay.isError && (
+            <div className="mt-3">
+              <FormAlert message={t('payment.local.error')} />
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={pay.isPending}
+            onClick={() => pay.mutate()}
+            className="btn btn-primary mt-3 inline-flex items-center gap-2"
+          >
+            {pay.isPending && (
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+              />
+            )}
+            {pay.isPending ? t('payment.local.processing') : t('payment.local.pay')}
+          </button>
+        </section>
+      )}
 
       {actions.length > 0 && (
         <section aria-labelledby="simulator-heading" className="border-t border-rule-2 pt-4">

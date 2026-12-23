@@ -18,6 +18,7 @@ function selectIamClient(): IamClient {
     }
     return {
       login: refuse,
+      verifyMfa: refuse,
       refresh: refuse,
       logout: refuse,
       changePassword: refuse,
@@ -39,6 +40,9 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
+        challengeToken: { label: 'Challenge', type: 'text' },
+        code: { label: 'Code', type: 'text' },
+        recoveryCode: { label: 'Recovery code', type: 'text' },
       },
       authorize: (credentials) => callbacks.authorize(credentials),
     }),

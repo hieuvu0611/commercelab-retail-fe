@@ -20,13 +20,13 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <SkipLink />
-      <div className="shell-container grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 py-3 [grid-template-areas:'brand_actions'_'search_search'] md:grid-cols-[auto_minmax(0,36rem)_1fr] md:[grid-template-areas:'brand_search_actions']">
+      <div className="shell-container grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-3 py-3 sm:gap-x-4 [grid-template-areas:'brand_actions'_'search_search'] md:grid-cols-[auto_minmax(0,36rem)_1fr] md:[grid-template-areas:'brand_search_actions']">
         <div className="[grid-area:brand]">
           <Wordmark href={STOREFRONT_ROUTES.home} />
         </div>
         <HeaderSearchForm />
-        <div className="flex items-center justify-end gap-1 [grid-area:actions]">
-          <LocaleSwitcher className="mr-1" />
+        <div className="flex items-center justify-end [grid-area:actions] sm:gap-1">
+          <LocaleSwitcher className="sm:mr-1" />
           <SessionNotificationBell />
           <CartButton />
           <AccountMenu />

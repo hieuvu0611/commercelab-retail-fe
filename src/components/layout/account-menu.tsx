@@ -76,7 +76,7 @@ export function AccountMenu() {
         className="font-label inline-flex h-11 items-center gap-2 rounded-control px-3 text-sm text-ink transition-colors duration-150 hover:bg-paper-2 active:bg-paper-3"
       >
         <UserRound aria-hidden className="size-5" />
-        <span>{t('header.account')}</span>
+        <span className="sr-only sm:not-sr-only">{t('header.account')}</span>
       </button>
       {isOpen && (
         <ul

@@ -17,7 +17,7 @@ import {
 import { FormAlert } from '@/components/auth/form-alert'
 import { useI18n } from '@/i18n'
 import { fetchManagementMetrics, METRICS_KEY } from '@/metrics/metrics-api'
-import { formatCurrency } from '@/utils/format'
+import { formatVnd } from '@/catalog/money'
 import { cn } from '@/utils/tw-merge'
 import { StaffOnly } from './staff-only'
 
@@ -129,13 +129,13 @@ function ManagementDashboardView() {
                 </span>
               </div>
               <div className="text-2xl font-bold tracking-tight text-ink">
-                {formatCurrency(metrics.overview.netCollectionVnd)}
+                {formatVnd(metrics.overview.netCollectionVnd)}
               </div>
               <p className="text-[11px] text-muted">
                 {t('admin.dashboard.kpi.collected')}:{' '}
-                {formatCurrency(metrics.overview.grossCollectedVnd)} ·{' '}
+                {formatVnd(metrics.overview.grossCollectedVnd)} ·{' '}
                 {t('admin.dashboard.kpi.refunded')}:{' '}
-                {formatCurrency(metrics.overview.totalRefundedVnd)}
+                {formatVnd(metrics.overview.totalRefundedVnd)}
               </p>
             </div>
 

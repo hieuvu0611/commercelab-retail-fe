@@ -312,3 +312,55 @@ export function DeactivatePanel({
     </Panel>
   )
 }
+
+export function ResetMfaPanel({
+  user,
+  onSubmit,
+  onCancel,
+}: {
+  user: AdminUser
+  onSubmit: (values: DeactivateFormInput) => Promise<void>
+  onCancel: () => void
+}) {
+  const [formError, setFormError] = useState<string>()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<DeactivateFormInput>({
+    resolver: zodResolver(DeactivateFormSchema),
+    defaultValues: { reason: '' },
+  })
+
+  async function submit(values: DeactivateFormInput) {
+    setFormError(undefined)
+    try {
+      await onSubmit(values)
+    } catch (error) {
+      if (placeServerErrors<DeactivateFormInput>(error, ['reason'], setError)) return
+      setFormError(adminFailureMessage(error))
+    }
+  }
+
+  return (
+    <Panel title={`Reset verification for ${user.fullName}`} onCancel={onCancel}>
+      <p className="mt-2 text-sm text-ink-2">
+        {user.email} will be signed out everywhere and must set up two-step verification again at the
+        next sign-in. This is recorded in the audit log.
+      </p>
+      <form
+        noValidate
+        onSubmit={handleSubmit(submit)}
+        className="mt-4 flex flex-col gap-5"
+        aria-busy={isSubmitting}
+      >
+        <FormAlert message={formError} />
+        <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
+          {isSubmitting ? 'Resetting…' : 'Reset verification'}
+        </button>
+      </form>
+    </Panel>
+  )
+}

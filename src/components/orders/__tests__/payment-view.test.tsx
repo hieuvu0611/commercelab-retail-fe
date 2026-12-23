@@ -6,9 +6,14 @@ import { PaymentView } from '../payment-view'
 
 const mockGetOrder = jest.fn<Promise<Order>, [string]>()
 const mockReport = jest.fn<Promise<Order>, [string, string]>()
+const mockMode = jest.fn<Promise<string>, []>()
+const mockPay = jest.fn<Promise<Order>, [string]>()
 jest.mock('@/orders/order-api', () => ({
   orderKey: (id: string) => ['order', id],
   getOrder: (id: string) => mockGetOrder(id),
+  paymentConfigKey: ['payment-config'],
+  getPaymentMode: () => mockMode(),
+  processLocalPayment: (attempt: string) => mockPay(attempt),
   reportPaymentOutcome: (attempt: string, outcome: string) => mockReport(attempt, outcome),
 }))
 jest.mock('next/link', () => ({
@@ -44,6 +49,30 @@ function renderView() {
 beforeEach(() => {
   jest.clearAllMocks()
   mockGetOrder.mockResolvedValue(ORDER)
+  mockMode.mockResolvedValue('simulator')
+})
+
+describe('PaymentView with local payment', () => {
+  it('shows a processing state and then the result, without the simulator', async () => {
+    const user = userEvent.setup()
+    mockMode.mockResolvedValue('local')
+    let finish: (order: Order) => void = () => {}
+    mockPay.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    renderView()
+
+    await user.click(await screen.findByRole('button', { name: 'Pay now' }))
+    expect(screen.getByRole('button', { name: /Processing payment/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Pay successfully' })).not.toBeInTheDocument()
+
+    finish({
+      ...ORDER,
+      status: 'FAILED_CLOSED',
+      paymentStatus: 'FAILED',
+      failureCode: 'PAYMENT_FAILED',
+    })
+    expect(await screen.findByRole('link', { name: 'Back to cart' })).toBeInTheDocument()
+    expect(mockPay).toHaveBeenCalledWith('PAY-O-001')
+  })
 })
 
 describe('PaymentView', () => {

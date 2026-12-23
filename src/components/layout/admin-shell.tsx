@@ -36,7 +36,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className="sticky top-0 z-(--z-sticky-nav) flex h-14 items-center gap-3 border-b border-rule bg-paper px-4">
+      <header className="sticky top-0 z-(--z-sticky-nav) flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule bg-paper px-4 py-1">
         <button
           ref={menuButtonRef}
           type="button"

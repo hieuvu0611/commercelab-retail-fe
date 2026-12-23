@@ -1,4 +1,5 @@
 import type { DefaultSession } from 'next-auth'
+import type { MfaProof } from './mfa-challenge'
 
 /** What the app knows about the signed-in person. */
 export interface SessionUser {
@@ -27,6 +28,7 @@ export interface RefreshedTokens {
 /** Talks to the IAM service (through the gateway). */
 export interface IamClient {
   login(email: string, password: string): Promise<IamSession>
+  verifyMfa(challengeToken: string, proof: MfaProof): Promise<IamSession>
   refresh(refreshToken: string): Promise<RefreshedTokens>
   /** Revokes the refresh-token family on the server. Idempotent. */
   logout(refreshToken: string): Promise<void>

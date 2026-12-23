@@ -99,7 +99,10 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     label: 'Settings',
     labelKey: 'admin.nav.group.settings',
-    links: [{ label: 'Staff users', labelKey: 'admin.nav.link.staffUsers', href: '/admin/users' }],
+    links: [
+      { label: 'Staff users', labelKey: 'admin.nav.link.staffUsers', href: '/admin/users' },
+      { label: 'Reliability', labelKey: 'admin.nav.link.reliability', href: '/admin/reliability' },
+    ],
   },
 ]
 

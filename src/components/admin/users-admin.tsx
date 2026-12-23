@@ -7,7 +7,13 @@ import { ACCESS_ADMIN_ROLE, roleLabel } from '@/configs/roles'
 import { ApiError } from '@/services/api/api-error'
 import { storefrontApi } from '@/services/api/clients'
 import { FormAlert } from '@/components/auth/form-alert'
-import { CreateStaffPanel, DeactivatePanel, EditRolesPanel, type AdminUser } from './user-forms'
+import {
+  CreateStaffPanel,
+  DeactivatePanel,
+  EditRolesPanel,
+  ResetMfaPanel,
+  type AdminUser,
+} from './user-forms'
 
 const PAGE_SIZE = 25
 const USERS_KEY = 'admin-users'
@@ -16,6 +22,7 @@ type Panel =
   | { kind: 'create' }
   | { kind: 'roles'; user: AdminUser }
   | { kind: 'deactivate'; user: AdminUser }
+  | { kind: 'reset-mfa'; user: AdminUser }
 
 interface UsersPage {
   items: AdminUser[]
@@ -72,6 +79,15 @@ export function UsersAdmin() {
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       storefrontApi.post(
         `/admin/users/${id}/deactivate`,
+        { reason },
+        { skipUnauthorizedHandler: true }
+      ),
+  })
+
+  const resetMfa = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      storefrontApi.post(
+        `/admin/users/${id}/mfa/reset`,
         { reason },
         { skipUnauthorizedHandler: true }
       ),
@@ -174,6 +190,17 @@ export function UsersAdmin() {
         />
       )}
 
+      {panel?.kind === 'reset-mfa' && (
+        <ResetMfaPanel
+          user={panel.user}
+          onCancel={() => setPanel(null)}
+          onSubmit={async (values) => {
+            await resetMfa.mutateAsync({ id: panel.user.id, reason: values.reason })
+            await finish('Two-step verification was reset.')
+          }}
+        />
+      )}
+
       <div className="relative mt-8 overflow-x-auto">
         {users.isError ? (
           <FormAlert
@@ -241,6 +268,19 @@ export function UsersAdmin() {
                           >
                             Change roles
                           </button>
+                          {user.roles.some((grant) => grant.role !== 'CUSTOMER') && (
+                            <button
+                              type="button"
+                              className="font-label min-h-11 text-ink underline"
+                              onClick={() => {
+                                setNotice(undefined)
+                                setPanel({ kind: 'reset-mfa', user })
+                              }}
+                              aria-label={`Reset verification for ${user.fullName}`}
+                            >
+                              Reset verification
+                            </button>
+                          )}
                           {user.isActive && (
                             <button
                               type="button"
