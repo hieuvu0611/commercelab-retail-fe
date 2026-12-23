@@ -254,16 +254,13 @@ function applyCarrierEvent(body: Record<string, unknown>, deps: FulfillmentMockD
 
   const time = deps.now()
   shipment.seenEventIds.add(eventId)
-  const nextStatus =
-    event === 'DELIVERY_FAILED' && shipment.paymentMethod === 'COD'
-      ? ('RETURN_TO_SENDER' as ShipmentStatus)
-      : (event as ShipmentStatus)
+  const nextStatus = event as ShipmentStatus
 
   recordChange(
     shipment,
     nextStatus,
     {
-      label: nextStatus === 'RETURN_TO_SENDER' ? 'Delivery failed: Return to sender' : CARRIER_LABELS[event],
+      label: CARRIER_LABELS[event],
       status: nextStatus as MockStatus,
       ...(event === 'DELIVERY_FAILED' && { reason }),
     },
@@ -277,13 +274,6 @@ function applyCarrierEvent(body: Record<string, unknown>, deps: FulfillmentMockD
       if (order.paymentMethod === 'COD') {
         order.paymentStatus = 'COLLECTED'
       }
-    }
-  }
-  if (event === 'DELIVERY_FAILED') {
-    const order = deps.orders.orders.get(orderId)
-    if (order && order.paymentMethod === 'COD') {
-      order.paymentStatus = 'COD_CANCELLED'
-      order.status = 'FAILED_CLOSED'
     }
   }
   return ok({ status: nextStatus, applied: true, duplicate: false }, 'Notice applied')

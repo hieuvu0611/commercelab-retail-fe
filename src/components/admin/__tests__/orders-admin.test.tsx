@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { I18nProvider } from '@/i18n'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { StaffOrderRow } from '@/types/order'
@@ -203,5 +204,65 @@ describe('OrderAdminDetail', () => {
     api.getStaffOrder.mockRejectedValue(new Error('404'))
     wrap(<OrderAdminDetail orderId="O-999" />)
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load this order/i)
+  })
+})
+
+describe('replacement order in the staff screens', () => {
+  const exchangeRow = row({
+    status: 'CONFIRMED',
+    paymentStatus: 'CAPTURED',
+    paymentMethod: 'EXCHANGE',
+    totalPayableVnd: 0,
+  })
+  const replacement = {
+    ...exchangeRow,
+    paymentAttemptId: '',
+    expiresAt: null,
+    refundObligationVnd: 0,
+    subtotalVnd: 600000,
+    discountVnd: 600000,
+    shippingFeeVnd: 0,
+    voucherCode: null,
+    lines: [
+      {
+        skuId: 'A',
+        skuName: 'City Backpack',
+        imageUrl: null,
+        quantity: 2,
+        unitPriceVnd: 300000,
+        lineSubtotalVnd: 600000,
+        lineDiscountVnd: 600000,
+        lineNetPayableVnd: 0,
+        allocatedUnitPaidVnd: 0,
+      },
+    ],
+  }
+
+  it('shows the exchange instead of a captured payment in the list', async () => {
+    api.listStaffOrders.mockResolvedValue({ items: [exchangeRow], total: 1, pageCount: 1 })
+    wrap(<OrdersAdmin />)
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Exchange replacement')).toBeInTheDocument()
+    expect(within(table).queryByText('Captured')).not.toBeInTheDocument()
+  })
+
+  it('shows the method and exchange credit in the detail, with no payment status', async () => {
+    api.getStaffOrder.mockResolvedValue(replacement)
+    wrap(<OrderAdminDetail orderId="O-002" />)
+    expect(await screen.findByText('Exchange replacement')).toBeInTheDocument()
+    expect(screen.getAllByText('Exchange credit')).toHaveLength(2)
+    expect(screen.queryByText('Payment status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/voucher|captured|prepaid/i)).not.toBeInTheDocument()
+  })
+
+  it('labels the detail in Vietnamese', async () => {
+    api.getStaffOrder.mockResolvedValue(replacement)
+    wrap(
+      <I18nProvider initialLocale="vi">
+        <OrderAdminDetail orderId="O-002" />
+      </I18nProvider>
+    )
+    expect(await screen.findByText('Đơn đổi hàng')).toBeInTheDocument()
+    expect(screen.getAllByText('Khấu trừ đổi hàng')).toHaveLength(2)
   })
 })

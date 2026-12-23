@@ -1,8 +1,12 @@
 import { ApiError } from '@/services/api/api-error'
 import type { ShipmentDetail, ShipmentStatus } from '@/types/fulfillment'
 
+export const WAREHOUSE_WORK_ROLES = ['WAREHOUSE_STAFF', 'WAREHOUSE_MGR'] as const
+
+export const DELIVERY_FOLLOW_UP_ROLES = ['DELIVERY_COORD', 'OPS_MGR', 'WAREHOUSE_MGR'] as const
+
 /** Roles that work the warehouse queue (GET /admin/shipments); the service limits them to their warehouses. */
-export const SHIPMENT_ROLES = ['WAREHOUSE_STAFF', 'WAREHOUSE_MGR'] as const
+export const SHIPMENT_ROLES = [...WAREHOUSE_WORK_ROLES, 'DELIVERY_COORD', 'OPS_MGR'] as const
 
 const STATUS_LABELS: Record<ShipmentStatus, string> = {
   PENDING_PICK: 'Waiting to be picked',
@@ -12,7 +16,8 @@ const STATUS_LABELS: Record<ShipmentStatus, string> = {
   IN_TRANSIT: 'In transit',
   DELIVERED: 'Delivered',
   DELIVERY_FAILED: 'Delivery failed',
-  RETURN_TO_SENDER: 'Return to sender (Delivery failed)',
+  RETURN_TO_SENDER: 'Returning to warehouse',
+  RETURNED_TO_WAREHOUSE: 'Returned to warehouse',
   PARTIALLY_DELIVERED: 'Partly delivered',
   PICK_BLOCKED: 'Blocked: stock shortage',
   STOPPED_FOR_CANCEL: 'Stopped for cancellation',
@@ -39,6 +44,10 @@ const PROBLEMS: Record<string, string> = {
   INVENTORY_HANDOVER_REJECTED:
     'Stock could not be released for this parcel. Nothing was handed over.',
   INVALID_STATE: 'This shipment cannot be changed in its current state.',
+  SHIPMENT_NOT_RETURNING: 'This shipment is not on its way back to the warehouse.',
+  SHIPMENT_NOT_DISPATCHED: 'This shipment is not waiting for a delivery follow-up.',
+  STOP_NOT_ALLOWED: 'Only a blocked parcel of a split order whose other parcel has left can be stopped.',
+  INVENTORY_RETURN_REJECTED: 'Stock could not record the returned units. Nothing was received.',
 }
 
 /** Words a refused or failed shipment action for the person at the bench. */

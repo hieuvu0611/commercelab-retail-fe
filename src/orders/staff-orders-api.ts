@@ -1,4 +1,4 @@
-import { storefrontApi } from '@/services/api/clients'
+import { backofficeApi, storefrontApi } from '@/services/api/clients'
 import type { OrderStatus, StaffOrderDetail } from '@/types/order'
 import { toStaffOrderDetail, toStaffOrderRow } from './adapters'
 
@@ -30,4 +30,33 @@ export async function listStaffOrders(query: StaffOrderQuery) {
 export async function getStaffOrder(orderId: string): Promise<StaffOrderDetail> {
   const { data } = await storefrontApi.get<unknown>(`/admin/orders/${encodeURIComponent(orderId)}`)
   return toStaffOrderDetail(data)
+}
+
+export const STAFF_CANCEL_REASONS = [
+  { code: 'CUSTOMER_REQUEST', label: 'Customer asked to cancel' },
+  { code: 'CUSTOMER_REFUSED', label: 'Customer refused or absent' },
+  { code: 'SELLER_FAULT', label: 'Seller fault' },
+  { code: 'STOCK_SHORTAGE', label: 'Stock shortage' },
+] as const
+export type StaffCancelReason = (typeof STAFF_CANCEL_REASONS)[number]['code']
+
+const quiet = { skipUnauthorizedHandler: true } as const
+
+export async function cancelOrderByStaff(
+  orderId: string,
+  input: { reasonCode: StaffCancelReason; note: string }
+): Promise<void> {
+  await storefrontApi.post<unknown>(`/admin/orders/${encodeURIComponent(orderId)}/cancel`, input, quiet)
+}
+
+export async function openUndeliveredRefund(
+  orderId: string,
+  input: { shipmentId: string; sellerFault: boolean }
+): Promise<{ returnId: string }> {
+  const { data } = await backofficeApi.post<{ returnId: string }>(
+    `/backoffice/orders/${encodeURIComponent(orderId)}/undelivered-refunds`,
+    input,
+    quiet
+  )
+  return { returnId: data.returnId }
 }

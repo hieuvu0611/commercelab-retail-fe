@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import type { TrackingQuantity } from '@/types/fulfillment'
 import { getOrderTracking, trackingKey } from '@/fulfillment/tracking-api'
 import { getOrderDetail, orderDetailKey } from '@/orders/order-api'
@@ -27,6 +28,8 @@ const LEFT_WAREHOUSE = new Set([
   'HANDED_OVER',
   'IN_TRANSIT',
   'DELIVERY_FAILED',
+  'RETURN_TO_SENDER',
+  'RETURNED_TO_WAREHOUSE',
   'PARTIALLY_DELIVERED',
 ])
 
@@ -34,6 +37,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeS
 
 /** One order with its frozen commercial snapshot. `isNew` shows the confirmation message right after paying. */
 export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: boolean }) {
+  const { t } = useI18n()
   const [returnParcel, setReturnParcel] = useState<number | null>(null)
   const order = useQuery({
     queryKey: orderDetailKey(orderId),
@@ -64,6 +68,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
 
   const data = order.data
   const isCOD = data.paymentMethod === 'COD'
+  const isExchange = data.paymentMethod === 'EXCHANGE'
   const isConfirmed = isPaidStatus(data.status)
   const needsPayment = (data.status === 'RESERVED' || data.status === 'UNKNOWN_HOLD') && !isCOD
   const payment = describePayment(data)
@@ -102,7 +107,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
     : isDelivered && windowOpen(tracking.data?.returnWindowEndsAt)
       ? [{ index: 0, lines: linesForReturn(tracking.data?.quantities ?? [], true) }]
       : []
-  const eligibleReturns = returnOptions.filter((option) => option.lines.length > 0)
+  const eligibleReturns = isExchange ? [] : returnOptions.filter((option) => option.lines.length > 0)
   const selectedReturn = eligibleReturns.find((option) => option.index === returnParcel)
 
   return (
@@ -120,6 +125,11 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
           {isCOD && (
             <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
               COD
+            </span>
+          )}
+          {isExchange && (
+            <span className="rounded bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+              {t('order.exchange.method')}
             </span>
           )}
         </div>
@@ -152,7 +162,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
             {data.refund.status === 'COMPLETED' ? 'was completed.' : 'is pending.'}
           </p>
         )}
-        {canCancelOrder(data.status) && !isRefused && <CancelOrder orderId={data.orderId} />}
+        {canCancelOrder(data.status) && !isExchange && !isRefused && <CancelOrder orderId={data.orderId} />}
         {eligibleReturns.map(({ index }) => (
           <button
             key={index}
@@ -197,7 +207,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
               </p>
               {line.lineDiscountVnd > 0 && (
                 <p className="flex justify-between text-ink-2">
-                  <span>Voucher share</span>
+                  <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
                   <span>−{formatVnd(line.lineDiscountVnd)}</span>
                 </p>
               )}
@@ -214,7 +224,9 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
-            <dt className="text-ink-2">Voucher {data.voucherCode}</dt>
+            <dt className="text-ink-2">
+              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+            </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}

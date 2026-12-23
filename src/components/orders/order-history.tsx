@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { ORDERS_KEY, listOrders } from '@/orders/order-api'
 import { orderStatusLabel } from '@/orders/order-state'
 
@@ -13,6 +14,7 @@ const PAGE_SIZE = 10
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
 export function OrderHistory() {
+  const { t } = useI18n()
   const [page, setPage] = useState(1)
   const orders = useQuery({
     queryKey: [...ORDERS_KEY, page],
@@ -61,6 +63,11 @@ export function OrderHistory() {
                 {order.paymentMethod === 'COD' && (
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
                     COD
+                  </span>
+                )}
+                {order.paymentMethod === 'EXCHANGE' && (
+                  <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-semibold text-sky-800">
+                    {t('order.exchange.method')}
                   </span>
                 )}
               </div>

@@ -1,7 +1,8 @@
 import { ApiError } from '@/services/api/api-error'
 import {
   RETURN_REASONS,
-  type ReturnReasonCode,
+  type ReturnCaseReason,
+  UNDELIVERED_REASON,
   type ReturnStatus,
 } from '@/types/returns'
 
@@ -19,8 +20,10 @@ const STATUS_LABELS: Record<ReturnStatus, string> = {
 export const returnStatusLabel = (status: ReturnStatus): string =>
   STATUS_LABELS[status] ?? status
 
-export const returnReasonLabel = (reason: ReturnReasonCode): string =>
-  RETURN_REASONS.find((r) => r.code === reason)?.label ?? reason
+export const returnReasonLabel = (reason: ReturnCaseReason): string =>
+  reason === UNDELIVERED_REASON
+    ? 'Undelivered units'
+    : (RETURN_REASONS.find((r) => r.code === reason)?.label ?? reason)
 
 const PROBLEMS: Record<string, string> = {
   ORDER_NOT_DELIVERED: 'Only a delivered order can be returned.',

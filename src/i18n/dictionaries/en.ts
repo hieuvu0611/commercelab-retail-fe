@@ -161,6 +161,8 @@ export const en = {
     'Double-entry debit = credit journal and S3 reconciliation',
   'admin.dashboard.quickActions.ordersTitle': 'Order Management',
   'admin.dashboard.quickActions.ordersDesc': 'Look up orders, payments, and warehouse shipments',
+  'order.exchange.method': 'Exchange replacement',
+  'order.exchange.credit': 'Exchange credit',
   'payment.local.heading': 'Online payment',
   'payment.local.notice': 'Test payment: no real money moves. The bank may approve or decline it.',
   'payment.local.error': 'We could not process the payment. Please try again.',

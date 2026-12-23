@@ -15,6 +15,7 @@ export const TRACKING_STATUSES = [
   'DELIVERED',
   'DELIVERY_FAILED',
   'RETURN_TO_SENDER',
+  'RETURNED_TO_WAREHOUSE',
   'PARTIALLY_DELIVERED',
   'PICK_BLOCKED',
   'STOPPED_FOR_CANCEL',
@@ -81,6 +82,7 @@ export const SHIPMENT_STATUSES = [
   'DELIVERED',
   'DELIVERY_FAILED',
   'RETURN_TO_SENDER',
+  'RETURNED_TO_WAREHOUSE',
   'PARTIALLY_DELIVERED',
   'PICK_BLOCKED',
   'STOPPED_FOR_CANCEL',
@@ -110,11 +112,13 @@ export interface ShipmentLine {
   skuId: string
   orderedQuantity: number
   pickedQuantity: number
+  deliveredQuantity?: number
 }
 
 /** A shipment with its pick list: GET /admin/shipments/{id} and the answer of every change. */
 export interface ShipmentDetail extends ShipmentRow {
   stopConfirmedAt?: string
+  stopAllowed?: boolean
   stopRequestedAt?: string | null
   lines: ShipmentLine[]
   /** ISO timestamp; null until the carrier took the parcel. */

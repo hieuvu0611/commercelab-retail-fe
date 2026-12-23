@@ -123,3 +123,26 @@ export async function failShipmentDelivery(
   )
   return toShipmentDetail(data)
 }
+
+async function followUp(shipmentId: string, action: string, body: object): Promise<ShipmentDetail> {
+  const { data } = await storefrontApi.post<unknown>(path(shipmentId, action), body, quiet)
+  return toShipmentDetail(data)
+}
+
+export const redeliverShipment = (shipmentId: string, version: number) =>
+  followUp(shipmentId, '/redeliver', { version })
+
+export const returnShipmentToSender = (shipmentId: string, version: number, reason: string) =>
+  followUp(shipmentId, '/return-to-sender', { version, reason })
+
+export interface ReturnedLine {
+  skuId: string
+  passedQuantity: number
+  failedQuantity: number
+}
+
+export const receiveReturnedShipment = (shipmentId: string, version: number, lines: ReturnedLine[]) =>
+  followUp(shipmentId, '/receive-return', { version, lines })
+
+export const stopBlockedShipment = (shipmentId: string, version: number) =>
+  followUp(shipmentId, '/stop-blocked', { version })

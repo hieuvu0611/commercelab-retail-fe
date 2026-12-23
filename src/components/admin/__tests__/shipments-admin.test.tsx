@@ -96,3 +96,13 @@ describe('ShipmentsAdmin', () => {
     expect(api.listShipments).not.toHaveBeenCalled()
   })
 })
+
+describe('ShipmentsAdmin replacement parcel', () => {
+  it('labels it as an exchange replacement, not prepaid', async () => {
+    api.listShipments.mockResolvedValue({ items: [row({ paymentMethod: 'EXCHANGE' })], total: 1, pageCount: 1 })
+    wrap()
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Exchange replacement')).toBeInTheDocument()
+    expect(within(table).queryByText('Prepaid')).not.toBeInTheDocument()
+  })
+})

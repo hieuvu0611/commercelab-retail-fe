@@ -1,3 +1,4 @@
+import { returnReasonLabel } from '../return-state'
 import { toReturnCase, toReturnLine, toReturnRefund } from '../adapters'
 
 describe('returns adapters', () => {
@@ -78,5 +79,13 @@ describe('returns adapters', () => {
     expect(rma.reason).toBe('CHANGED_MIND')
     expect(rma.lines).toHaveLength(1)
     expect(rma.lines[0].skuId).toBe('BP-1')
+  })
+})
+
+describe('reason of a case opened for undelivered units', () => {
+  it('is kept and labelled instead of being read as a change of mind', () => {
+    const { reason } = toReturnCase({ returnId: 'RET-UND-SHP-O-1', reason: 'UNDELIVERED' })
+    expect(reason).toBe('UNDELIVERED')
+    expect(returnReasonLabel(reason)).toBe('Undelivered units')
   })
 })
