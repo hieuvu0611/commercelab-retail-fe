@@ -154,13 +154,14 @@ describe('ReturnDetailAdmin', () => {
       ...mockDetail,
       status: 'RECEIVED',
       lines: [{ ...mockDetail.lines[0], quantity: 2, receivedQuantity: 2 }],
+      refund: { amountVnd: 600000, goodsVnd: 600000, shippingVnd: 0, status: 'PENDING' },
     })
     api.listApprovals.mockResolvedValue([
       {
         id: 'APP-99',
         rmaId: 'RMA-001',
         makerUserId: 'maker-name', // Matches display name, not session.user.id
-        requestType: 'EXCEPTION_REFUND',
+        requestType: 'RETURN_REFUND',
         amountVnd: 600000,
         status: 'PENDING',
         reason: 'Over ceiling',
@@ -235,6 +236,30 @@ describe('ReturnDetailAdmin', () => {
     await renderDetail({ ...mockDetail, status: 'QC_PASSED', linkedOrderId: 'CLAIM-RMA-001' })
     expect(screen.getByRole('button', { name: /Create replacement order/i })).toBeInTheDocument()
     expect(screen.queryByText('CLAIM-RMA-001')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['RETURN_REFUND', 500001],
+    ['EXCEPTION_REFUND', 600000],
+  ])('ignores a pending %s approval of %d for a 600,000 return refund', async (requestType, amountVnd) => {
+    api.getBackofficeReturn.mockResolvedValue({
+      ...mockDetail,
+      status: 'QC_PASSED',
+      decidedAt: '2026-11-16T10:00:00.000Z',
+      refund: { amountVnd: 600000, goodsVnd: 600000, shippingVnd: 0, status: 'PENDING' },
+    })
+    api.listApprovals.mockResolvedValue([
+      { id: 'APP-7', rmaId: 'RMA-001', makerUserId: 'other', requestType, amountVnd, status: 'PENDING' },
+    ])
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ReturnDetailAdmin rmaId="RMA-001" />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByRole('button', { name: /Request High-Value Approval/i })).toBeInTheDocument()
+    expect(screen.queryByText(/Pending Approval: APP-7/)).not.toBeInTheDocument()
   })
 
   it.each(['QC_PASSED', 'REFUND_PENDING', 'REQUESTED'] as const)(

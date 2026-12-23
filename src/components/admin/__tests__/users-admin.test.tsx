@@ -10,6 +10,10 @@ const putMock = jest.fn()
 let sessionState: { data: unknown; status: string }
 
 jest.mock('next-auth/react', () => ({ useSession: () => sessionState }))
+jest.mock('../role-requests-panel', () => ({
+  ROLE_REQUESTS_KEY: 'admin-role-requests',
+  RoleRequestsPanel: () => <p>role requests panel</p>,
+}))
 jest.mock('@/services/api/clients', () => ({
   storefrontApi: {
     get: (...args: unknown[]) => getMock(...args),
@@ -92,6 +96,73 @@ describe('UsersAdmin permissions', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     expect(getMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('UsersAdmin role approval', () => {
+  it('shows an operations manager only the role requests', () => {
+    sessionState = {
+      data: { user: { ...ADMIN.user, id: 'mgr-ops', roles: ['OPS_MGR'] } },
+      status: 'authenticated',
+    }
+    renderAdmin()
+
+    expect(screen.getByText('role requests panel')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add staff user' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(getMock).not.toHaveBeenCalled()
+  })
+
+  it('says a role change is waiting for approval', async () => {
+    putMock.mockResolvedValue({ data: { pendingRequestId: 'rgr-1' } })
+    const user = userEvent.setup()
+    renderAdmin()
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for Warehouse HCM' }))
+    await user.click(screen.getByLabelText('Finance manager'))
+    await user.type(screen.getByLabelText('Reason'), 'promotion')
+    await user.click(screen.getByRole('button', { name: 'Save roles' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Waiting for approval')
+    )
+  })
+
+  it('says a new account is waiting for its role', async () => {
+    postMock.mockResolvedValue({ data: { pendingRequestId: 'rgr-2' } })
+    const user = userEvent.setup()
+    renderAdmin()
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('button', { name: 'Add staff user' }))
+    await user.type(screen.getByLabelText('Full name'), 'New Lead')
+    await user.type(screen.getByLabelText('Email'), 'lead@commercelab.vn')
+    await user.type(screen.getByLabelText('Initial password'), 'a-long-enough-password')
+    await user.click(screen.getByLabelText('Finance manager'))
+    await user.type(screen.getByLabelText('Reason'), 'new hire')
+    await user.click(screen.getByRole('button', { name: 'Create user' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'The user was created. Waiting for approval'
+      )
+    )
+  })
+
+  it('explains that nobody can approve yet', async () => {
+    putMock.mockRejectedValue(
+      new ApiError({ kind: 'http', status: 409, code: 'NO_APPROVER_AVAILABLE', message: 'x' })
+    )
+    const user = userEvent.setup()
+    renderAdmin()
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for Warehouse HCM' }))
+    await user.type(screen.getByLabelText('Reason'), 'promotion')
+    await user.click(screen.getByRole('button', { name: 'Save roles' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nobody else can approve/i)
   })
 })
 

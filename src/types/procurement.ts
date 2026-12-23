@@ -119,6 +119,9 @@ export interface StockAdjustment {
   diffAmountVnd: number
   status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
   makerId: string
+  requiresJointApproval: boolean
+  firstCheckerId?: string
+  firstCheckerRole?: 'OPS_MGR' | 'FINANCE_MGR'
   checkerId?: string
   decidedAt?: string
   reason: string

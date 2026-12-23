@@ -8,6 +8,7 @@ import { getMockOrderState, type MockOrderState } from '@/orders/mock-orders'
 import {
   getMockReturnsState,
   type MockApprovalRecord,
+  type MockExceptionalRefund,
   type MockReturn,
   type MockReturnsState,
 } from './mock-returns-state'
@@ -138,6 +139,80 @@ function seedReturnsIfEmpty(deps: BackofficeReturnsMockDeps) {
   deps.returns.returns.set('RMA-001', item)
 }
 
+const refundView = (refund: MockExceptionalRefund, deps: BackofficeReturnsMockDeps) => ({
+  ...refund,
+  approvalStatus: deps.returns.approvals.get(refund.approvalId)?.status ?? 'PENDING',
+})
+
+const listRefunds = (orderId: string, deps: BackofficeReturnsMockDeps) =>
+  ok(
+    [...deps.returns.exceptionalRefunds.values()]
+      .filter((refund) => refund.orderId === orderId)
+      .reverse()
+      .map((refund) => refundView(refund, deps))
+  )
+
+function requestRefund(
+  orderId: string,
+  body: unknown,
+  caller: BackofficeReturnsCaller,
+  deps: BackofficeReturnsMockDeps
+): MockResponse {
+  const order = deps.orders.orders.get(orderId)
+  if (!order) return failure(404, 'ORDER_NOT_FOUND', `Order ${orderId} not found`)
+  const { amountVnd, reason } = (body ?? {}) as { amountVnd?: number; reason?: string }
+  if (!amountVnd || !Number.isSafeInteger(amountVnd) || amountVnd < 0 || !reason?.trim()) {
+    return failure(400, 'VALIDATION_FAILED', 'A whole positive amount and a reason are required')
+  }
+  const captured = ['CAPTURED', 'COLLECTED'].includes(order.paymentStatus) ? order.totalPayableVnd : 0
+  const paid = [...deps.returns.exceptionalRefunds.values()]
+    .filter((refund) => refund.orderId === orderId && refund.status === 'PAID')
+    .reduce((total, refund) => total + refund.amountVnd, 0)
+  if (amountVnd > captured - paid) {
+    return failure(409, 'CONFLICT', 'The amount is above what can still be refunded')
+  }
+
+  deps.returns.counter += 1
+  const at = isoTime(deps.now())
+  const refundId = `EXR-${deps.returns.counter}`
+  const approvalId = `APP-EXR-${deps.returns.counter}`
+  deps.returns.approvals.set(approvalId, {
+    id: approvalId,
+    rmaId: refundId,
+    referenceId: refundId,
+    orderId,
+    makerUserId: caller.name,
+    requestType: 'EXCEPTION_REFUND',
+    amountVnd,
+    status: 'PENDING',
+    reason,
+    createdAt: at,
+    updatedAt: at,
+  })
+  const refund: MockExceptionalRefund = {
+    refundId,
+    orderId,
+    amountVnd,
+    reason,
+    status: 'REQUESTED',
+    approvalId,
+    createdAt: at,
+  }
+  deps.returns.exceptionalRefunds.set(refundId, refund)
+  return ok(refundView(refund, deps), 'Exceptional refund sent for approval', 201)
+}
+
+function payRefundOnce(refundId: string, deps: BackofficeReturnsMockDeps): MockResponse {
+  const refund = deps.returns.exceptionalRefunds.get(refundId)
+  if (!refund) return failure(404, 'REFUND_NOT_FOUND', `Refund ${refundId} not found`)
+  if (refund.status === 'PAID') return failure(409, 'CONFLICT', 'This refund has already been paid')
+  const approval = deps.returns.approvals.get(refund.approvalId)
+  if (approval?.status !== 'APPROVED') return failure(403, 'FORBIDDEN', 'This refund has not been approved')
+  approval.status = 'EXECUTED'
+  refund.status = 'PAID'
+  return ok(refundView(refund, deps), 'Exceptional refund paid', 201)
+}
+
 export function handleBackofficeReturnsMock(
   request: MockRequest,
   caller: BackofficeReturnsCaller | null,
@@ -147,13 +222,15 @@ export function handleBackofficeReturnsMock(
   const path = request.path.replace(/^\/backoffice\//, '/admin/')
 
   // Match /admin/returns, /backoffice/returns, /admin/approvals, and /backoffice/approvals
+  const orderRefunds = path.match(/^\/admin\/orders\/([^/]+)\/exceptional-refunds$/)
+  const payRefund = method === 'POST' && path.match(/^\/admin\/exceptional-refunds\/([^/]+)\/pay$/)
   const isListReturns = method === 'GET' && path === '/admin/returns'
   const isReturnDetail = method === 'GET' && path.match(/^\/admin\/returns\/([^/]+)$/)
   const isReturnAction = method === 'POST' && path.match(/^\/admin\/returns\/([^/]+)\/(receive|qc|decision|refund|request-approval|reject|exchange)$/)
   const isListApprovals = method === 'GET' && path === '/admin/approvals'
   const isDecideApproval = method === 'POST' && path.match(/^\/admin\/approvals\/([^/]+)\/decide$/)
 
-  if (!isListReturns && !isReturnDetail && !isReturnAction && !isListApprovals && !isDecideApproval) {
+  if (!isListReturns && !isReturnDetail && !isReturnAction && !isListApprovals && !isDecideApproval && !orderRefunds && !payRefund) {
     return null
   }
 
@@ -167,6 +244,14 @@ export function handleBackofficeReturnsMock(
   }
 
   seedReturnsIfEmpty(deps)
+
+  if (orderRefunds) {
+    const orderId = decodeURIComponent(orderRefunds[1])
+    return method === 'POST' ? requestRefund(orderId, request.body, caller, deps) : listRefunds(orderId, deps)
+  }
+  if (payRefund) {
+    return payRefundOnce(decodeURIComponent(payRefund[1]), deps)
+  }
 
   // 1. List Returns
   if (isListReturns) {
@@ -322,11 +407,15 @@ export function handleBackofficeReturnsMock(
         return failure(409, 'CONFLICT', 'Record the refund decision first')
       }
 
-      // Check Maker-Checker approval threshold (> 500k)
-      if (item.refund.amountVnd > 500000) {
-        const approval = [...deps.returns.approvals.values()].find(
-          (a) => a.rmaId === item.returnId && a.status === 'APPROVED'
-        )
+      const amountVnd = item.refund.amountVnd
+      const approval = [...deps.returns.approvals.values()].find(
+        (a) =>
+          a.requestType === 'RETURN_REFUND' &&
+          a.rmaId === item.returnId &&
+          a.amountVnd === amountVnd &&
+          a.status === 'APPROVED'
+      )
+      if (amountVnd > 500000) {
         if (!approval) {
           return failure(
             409,
@@ -336,6 +425,7 @@ export function handleBackofficeReturnsMock(
         }
       }
 
+      if (approval) approval.status = 'EXECUTED'
       item.status = 'REFUNDED'
       item.refund.status = 'COMPLETED'
       item.updatedAt = at
@@ -354,7 +444,8 @@ export function handleBackofficeReturnsMock(
         id,
         rmaId: item.returnId,
         makerUserId: caller.name,
-        requestType: 'HIGH_VALUE_REFUND',
+        referenceId: item.returnId,
+        requestType: 'RETURN_REFUND',
         amountVnd: item.refund.amountVnd,
         status: 'PENDING',
         reason: typeof body.reason === 'string' ? body.reason : 'Refund above threshold',

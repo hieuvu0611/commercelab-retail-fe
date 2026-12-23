@@ -152,6 +152,25 @@ const sampleAdjustment: StockAdjustment = {
   makerId: 'wh-counter-01',
   reason: 'Cycle count shortage',
   createdAt: '2026-11-16T12:00:00.000Z',
+  requiresJointApproval: false,
+}
+
+const halfApprovedAdjustment: StockAdjustment = {
+  ...sampleAdjustment,
+  diffQty: -6,
+  diffAmountVnd: -1_200_000,
+  requiresJointApproval: true,
+  firstCheckerId: 'ops-01',
+  firstCheckerRole: 'OPS_MGR',
+}
+
+function signedIn(id: string, role: string) {
+  return {
+    data: {
+      user: { id, name: id, email: `${id}@shop.vn`, roles: [role], warehouseScopes: ['ALL'] },
+    },
+    status: 'authenticated' as const,
+  }
 }
 
 describe('Warehouse Operations Admin Components (P9-T06)', () => {
@@ -309,6 +328,39 @@ describe('Warehouse Operations Admin Components (P9-T06)', () => {
       const approveBtn = screen.getByRole('button', { name: /^Approve$/i })
       expect(approveBtn).not.toBeDisabled()
     })
+  })
+
+  test('AdjustmentsAdmin shows the first approval and offers no second Approve to that person', async () => {
+    mockListAdjustments.mockResolvedValue([halfApprovedAdjustment])
+    sessionState = signedIn('ops-01', 'OPS_MGR')
+
+    render(
+      <QueryClientProvider client={client}>
+        <AdjustmentsAdmin />
+      </QueryClientProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('1 of 2 approvals (Operations)')).toBeInTheDocument()
+    })
+    expect(screen.queryByRole('button', { name: /^Approve$/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Reject$/i })).toBeEnabled()
+  })
+
+  test('AdjustmentsAdmin offers the second approval to another person', async () => {
+    mockListAdjustments.mockResolvedValue([halfApprovedAdjustment])
+    sessionState = signedIn('finance-01', 'FINANCE_MGR')
+
+    render(
+      <QueryClientProvider client={client}>
+        <AdjustmentsAdmin />
+      </QueryClientProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Approve$/i })).toBeEnabled()
+    })
+    expect(screen.getByText('1 of 2 approvals (Operations)')).toBeInTheDocument()
   })
 
   test('AdjustmentsAdmin denies ACCESS_ADMIN per RBAC boundary', () => {

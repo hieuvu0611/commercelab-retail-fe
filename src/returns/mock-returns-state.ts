@@ -37,7 +37,9 @@ export interface MockApprovalRecord {
   makerUserId: string
   requestType: string
   amountVnd: number
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED'
+  referenceId?: string
+  orderId?: string
   reason?: string
   checkerUserId?: string
   checkerRole?: string
@@ -64,12 +66,23 @@ export interface MockReturn {
   sellerFault?: boolean
 }
 
+export interface MockExceptionalRefund {
+  refundId: string
+  orderId: string
+  amountVnd: number
+  reason: string
+  status: 'REQUESTED' | 'PAID'
+  approvalId: string
+  createdAt: string
+}
+
 export interface MockReturnsState {
   counter: number
   returns: Map<string, MockReturn>
   /** `${userId}|${idempotencyKey}` -> the case that key created. */
   keys: Map<string, string>
   approvals: Map<string, MockApprovalRecord>
+  exceptionalRefunds: Map<string, MockExceptionalRefund>
 }
 
 export const createMockReturnsState = (): MockReturnsState => {
@@ -102,6 +115,7 @@ export const createMockReturnsState = (): MockReturnsState => {
     returns: new Map(),
     keys: new Map(),
     approvals,
+    exceptionalRefunds: new Map(),
   }
 }
 

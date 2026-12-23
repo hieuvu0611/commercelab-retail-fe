@@ -14,6 +14,11 @@ jest.mock('@/orders/staff-orders-api', () => ({
   listStaffOrders: (...a: unknown[]) => api.listStaffOrders(...a),
   getStaffOrder: (...a: unknown[]) => api.getStaffOrder(...a),
 }))
+jest.mock('@/returns/backoffice-returns-api', () => ({
+  STAFF_APPROVALS_KEY: ['staff-approvals'],
+  exceptionalRefundsKey: (id: string) => ['exceptional-refunds', id],
+  listExceptionalRefunds: jest.fn().mockResolvedValue([]),
+}))
 jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (

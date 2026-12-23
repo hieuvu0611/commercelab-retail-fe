@@ -26,6 +26,8 @@ export interface AdminUser {
   roles: GrantValue[]
 }
 
+export const USERS_KEY = 'admin-users'
+
 const GENERIC_ERROR = 'We could not complete this change. Please try again.'
 
 /** Plain-words message for a failed administration call. */
@@ -33,6 +35,8 @@ export function adminFailureMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'CANNOT_MODIFY_OWN_ACCESS')
       return "You can't change your own access. Ask another administrator."
+    if (error.code === 'NO_APPROVER_AVAILABLE')
+      return 'Nobody else can approve this yet. Grant the access administrator or operations manager role first.'
     if (error.status === 403) return 'You do not have permission to do this.'
     if (error.status === 404) return 'This user no longer exists. Reload the list.'
     if (error.status === 429) return 'Too many attempts. Wait a few minutes and try again.'

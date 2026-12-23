@@ -1,10 +1,12 @@
 import { backofficeApi } from '@/services/api/clients'
 import type { ApprovalRecord, BackofficeReturnDetail } from '@/types/returns'
-import { toApprovalRecord, toBackofficeReturnDetail } from './adapters'
+import { toApprovalRecord, toBackofficeReturnDetail, toExceptionalRefund } from './adapters'
 
 export const STAFF_RETURNS_KEY = ['staff-returns'] as const
 export const staffReturnKey = (rmaId: string) => ['staff-return', rmaId] as const
 export const STAFF_APPROVALS_KEY = ['staff-approvals'] as const
+
+export const exceptionalRefundsKey = (orderId: string) => ['exceptional-refunds', orderId] as const
 
 const quiet = { skipUnauthorizedHandler: true } as const
 
@@ -150,4 +152,30 @@ export async function decideReturnRefund(
     quiet
   )
   return toBackofficeReturnDetail(data)
+}
+
+export async function listExceptionalRefunds(orderId: string) {
+  const { data } = await backofficeApi.get<unknown[]>(
+    `/backoffice/orders/${encodeURIComponent(orderId)}/exceptional-refunds`,
+    quiet
+  )
+  return (data ?? []).map(toExceptionalRefund)
+}
+
+export async function requestExceptionalRefund(orderId: string, input: { amountVnd: number; reason: string }) {
+  const { data } = await backofficeApi.post<unknown>(
+    `/backoffice/orders/${encodeURIComponent(orderId)}/exceptional-refunds`,
+    input,
+    quiet
+  )
+  return toExceptionalRefund(data)
+}
+
+export async function payExceptionalRefund(refundId: string) {
+  const { data } = await backofficeApi.post<unknown>(
+    `/backoffice/exceptional-refunds/${encodeURIComponent(refundId)}/pay`,
+    {},
+    quiet
+  )
+  return toExceptionalRefund(data)
 }

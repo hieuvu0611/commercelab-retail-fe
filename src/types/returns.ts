@@ -117,11 +117,22 @@ export interface ApprovalRecord {
   makerUserId: string
   requestType: string
   amountVnd: number
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED'
+  orderId?: string
   reason?: string
   checkerUserId?: string
   checkerRole?: string
   decisionNote?: string
   createdAt: string
   updatedAt: string
+}
+
+export interface ExceptionalRefund {
+  refundId: string
+  orderId: string
+  amountVnd: number
+  reason: string
+  status: 'REQUESTED' | 'PAYING' | 'PAID'
+  approvalStatus: ApprovalRecord['status']
+  createdAt: string
 }
