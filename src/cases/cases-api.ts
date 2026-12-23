@@ -24,14 +24,14 @@ function getMockCases(): Map<string, ExceptionCase> {
       ownerId: 'finance-an',
       slaFirstAssignDueAt: new Date(now - 10 * 60 * 1000).toISOString(),
       nextActionDeadline: new Date(now + 90 * 60 * 1000).toISOString(),
-      summary: 'Đối soát kỳ T+1 đơn O-001: Kỳ vọng 653.400đ, thực nhận 650.000đ -> Lệch thiếu 3.400đ (SC11)',
+      summary: 'T+1 settlement for order O-001: expected VND 653,400, received VND 650,000, short by VND 3,400 (SC11)',
       createdAt: new Date(now - 40 * 60 * 1000).toISOString(),
       updatedAt: new Date(now - 10 * 60 * 1000).toISOString(),
       timeline: [
         {
           at: new Date(now - 40 * 60 * 1000).toISOString(),
           actor: 'LEDGER_RECONCILIATION_ENGINE',
-          action: 'Tự động mở vụ việc lệch đối soát 3.400đ (I06)',
+          action: 'Opened a case automatically for a VND 3,400 settlement mismatch (I06)',
           evidenceUrl: 'https://commerce-lab-retail-assets.s3.ap-southeast-1.amazonaws.com/settlements/2026-10-26.csv',
         },
       ],
@@ -44,14 +44,14 @@ function getMockCases(): Map<string, ExceptionCase> {
       ownerId: null,
       slaFirstAssignDueAt: new Date(now + 20 * 60 * 1000).toISOString(),
       nextActionDeadline: new Date(now + 60 * 60 * 1000).toISOString(),
-      summary: 'Kiểm hàng PO-202611-001 phát hiện thiếu 2 Balo City và 1 chiếc rách seal (SC09)',
+      summary: 'Receiving PO-202611-001: 2 City backpacks missing and 1 with a torn seal (SC09)',
       createdAt: new Date(now - 10 * 60 * 1000).toISOString(),
       updatedAt: new Date(now - 10 * 60 * 1000).toISOString(),
       timeline: [
         {
           at: new Date(now - 10 * 60 * 1000).toISOString(),
           actor: 'warehouse-qc',
-          action: 'Lập biên bản nhận hàng thiếu và mở exception case',
+          action: 'Recorded the short delivery and opened an exception case',
           evidenceUrl: 'https://commerce-lab-retail-assets.s3.ap-southeast-1.amazonaws.com/receiving/po-001-damage.jpg',
         },
       ],
@@ -106,7 +106,7 @@ export async function assignExceptionCase(caseId: string, ownerId: string): Prom
     item.timeline.push({
       at: new Date().toISOString(),
       actor: 'staff-lead',
-      action: `Phân công vụ việc cho ${ownerId}`,
+      action: `Assigned the case to ${ownerId}`,
     })
     return item
   }
@@ -153,7 +153,7 @@ export async function resolveExceptionCase(
     item.timeline.push({
       at: new Date().toISOString(),
       actor: 'staff-lead',
-      action: `Đóng vụ việc với bằng chứng: ${note || evidence}`,
+      action: `Closed the case with evidence: ${note || evidence}`,
       evidenceUrl: evidence,
       note,
     })

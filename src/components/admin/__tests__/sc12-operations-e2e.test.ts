@@ -48,7 +48,7 @@ describe('End-to-End Scenario SC12: Multi-Department Operations, Maker ≠ Check
 
       // Verify assignment action appended to timeline
       const lastTimeline = assigned.timeline[assigned.timeline.length - 1]
-      expect(lastTimeline.action).toContain('Phân công vụ việc cho warehouse-minh')
+      expect(lastTimeline.action).toContain('Assigned the case to warehouse-minh')
     })
 
     test('Step 4-5: Resolution requires verified evidence and is never auto-closed by timeout', async () => {

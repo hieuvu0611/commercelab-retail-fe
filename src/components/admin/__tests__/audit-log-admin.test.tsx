@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '@/i18n/context'
 import { ApiError } from '@/services/api/api-error'
 import AuditLogPage from '@/app/admin/(protected)/audit-log/page'
 
@@ -37,12 +38,14 @@ function answer(items: unknown[], total = items.length, pageCount = 1) {
   getMock.mockResolvedValue({ data: items, metadata: { total, page: 1, pageCount, limit: 25 } })
 }
 
-function renderPage() {
+function renderPage(locale: 'en' | 'vi' = 'en') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <AuditLogPage />
-    </QueryClientProvider>
+    <I18nProvider initialLocale={locale}>
+      <QueryClientProvider client={client}>
+        <AuditLogPage />
+      </QueryClientProvider>
+    </I18nProvider>
   )
 }
 
@@ -62,10 +65,24 @@ describe('audit log screen', () => {
 
     const row = (await screen.findByText('LOGIN_SUCCESS')).closest('tr') as HTMLElement
     expect(within(row).getAllByText('user-lan')).toHaveLength(2)
-    expect(within(row).getByText('SUCCESS')).toBeInTheDocument()
+    expect(within(row).getByText('Success')).toBeInTheDocument()
     expect(within(row).getByText('asked by ***67')).toBeInTheDocument()
     expect(getMock.mock.calls[0][0]).toBe('/backoffice/audit-logs')
     expect(requestedParams()).toEqual({ source: 'IAM', page: 1, limit: 25 })
+  })
+
+  it.each([
+    ['en', 'REJECTED', 'Rejected'],
+    ['en', 'PENDING', 'Pending'],
+    ['en', 'FAILURE', 'Failure'],
+    ['en', 'BLOCKED', 'Blocked'],
+    ['vi', 'REJECTED', 'Bị từ chối'],
+    ['vi', 'PENDING', 'Đang chờ'],
+  ] as const)('shows in %s the outcome %s as %s', async (locale, outcome, shown) => {
+    answer([{ ...ENTRY, outcome }])
+    renderPage(locale)
+
+    expect(await screen.findByRole('cell', { name: shown })).toBeInTheDocument()
   })
 
   it('offers the history of exception cases as a source', async () => {

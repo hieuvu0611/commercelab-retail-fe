@@ -15,6 +15,16 @@ function Sparkline({ label, values }: { label: MessageKey; values: (number | nul
     latest: formatMetric(values.at(-1) ?? null),
     max: formatMetric(measured.length ? Math.max(...measured) : null),
   })
+  if (measured.length === 0) {
+    return (
+      <figure className="min-w-0 bg-paper-2 px-4 py-3">
+        <figcaption className="text-sm text-muted">{t(label)}</figcaption>
+        <p className="mt-2 flex h-16 items-center text-sm text-muted">
+          {t('reliability.live.noTraffic')}
+        </p>
+      </figure>
+    )
+  }
   return (
     <figure className="min-w-0 bg-paper-2 px-4 py-3">
       <figcaption className="text-sm text-muted">

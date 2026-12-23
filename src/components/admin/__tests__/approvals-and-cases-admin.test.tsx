@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApprovalsAdmin } from '../approvals-admin'
 import { ExceptionCasesAdmin } from '../exception-cases-admin'
+import { I18nProvider } from '@/i18n'
 
 let sessionState = {
   data: { user: { name: 'staff-user', id: 'staff-user', roles: ['ADMIN'] } },
@@ -87,12 +88,18 @@ jest.mock('@/cases/cases-api', () => ({
   }),
 }))
 
-function renderWithClient(ui: React.ReactElement) {
+function renderWithClient(ui: React.ReactElement, locale: 'en' | 'vi' = 'en') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+  return render(
+    <I18nProvider initialLocale={locale}>
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    </I18nProvider>
+  )
 }
+
+const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i
 
 import { addCaseNote, assignExceptionCase, listExceptionCases, resolveExceptionCase } from '@/cases/cases-api'
 import { listApprovals, payExceptionalRefund } from '@/returns/backoffice-returns-api'
@@ -124,7 +131,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       await waitFor(() => {
         expect(screen.getByText('APP-001')).toBeInTheDocument()
       })
-      const approveButtons = screen.getAllByRole('button', { name: /Phê duyệt/i })
+      const approveButtons = screen.getAllByRole('button', { name: /^Approve$/ })
       expect(approveButtons[0]).not.toBeDisabled()
     })
     it('disables approval button and shows warning for self-proposed approval', async () => {
@@ -138,7 +145,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       expect(screen.getByTestId('self-approval-warning')).toBeInTheDocument()
 
       // The Approve button for APP-001 must be disabled
-      const approveButtons = screen.getAllByRole('button', { name: /Phê duyệt/i })
+      const approveButtons = screen.getAllByRole('button', { name: /^Approve$/ })
       expect(approveButtons[0]).toBeDisabled()
     })
 
@@ -149,7 +156,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
         expect(screen.getByText('APP-002')).toBeInTheDocument()
       })
 
-      const approveButtons = screen.getAllByRole('button', { name: /Phê duyệt/i })
+      const approveButtons = screen.getAllByRole('button', { name: /^Approve$/ })
       // APP-002 is the second card
       expect(approveButtons[1]).not.toBeDisabled()
     })
@@ -184,7 +191,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
     it('closes the decision dialog on Escape', async () => {
       renderWithClient(<ApprovalsAdmin />)
       await screen.findByText('APP-002')
-      fireEvent.click(screen.getAllByRole('button', { name: /Phê duyệt/i })[1])
+      fireEvent.click(screen.getAllByRole('button', { name: /^Approve$/ })[1])
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -216,7 +223,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
 
       await waitFor(() => {
         expect(screen.getByText('CASE-001')).toBeInTheDocument()
-        expect(screen.getByText(/QUÁ HẠN PHÂN CÔNG 30 PHÚT/i)).toBeInTheDocument()
+        expect(screen.getByText(/30-MINUTE ASSIGNMENT DEADLINE MISSED/i)).toBeInTheDocument()
       })
     })
 
@@ -225,19 +232,19 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       renderWithClient(<ExceptionCasesAdmin />)
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Phân công người phụ trách/i })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /^Assign owner$/ })).toBeInTheDocument()
       })
 
-      fireEvent.click(screen.getByRole('button', { name: /Phân công người phụ trách/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^Assign owner$/ }))
 
       await waitFor(() => {
-        expect(screen.getByRole('dialog', { name: /Phân công Phụ trách Vụ việc/i })).toBeInTheDocument()
+        expect(screen.getByRole('dialog', { name: /Assign a case owner/i })).toBeInTheDocument()
       })
 
-      const ownerInput = screen.getByLabelText(/Mã nhân sự phụ trách/i) as HTMLInputElement
+      const ownerInput = screen.getByLabelText(/Owner user ID/i) as HTMLInputElement
       expect(ownerInput.value).toBe('staff-user')
       fireEvent.change(ownerInput, { target: { value: 'ops-checker-9' } })
-      fireEvent.click(screen.getByRole('button', { name: /Xác nhận phân công/i }))
+      fireEvent.click(screen.getByRole('button', { name: /Confirm assignment/i }))
 
       await waitFor(() => {
         expect(assignExceptionCase).toHaveBeenCalledWith('CASE-001', 'ops-checker-9')
@@ -301,12 +308,72 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       )
       renderWithClient(<ExceptionCasesAdmin />)
 
-      fireEvent.click(await screen.findByRole('button', { name: /Giải quyết vụ việc/i }))
+      fireEvent.click(await screen.findByRole('button', { name: /Resolve case/i }))
       const dialog = screen.getByRole('dialog')
-      fireEvent.change(within(dialog).getByLabelText(/Kết luận/i), { target: { value: 'checked' } })
-      fireEvent.click(within(dialog).getByRole('button', { name: /Xác nhận giải quyết/i }))
+      fireEvent.change(within(dialog).getByLabelText(/Conclusion/i), { target: { value: 'checked' } })
+      fireEvent.click(within(dialog).getByRole('button', { name: /Confirm resolution/i }))
 
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('The warehouse case could not be closed')
+    })
+  })
+
+  describe('language', () => {
+    const visible = () => document.body.innerHTML
+
+    it('shows the approvals screen and its decision dialog with no Vietnamese text in English', async () => {
+      renderWithClient(<ApprovalsAdmin />)
+      await screen.findByText('APP-002')
+      expect(visible()).not.toMatch(VIETNAMESE)
+
+      for (const name of ['Approve', 'Reject']) {
+        fireEvent.click(screen.getAllByRole('button', { name })[1])
+        expect(visible()).not.toMatch(VIETNAMESE)
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      }
+    })
+
+    it('shows the exception cases screen and both dialogs with no Vietnamese text in English', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        first,
+        { ...first, caseId: 'CASE-002', status: 'ASSIGNED_IN_PROGRESS', ownerId: 'staff-user' },
+        {
+          ...first,
+          caseId: 'CASE-003',
+          status: 'RESOLVED_WITH_EVIDENCE',
+          ownerId: 'staff-user',
+          timeline: [{ at: new Date().toISOString(), actor: 'a', action: 'x', evidenceUrl: 'https://files.example/a.pdf' }],
+        },
+      ])
+      renderWithClient(<ExceptionCasesAdmin />)
+      await screen.findByText('CASE-003')
+      expect(visible()).not.toMatch(VIETNAMESE)
+
+      for (const name of ['Assign owner', 'Resolve case (attach evidence)']) {
+        fireEvent.click(screen.getByRole('button', { name }))
+        expect(visible()).not.toMatch(VIETNAMESE)
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      }
+    })
+
+    it('shows the headings in Vietnamese when Vietnamese is selected', async () => {
+      renderWithClient(<ApprovalsAdmin />, 'vi')
+      renderWithClient(<ExceptionCasesAdmin />, 'vi')
+
+      expect(await screen.findByRole('heading', { name: /Hàng đợi phê duyệt/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /Hồ sơ ngoại lệ/i })).toBeInTheDocument()
+    })
+
+    it('keeps the built-in sample cases in English', async () => {
+      const actual = jest.requireActual<typeof import('@/cases/cases-api')>('@/cases/cases-api')
+      const previous = process.env.NEXT_PUBLIC_MOCK_MODE
+      process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+      const samples = await actual.listExceptionCases()
+      await actual.assignExceptionCase('CASE-SC09-001', 'lead')
+      const resolved = await actual.resolveExceptionCase('CASE-SC11-001', 'https://files.example/a.pdf')
+      process.env.NEXT_PUBLIC_MOCK_MODE = previous
+
+      expect(JSON.stringify([...samples, resolved])).not.toMatch(VIETNAMESE)
     })
   })
 })
