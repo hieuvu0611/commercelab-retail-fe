@@ -154,32 +154,29 @@ describe('pos-api HTTP client', () => {
     )
   })
 
-  it('queries storefront products endpoint for searchPosCatalog', async () => {
-    const fetchMock = jest.fn().mockResolvedValue(
+  it('offers the real SKUs of each listed product, never the product slug', async () => {
+    const detail = {
+      slug: 'passport-pouch',
+      name: 'Passport Pouch',
+      skus: [
+        { skuId: 'SKU-POUCH-BLACK-S', attributes: { color: 'Black', size: 'S' }, unitPriceVnd: 110000 },
+        { skuId: 'SKU-POUCH-NAVY-S', attributes: { color: 'Navy', size: 'S' }, unitPriceVnd: null },
+      ],
+    }
+    const fetchMock = jest.fn(async (url: string) =>
       jsonResponse(200, {
-        data: [
-          {
-            id: 'prod-1',
-            slug: 'city-backpack-20l',
-            name: 'City Backpack 20L',
-            minPriceVnd: 300000,
-            skus: [{ skuId: 'BP-CITY-BLK-20L', unitPriceVnd: 300000, isActive: true }],
-          },
-        ],
+        data: url.endsWith('/products/passport-pouch')
+          ? detail
+          : [{ slug: 'passport-pouch', name: 'Passport Pouch', minPriceVnd: 110000 }],
       })
     )
     global.fetch = fetchMock as unknown as typeof fetch
 
-    const items = await searchPosCatalog('backpack', 'staff-jwt-token')
-    expect(items).toEqual([
-      {
-        skuId: 'BP-CITY-BLK-20L',
-        name: 'City Backpack 20L',
-        unitPriceVnd: 300000,
-      },
+    await expect(searchPosCatalog('pouch', 'staff-jwt-token')).resolves.toEqual([
+      { skuId: 'SKU-POUCH-BLACK-S', name: 'Passport Pouch (Black, S)', unitPriceVnd: 110000 },
     ])
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:8080/api/v1/products?limit=12&q=backpack',
+      'http://localhost:8080/api/v1/products?limit=12&q=pouch',
       expect.objectContaining({ method: 'GET' })
     )
   })

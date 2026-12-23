@@ -124,47 +124,45 @@ export async function listPosSales(
   return []
 }
 
-interface RawCatalogEntry {
+interface RawSku {
   skuId?: string
-  id?: string
-  slug?: string
-  name?: string
-  productName?: string
+  attributes?: Record<string, string>
   unitPriceVnd?: number | null
-  minPriceVnd?: number | null
-  skus?: Array<{
-    skuId?: string
-    unitPriceVnd?: number | null
-    isActive?: boolean
-  }>
+  isActive?: boolean
 }
 
-function normalizeCatalogEntries(entries: RawCatalogEntry[]): PosCatalogItem[] {
-  const result: PosCatalogItem[] = []
-  for (const entry of entries) {
-    if (Array.isArray(entry.skus) && entry.skus.length > 0) {
-      for (const sku of entry.skus) {
-        if (!sku.skuId || sku.isActive === false || typeof sku.unitPriceVnd !== 'number') continue
-        result.push({
-          skuId: sku.skuId,
-          name: entry.name ?? entry.productName ?? sku.skuId,
-          unitPriceVnd: sku.unitPriceVnd,
-        })
-      }
-      continue
-    }
+interface RawProduct {
+  slug?: string
+  name?: string
+  skus?: RawSku[]
+}
 
-    const skuId = entry.skuId ?? entry.slug ?? entry.id
-    const price = entry.unitPriceVnd ?? entry.minPriceVnd
-    if (skuId && typeof price === 'number') {
-      result.push({
-        skuId,
-        name: entry.name ?? entry.productName ?? skuId,
-        unitPriceVnd: price,
-      })
-    }
+function toCatalogItems(product: RawProduct): PosCatalogItem[] {
+  return (product.skus ?? []).flatMap((sku) => {
+    if (!sku.skuId || sku.isActive === false || typeof sku.unitPriceVnd !== 'number') return []
+    const variant = Object.values(sku.attributes ?? {}).join(', ')
+    const name = product.name ?? sku.skuId
+    return [
+      {
+        skuId: sku.skuId,
+        name: variant ? `${name} (${variant})` : name,
+        unitPriceVnd: sku.unitPriceVnd,
+      },
+    ]
+  })
+}
+
+async function getData<T>(path: string, accessToken?: string): Promise<T> {
+  const response = await fetch(`${apiBaseUrl()}${path}`, {
+    method: 'GET',
+    headers: buildHeaders(accessToken),
+  })
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response)
   }
-  return result
+
+  return ((await response.json()) as { data: T }).data
 }
 
 export async function searchPosCatalog(
@@ -178,16 +176,11 @@ export async function searchPosCatalog(
   const params = new URLSearchParams({ limit: '12' })
   if (query.trim()) params.set('q', query.trim())
 
-  const response = await fetch(`${apiBaseUrl()}/products?${params.toString()}`, {
-    method: 'GET',
-    headers: buildHeaders(accessToken),
-  })
-
-  if (!response.ok) {
-    throw await parseErrorResponse(response)
-  }
-
-  const body = (await response.json()) as { data?: RawCatalogEntry[] } | RawCatalogEntry[]
-  const rawList = Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []
-  return normalizeCatalogEntries(rawList)
+  const listed = await getData<RawProduct[]>(`/products?${params.toString()}`, accessToken)
+  const products = await Promise.all(
+    listed.map((entry) =>
+      getData<RawProduct>(`/products/${encodeURIComponent(entry.slug ?? '')}`, accessToken)
+    )
+  )
+  return products.flatMap(toCatalogItems)
 }
