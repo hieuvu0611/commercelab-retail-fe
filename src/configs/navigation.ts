@@ -27,6 +27,12 @@ export const STOREFRONT_ROUTES = {
   staffLogin: '/admin/login',
 } as const
 
+export const LEGAL_ROUTES: NavLink[] = [
+  { label: 'Terms', labelKey: 'legal.terms', href: '/terms' },
+  { label: 'Privacy', labelKey: 'legal.privacy', href: '/privacy' },
+  { label: 'Returns', labelKey: 'legal.returns', href: '/returns' },
+]
+
 // Top-level departments from docs/00 (backpacks, water bottles, accessories).
 // Fallback when the live category tree (P2-T10) cannot be loaded.
 export const STOREFRONT_CATEGORIES: NavLink[] = [
@@ -102,6 +108,7 @@ export const ADMIN_NAV: NavGroup[] = [
     links: [
       { label: 'Staff users', labelKey: 'admin.nav.link.staffUsers', href: '/admin/users' },
       { label: 'Reliability', labelKey: 'admin.nav.link.reliability', href: '/admin/reliability' },
+      { label: 'Audit log', labelKey: 'admin.nav.link.auditLog', href: '/admin/audit-log' },
     ],
   },
 ]
