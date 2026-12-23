@@ -47,6 +47,7 @@ up() {
     # Required by the order, payment, catalog and inventory services; the simulator lets a person report outcomes.
     export INTERNAL_SERVICE_TOKEN="$internal_token" PAYMENT_WEBHOOK_SECRET="$webhook_secret"
     export PAYMENT_SIMULATOR_ENABLED=true
+    export CONTAINER_APP_ENV=staging
     # Signs the carrier notices that move a shipment on the road (see scripts/carrier-notice.sh).
     export CARRIER_WEBHOOK_SECRET="$carrier_secret"
     export POSTGRES_HOST_PORT="$(free_port)" MONGO_HOST_PORT="$(free_port)" REDIS_HOST_PORT="$(free_port)"
