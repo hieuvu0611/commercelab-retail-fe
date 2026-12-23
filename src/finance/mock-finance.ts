@@ -8,6 +8,7 @@ import type {
   ReconciliationOverview,
   SettlementBatch,
   SettlementLine,
+  SettlementSource,
 } from '@/types/finance'
 
 const ok = (data: unknown, message = 'OK', status = 200): MockResponse => ({
@@ -20,7 +21,17 @@ const failure = (status: number, code: string, message: string): MockResponse =>
   body: { message, code, status },
 })
 
+export interface MockMovement {
+  movementId: string
+  kind: 'COLLECTION' | 'REFUND'
+  channel: SettlementSource
+  orderId: string
+  amountVnd: number
+  matchedBatchId: string
+}
+
 export interface MockFinanceState {
+  movements: MockMovement[]
   accounts: Map<string, LedgerAccount>
   entries: JournalEntry[]
   batches: Map<string, SettlementBatch>
@@ -152,13 +163,257 @@ function createInitialFinanceState(): MockFinanceState {
     ],
   }
 
+  const collection = (
+    movementId: string,
+    channel: SettlementSource,
+    orderId: string,
+    amountVnd: number
+  ): MockMovement => ({
+    movementId,
+    kind: 'COLLECTION',
+    channel,
+    orderId,
+    amountVnd,
+    matchedBatchId: '',
+  })
+
   return {
+    movements: [
+      collection('mv-sc11', 'GATEWAY', 'O-SC11', 660000),
+      collection('mv-100k', 'GATEWAY', 'O-100K', 100000),
+      collection('mv-cod-01', 'CARRIER', 'SHP-O-COD-01', 500000),
+    ],
     accounts,
     entries: [initialEntry, codDeliveryEntry],
     batches: new Map(),
     lines: new Map(),
     cases: new Map(),
   }
+}
+
+const DEBIT_BALANCE_TYPES: LedgerAccount['accountType'][] = ['ASSET', 'EXPENSE']
+const COMPENSATING_ACCOUNTS = ['6410', '6420', '1110']
+
+function postEntry(state: MockFinanceState, entry: JournalEntry): void {
+  state.entries.push(entry)
+  for (const posting of entry.postings) {
+    const account = state.accounts.get(posting.accountCode)
+    if (!account) continue
+    const increases = DEBIT_BALANCE_TYPES.includes(account.accountType) === (posting.direction === 'DEBIT')
+    account.balanceVnd += increases ? posting.amountVnd : -posting.amountVnd
+  }
+}
+
+function lineRefusal(line: SettlementLine, source: SettlementSource): string | null {
+  if (line.type !== 'COLLECTION' && line.type !== 'REFUND') {
+    return 'the type must be COLLECTION or REFUND'
+  }
+  if (line.grossAmountVnd <= 0 || line.netAmountVnd <= 0 || line.feeAmountVnd < 0) {
+    return 'gross and net amounts must be positive and the fee cannot be negative'
+  }
+  if (line.type === 'REFUND' && (line.feeAmountVnd !== 0 || source === 'CARRIER')) {
+    return 'a refund line cannot carry a fee or appear on a carrier statement'
+  }
+  return null
+}
+
+function statementPostings(
+  line: SettlementLine,
+  source: SettlementSource,
+  movement: MockMovement | undefined
+): JournalEntry['postings'] {
+  const posting = (accountCode: string, direction: 'DEBIT' | 'CREDIT', amountVnd: number) => ({
+    accountCode,
+    direction,
+    amountVnd,
+  })
+  const net = line.netAmountVnd
+  if (!movement) {
+    return line.type === 'REFUND'
+      ? [posting('1388', 'DEBIT', net), posting('1110', 'CREDIT', net)]
+      : [posting('1110', 'DEBIT', net), posting('3389', 'CREDIT', net)]
+  }
+  const own = movement.amountVnd
+  const fee = movement.kind === 'REFUND' ? 0 : Math.floor(own / 100)
+  const shortfall = movement.kind === 'REFUND' ? net - own : own - fee - net
+  const gap =
+    shortfall === 0
+      ? []
+      : [posting(shortfall > 0 ? '1388' : '3389', shortfall > 0 ? 'DEBIT' : 'CREDIT', Math.abs(shortfall))]
+  if (movement.kind === 'REFUND') {
+    return [posting('1120', 'DEBIT', own), ...gap, posting('1110', 'CREDIT', net)]
+  }
+  return [
+    posting('1110', 'DEBIT', net),
+    posting(source === 'CARRIER' ? '6420' : '6410', 'DEBIT', fee),
+    ...gap,
+    posting(source === 'CARRIER' ? '1310' : '1120', 'CREDIT', own),
+  ]
+}
+
+function matchLine(
+  state: MockFinanceState,
+  batch: SettlementBatch,
+  line: SettlementLine,
+  userId: string
+): BatchMatchSummary['results'][number] {
+  const same = state.movements.filter(
+    (m) => m.channel === batch.source && m.orderId === line.orderId && m.kind === line.type
+  )
+  const open = same.filter((m) => m.matchedBatchId === '')
+  const movement = open.find((m) => m.amountVnd === line.grossAmountVnd) ?? open[0]
+  const sign = line.type === 'REFUND' ? -1 : 1
+  const fee = movement && movement.kind === 'COLLECTION' ? Math.floor(movement.amountVnd / 100) : 0
+  const expected = movement ? sign * (movement.amountVnd - fee) : 0
+  const actual = sign * line.netAmountVnd
+  const difference = expected - actual
+  const kind = movement ? 'AMOUNT_MISMATCH' : same.length > 0 ? 'DUPLICATE' : 'EXTRA'
+  const status = difference === 0 ? 'MATCHED' : 'DISCREPANCY_OPEN'
+  const now = new Date().toISOString()
+
+  if (movement) movement.matchedBatchId = batch.batchId
+  line.matchStatus = status
+  postEntry(state, {
+    entryId: `je_match_${batch.batchId}_${line.lineNumber}`,
+    eventType: 'SETTLEMENT_MATCHED',
+    referenceId: `${batch.batchId}:${line.orderId}`,
+    description: `Statement line for order ${line.orderId} (batch ${batch.batchId})`,
+    postedAt: now,
+    createdBy: userId,
+    postings: statementPostings(line, batch.source, movement),
+  })
+  if (difference !== 0) {
+    const caseId = `case_${batch.batchId}_${line.lineNumber}`
+    state.cases.set(caseId, {
+      caseId,
+      batchId: batch.batchId,
+      lineNumber: line.lineNumber,
+      orderId: line.orderId,
+      transactionRef: line.transactionRef,
+      expectedPayoutVnd: expected,
+      actualPayoutVnd: actual,
+      discrepancyVnd: difference,
+      causeCategory: 'UNCLASSIFIED',
+      status: 'OPEN',
+      assignedTo: '',
+      resolvedBy: '',
+      resolutionNotes: '',
+      createdAt: now,
+      updatedAt: now,
+      kind,
+      movementId: movement?.movementId ?? '',
+      proposedBy: '',
+      evidenceReference: '',
+      compensatingAccount: '',
+      writeOff: false,
+      rejectionNotes: '',
+    })
+  }
+  return {
+    lineNumber: line.lineNumber,
+    transactionRef: line.transactionRef,
+    orderId: line.orderId,
+    grossAmountVnd: line.grossAmountVnd,
+    calculatedFeeVnd: fee,
+    expectedPayoutVnd: expected,
+    actualPayoutVnd: actual,
+    discrepancyVnd: difference,
+    status,
+    message:
+      difference === 0
+        ? `Line #${line.lineNumber} matched our record`
+        : `Line #${line.lineNumber} differs: expected ${expected} VND, partner reported ${actual} VND`,
+  }
+}
+
+function handleCaseAction(
+  state: MockFinanceState,
+  caseId: string,
+  action: string,
+  body: Record<string, unknown>,
+  userId: string
+): MockResponse {
+  const current = state.cases.get(caseId)
+  if (!current) {
+    return failure(404, 'NOT_FOUND', 'Discrepancy case not found')
+  }
+  const expectedStatus = action === 'propose' ? 'OPEN' : 'PENDING_APPROVAL'
+  if (current.status !== expectedStatus) {
+    return failure(409, 'INVALID_CASE_STATE', 'the case is not in a state that allows this action')
+  }
+  const now = new Date().toISOString()
+  const invalid = () =>
+    failure(400, 'VALIDATION_FAILED', 'cause, notes, evidence reference and an allowed account are required')
+  const save = (changes: Partial<ReconciliationCase>) => {
+    const next = { ...current, ...changes, updatedAt: now }
+    state.cases.set(caseId, next)
+    return next
+  }
+
+  if (action === 'propose') {
+    const causeCategory = String(body.causeCategory ?? '').trim() as DiscrepancyCauseCategory
+    const resolutionNotes = String(body.resolutionNotes ?? '').trim()
+    const evidenceReference = String(body.evidenceReference ?? '').trim()
+    const compensatingAccount = String(body.compensatingAccountCode || '6410')
+    const writeOff = body.writeOff === true
+    if (
+      !causeCategory ||
+      !resolutionNotes ||
+      !evidenceReference ||
+      !COMPENSATING_ACCOUNTS.includes(compensatingAccount) ||
+      writeOff !== (current.kind === 'MISSING')
+    ) {
+      return invalid()
+    }
+    return ok(
+      save({
+        status: 'PENDING_APPROVAL',
+        causeCategory,
+        resolutionNotes,
+        evidenceReference,
+        compensatingAccount,
+        writeOff,
+        rejectionNotes: '',
+        proposedBy: userId,
+        proposedAt: now,
+      }),
+      'Resolution submitted for approval'
+    )
+  }
+
+  if (action === 'reject') {
+    const notes = String(body.notes ?? '').trim()
+    if (!notes) return invalid()
+    return ok(save({ status: 'OPEN', rejectionNotes: notes }), 'Resolution rejected')
+  }
+
+  if (userId === current.proposedBy) {
+    return failure(403, 'SELF_APPROVAL', 'the proposer cannot approve this resolution')
+  }
+  const amount = Math.abs(current.discrepancyVnd)
+  const [debit, credit] =
+    current.discrepancyVnd > 0
+      ? [current.compensatingAccount, '1388']
+      : ['3389', current.compensatingAccount]
+  const journalEntry: JournalEntry = {
+    entryId: `je_resolve_${caseId}`,
+    eventType: 'DISCREPANCY_RESOLVED',
+    referenceId: caseId,
+    description: `Discrepancy resolved for case ${caseId} (proposed by ${current.proposedBy}, approved by ${userId}, evidence ${current.evidenceReference})`,
+    postedAt: now,
+    createdBy: userId,
+    postings: [
+      { accountCode: debit, direction: 'DEBIT', amountVnd: amount },
+      { accountCode: credit, direction: 'CREDIT', amountVnd: amount },
+    ],
+  }
+  postEntry(state, journalEntry)
+  const line = state.lines.get(current.batchId)?.find((l) => l.lineNumber === current.lineNumber)
+  if (line) line.matchStatus = 'RESOLVED'
+  return ok(
+    { case: save({ status: 'RESOLVED', resolvedBy: userId, resolvedAt: now }), journalEntry },
+    'Discrepancy case resolved'
+  )
 }
 
 export function handleLedgerMock(
@@ -186,24 +441,12 @@ export function handleLedgerMock(
       else pendingBatches++
     }
 
-    let totalLinesProcessed = 0
-    let matchedLines = 0
-    let openDiscrepancies = 0
-    let totalDiscrepancyVnd = 0
-
-    for (const lineList of state.lines.values()) {
-      totalLinesProcessed += lineList.length
-      for (const l of lineList) {
-        if (l.matchStatus === 'MATCHED' || l.matchStatus === 'RESOLVED') {
-          matchedLines++
-        } else if (l.matchStatus === 'DISCREPANCY_OPEN') {
-          openDiscrepancies++
-          const fee = Math.floor((l.grossAmountVnd * 1) / 100)
-          const expected = l.grossAmountVnd - fee
-          totalDiscrepancyVnd += expected - l.netAmountVnd
-        }
-      }
-    }
+    const lines = Array.from(state.lines.values()).flat()
+    const totalLinesProcessed = lines.length
+    const matchedLines = lines.filter((l) => l.matchStatus === 'MATCHED').length
+    const openCases = Array.from(state.cases.values()).filter((c) => c.status !== 'RESOLVED')
+    const openDiscrepancies = openCases.length
+    const totalDiscrepancyVnd = openCases.reduce((sum, c) => sum + c.discrepancyVnd, 0)
 
     const overview: ReconciliationOverview = {
       totalBatches: state.batches.size,
@@ -252,6 +495,10 @@ export function handleLedgerMock(
   if (method === 'POST' && path === '/admin/ledger/settlements/import') {
     const content = String(body.content || '')
     const s3Key = String(body.s3Key || '')
+    const source = String(body.source || 'GATEWAY') as SettlementSource
+    if (source !== 'GATEWAY' && source !== 'CARRIER') {
+      return failure(400, 'INVALID_CSV', 'the statement source must be GATEWAY or CARRIER')
+    }
     if (!content.trim()) {
       return failure(400, 'CONTENT_REQUIRED', 'CSV content or file upload is required')
     }
@@ -294,9 +541,10 @@ export function handleLedgerMock(
       const fee = parseInt(feeStr, 10) || 0
       const net = parseInt(netStr, 10) || 0
 
-      totalGross += gross
+      const sign = txType === 'REFUND' ? -1 : 1
+      totalGross += sign * gross
       totalFee += fee
-      totalNet += net
+      totalNet += sign * net
 
       parsedLines.push({
         lineId: i,
@@ -313,7 +561,15 @@ export function handleLedgerMock(
       })
     }
 
+    for (const line of parsedLines) {
+      const refusal = lineRefusal(line, source)
+      if (refusal) {
+        return failure(400, 'INVALID_CSV', `invalid settlement line format at line ${line.lineNumber}: ${refusal}`)
+      }
+    }
+
     const batch: SettlementBatch = {
+      source,
       batchId,
       filename: s3Key ? s3Key.split('/').pop() || 'settlement.csv' : 'settlement.csv',
       s3Key,
@@ -346,134 +602,26 @@ export function handleLedgerMock(
       return failure(404, 'NOT_FOUND', 'Settlement batch not found')
     }
 
-    const lines = state.lines.get(batchId) || []
-    let matchedLines = 0
-    let discrepancyLines = 0
-    let totalDiscrepancy = 0
-    let entriesCreated = 0
-
-    const results: BatchMatchSummary['results'] = []
-
-    for (const line of lines) {
-      const calculatedFee = Math.floor((line.grossAmountVnd * 1) / 100)
-      const expectedPayout = line.grossAmountVnd - calculatedFee
-      const diff = expectedPayout - line.netAmountVnd
-
-      if (diff === 0) {
-        line.matchStatus = 'MATCHED'
-        matchedLines++
-        results.push({
-          lineNumber: line.lineNumber,
-          transactionRef: line.transactionRef,
-          orderId: line.orderId,
-          grossAmountVnd: line.grossAmountVnd,
-          calculatedFeeVnd: calculatedFee,
-          expectedPayoutVnd: expectedPayout,
-          actualPayoutVnd: line.netAmountVnd,
-          discrepancyVnd: 0,
-          status: 'MATCHED',
-          message: `Line #${line.lineNumber} matched perfectly with 1% fee (${calculatedFee} VND)`,
-        })
-
-        // Post balanced journal entry: Debit 1110 (net), Debit 6410 (fee), Credit 1120 (gross)
-        const entryId = `je_match_${batchId}_${line.lineNumber}`
-        state.entries.push({
-          entryId,
-          eventType: 'SETTLEMENT_MATCHED',
-          referenceId: `${batchId}:${line.orderId}`,
-          description: `Settlement payout matched for order ${line.orderId} (batch ${batchId})`,
-          postedAt: new Date().toISOString(),
-          createdBy: userId || 'SYSTEM',
-          postings: [
-            { accountCode: '1110', direction: 'DEBIT', amountVnd: line.netAmountVnd },
-            { accountCode: '6410', direction: 'DEBIT', amountVnd: calculatedFee },
-            { accountCode: '1120', direction: 'CREDIT', amountVnd: line.grossAmountVnd },
-          ],
-        })
-        entriesCreated++
-      } else {
-        line.matchStatus = 'DISCREPANCY_OPEN'
-        discrepancyLines++
-        totalDiscrepancy += diff
-        results.push({
-          lineNumber: line.lineNumber,
-          transactionRef: line.transactionRef,
-          orderId: line.orderId,
-          grossAmountVnd: line.grossAmountVnd,
-          calculatedFeeVnd: calculatedFee,
-          expectedPayoutVnd: expectedPayout,
-          actualPayoutVnd: line.netAmountVnd,
-          discrepancyVnd: diff,
-          status: 'DISCREPANCY_OPEN',
-          message: `Line #${line.lineNumber} discrepancy detected: expected ${expectedPayout} VND, partner paid ${line.netAmountVnd} VND (shortfall ${diff} VND)`,
-        })
-
-        // Post balanced entry with 1388 shortfall:
-        // Debit 1110 (net: 650,000)
-        // Debit 6410 (fee: 6,600)
-        // Debit 1388 (shortfall: 3,400)
-        // Credit 1120 (gross: 660,000)
-        const entryId = `je_match_${batchId}_${line.lineNumber}`
-        state.entries.push({
-          entryId,
-          eventType: 'SETTLEMENT_MATCHED',
-          referenceId: `${batchId}:${line.orderId}`,
-          description: `Settlement payout matched with discrepancy for order ${line.orderId} (batch ${batchId})`,
-          postedAt: new Date().toISOString(),
-          createdBy: userId || 'SYSTEM',
-          postings: [
-            { accountCode: '1110', direction: 'DEBIT', amountVnd: line.netAmountVnd },
-            { accountCode: '6410', direction: 'DEBIT', amountVnd: calculatedFee },
-            { accountCode: '1388', direction: 'DEBIT', amountVnd: diff },
-            { accountCode: '1120', direction: 'CREDIT', amountVnd: line.grossAmountVnd },
-          ],
-        })
-        entriesCreated++
-
-        // Update account balances
-        const acc1110 = state.accounts.get('1110')
-        if (acc1110) acc1110.balanceVnd += line.netAmountVnd
-        const acc6410 = state.accounts.get('6410')
-        if (acc6410) acc6410.balanceVnd += calculatedFee
-        const acc1388 = state.accounts.get('1388')
-        if (acc1388) acc1388.balanceVnd += diff
-        const acc1120 = state.accounts.get('1120')
-        if (acc1120) acc1120.balanceVnd -= line.grossAmountVnd
-
-        // Create open discrepancy case
-        const caseId = `case_${batchId}_${line.lineNumber}`
-        state.cases.set(caseId, {
-          caseId,
-          batchId,
-          lineNumber: line.lineNumber,
-          orderId: line.orderId,
-          transactionRef: line.transactionRef,
-          expectedPayoutVnd: expectedPayout,
-          actualPayoutVnd: line.netAmountVnd,
-          discrepancyVnd: diff,
-          causeCategory: 'UNCLASSIFIED',
-          status: 'OPEN',
-          assignedTo: 'FINANCE_TEAM',
-          resolvedBy: '',
-          resolutionNotes: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        })
-      }
+    if (batch.status !== 'IMPORTED') {
+      return failure(409, 'ALREADY_MATCHED', 'Settlement batch was already matched')
     }
+
+    const lines = state.lines.get(batchId) || []
+    const results = lines.map((line) => matchLine(state, batch, line, userId || 'SYSTEM'))
+    const discrepancyLines = results.filter((r) => r.status !== 'MATCHED').length
 
     batch.status = discrepancyLines > 0 ? 'PARTIALLY_RECONCILED' : 'RECONCILED'
 
     const summary: BatchMatchSummary = {
       batchId,
       totalLines: lines.length,
-      matchedLines,
+      matchedLines: lines.length - discrepancyLines,
       discrepancyLines,
       totalGrossVnd: batch.totalGrossVnd,
       totalFeeVnd: batch.totalFeeVnd,
       totalNetVnd: batch.totalNetVnd,
-      totalDiscrepancyVnd: totalDiscrepancy,
-      journalEntriesCreated: entriesCreated,
+      totalDiscrepancyVnd: results.reduce((sum, r) => sum + r.discrepancyVnd, 0),
+      journalEntriesCreated: lines.length,
       batchStatus: batch.status,
       results,
     }
@@ -507,70 +655,9 @@ export function handleLedgerMock(
     return ok(c, 'Discrepancy case retrieved')
   }
 
-  // 10. Resolve Discrepancy Case
-  const resolveMatch = path.match(/^\/admin\/ledger\/discrepancies\/([^/]+)\/resolve$/)
-  if (method === 'POST' && resolveMatch) {
-    const caseId = decodeURIComponent(resolveMatch[1])
-    const c = state.cases.get(caseId)
-    if (!c) {
-      return failure(404, 'NOT_FOUND', 'Discrepancy case not found')
-    }
-    if (c.status === 'RESOLVED') {
-      return failure(409, 'ALREADY_RESOLVED', 'Discrepancy case is already resolved')
-    }
-
-    const causeCategory = String(body.causeCategory || '') as DiscrepancyCauseCategory
-    const resolutionNotes = String(body.resolutionNotes || '')
-    const compensatingAccount = String(body.compensatingAccountCode || '6410')
-
-    if (!causeCategory) {
-      return failure(400, 'CATEGORY_REQUIRED', 'Cause category is required')
-    }
-    if (!resolutionNotes) {
-      return failure(400, 'NOTES_REQUIRED', 'Resolution notes are required')
-    }
-
-    // Post compensating journal entry: Debit compensatingAccount (6410), Credit 1388
-    const entryId = `je_resolve_${caseId}`
-    const journalEntry: JournalEntry = {
-      entryId,
-      eventType: 'DISCREPANCY_RESOLVED',
-      referenceId: caseId,
-      description: `Discrepancy resolved for case ${caseId} (order ${c.orderId}, ${causeCategory}): ${resolutionNotes}`,
-      postedAt: new Date().toISOString(),
-      createdBy: userId || 'FINANCE_MGR',
-      postings: [
-        { accountCode: compensatingAccount, direction: 'DEBIT', amountVnd: c.discrepancyVnd },
-        { accountCode: '1388', direction: 'CREDIT', amountVnd: c.discrepancyVnd },
-      ],
-    }
-    state.entries.push(journalEntry)
-
-    // Update account balances: 1388 is cleared, 6410 receives fee
-    const acc1388 = state.accounts.get('1388')
-    if (acc1388) acc1388.balanceVnd -= c.discrepancyVnd
-    const accComp = state.accounts.get(compensatingAccount)
-    if (accComp) accComp.balanceVnd += c.discrepancyVnd
-
-    // Update case
-    c.status = 'RESOLVED'
-    c.causeCategory = causeCategory
-    c.resolutionNotes = resolutionNotes
-    c.resolvedBy = userId || 'FINANCE_MGR'
-    c.resolvedAt = new Date().toISOString()
-    c.updatedAt = new Date().toISOString()
-
-    // Update settlement line
-    const lines = state.lines.get(c.batchId) || []
-    const line = lines.find((l) => l.lineNumber === c.lineNumber)
-    if (line) {
-      line.matchStatus = 'RESOLVED'
-    }
-
-    return ok(
-      { case: c, journalEntry },
-      'Discrepancy case resolved with compensating journal entry'
-    )
+  const actionMatch = path.match(/^\/admin\/ledger\/discrepancies\/([^/]+)\/(propose|approve|reject)$/)
+  if (method === 'POST' && actionMatch) {
+    return handleCaseAction(state, decodeURIComponent(actionMatch[1]), actionMatch[2], body, userId || 'SYSTEM')
   }
 
   return null

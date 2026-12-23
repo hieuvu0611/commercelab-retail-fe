@@ -19,6 +19,7 @@ import {
   LEDGER_ACCOUNTS_KEY,
   RECONCILIATION_OVERVIEW_KEY,
   SETTLEMENT_BATCHES_KEY,
+  approveResolution,
   getReconciliationOverview,
   importSettlementCsv,
   listAccounts,
@@ -27,15 +28,12 @@ import {
   listSettlementBatches,
   listSettlementLines,
   matchSettlementBatch,
-  resolveDiscrepancyCase,
+  proposeResolution,
+  rejectResolution,
   settlementLinesKey,
 } from '@/finance/finance-api'
-import type {
-  DiscrepancyCauseCategory,
-  ReconciliationCase,
-  ResolveDiscrepancyRequest,
-  SettlementBatch,
-} from '@/types/finance'
+import type { ReconciliationCase, SettlementBatch, SettlementSource } from '@/types/finance'
+import { FinanceCaseDialog, type CaseAction } from './finance-case-dialog'
 import { StaffOnly } from './staff-only'
 
 export const FINANCE_ROLES = [
@@ -49,6 +47,25 @@ export const FINANCE_ROLES = [
 const SC11_SAMPLE_CSV = `transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at
 TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00
 TX-VNPAY-100K,O-100K,COLLECTION,100000,1000,99000,2026-11-16T16:00:00+07:00`
+
+const CASE_FILTERS = ['ALL', 'OPEN', 'PENDING_APPROVAL', 'RESOLVED']
+
+const CASE_ACTION_MESSAGES: Record<CaseAction['type'], string> = {
+  propose: 'Resolution submitted for approval',
+  approve: 'Case resolved and adjustment posted',
+  reject: 'Proposal rejected, the case is open again',
+}
+
+function runCaseAction(caseId: string, action: CaseAction): Promise<unknown> {
+  switch (action.type) {
+    case 'propose':
+      return proposeResolution(caseId, action.payload)
+    case 'approve':
+      return approveResolution(caseId)
+    case 'reject':
+      return rejectResolution(caseId, action.notes)
+  }
+}
 
 export function FinanceLedgerAdmin() {
   return (
@@ -66,6 +83,7 @@ function FinanceLedgerContent() {
   const [selectedBatch, setSelectedBatch] = useState<SettlementBatch | null>(null)
   const [resolvingCase, setResolvingCase] = useState<ReconciliationCase | null>(null)
   const [csvContent, setCsvContent] = useState<string>('')
+  const [source, setSource] = useState<SettlementSource>('GATEWAY')
   const [s3Key, setS3Key] = useState<string>('settlements/2026-11-16-vnpay.csv')
   const [isImportOpen, setIsImportOpen] = useState<boolean>(false)
   const [caseFilter, setCaseFilter] = useState<string>('ALL')
@@ -152,13 +170,11 @@ function FinanceLedgerContent() {
     },
   })
 
-  const resolveMutation = useMutation({
-    mutationFn: ({ caseId, payload }: { caseId: string; payload: ResolveDiscrepancyRequest }) =>
-      resolveDiscrepancyCase(caseId, payload),
-    onSuccess: (res) => {
-      toast.success(`Case ${res.case.caseId} resolved`, {
-        description: `Compensating journal entry ${res.journalEntry.entryId} recorded to offset discrepancy.`,
-      })
+  const caseMutation = useMutation({
+    mutationFn: ({ caseId, action }: { caseId: string; action: CaseAction }) =>
+      runCaseAction(caseId, action),
+    onSuccess: (_, { action }) => {
+      toast.success(CASE_ACTION_MESSAGES[action.type])
       setResolvingCase(null)
       void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
       void queryClient.invalidateQueries({ queryKey: JOURNAL_ENTRIES_KEY })
@@ -170,6 +186,7 @@ function FinanceLedgerContent() {
     },
     onError: (err: Error) => {
       toast.error('Resolution failed', { description: err.message })
+      void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
     },
   })
 
@@ -352,9 +369,9 @@ function FinanceLedgerContent() {
       {/* TAB 1: Discrepancy Cases */}
       {activeTab === 'discrepancies' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex gap-2">
-              {['ALL', 'OPEN', 'RESOLVED'].map((st) => (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {CASE_FILTERS.map((st) => (
                 <button
                   key={st}
                   type="button"
@@ -381,11 +398,12 @@ function FinanceLedgerContent() {
                 <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
                   <tr>
                     <th className="px-4 py-3">Case ID</th>
+                    <th className="px-4 py-3">Kind</th>
                     <th className="px-4 py-3">Order ID</th>
                     <th className="px-4 py-3">Transaction Ref</th>
                     <th className="px-4 py-3 text-right">Expected Payout</th>
                     <th className="px-4 py-3 text-right">Partner Actual</th>
-                    <th className="px-4 py-3 text-right">Shortfall (Gap)</th>
+                    <th className="px-4 py-3 text-right">Difference</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Root Cause</th>
                     <th className="px-4 py-3 text-right">Action</th>
@@ -394,13 +412,13 @@ function FinanceLedgerContent() {
                 <tbody className="divide-y divide-line">
                   {isLoadingCases ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-ink-2">
+                      <td colSpan={10} className="px-4 py-8 text-center text-ink-2">
                         Loading discrepancy cases...
                       </td>
                     </tr>
                   ) : cases.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-ink-2">
+                      <td colSpan={10} className="px-4 py-8 text-center text-ink-2">
                         No discrepancy cases found.
                       </td>
                     </tr>
@@ -410,9 +428,10 @@ function FinanceLedgerContent() {
                         <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
                           {c.caseId}
                         </td>
+                        <td className="px-4 py-3 text-xs font-medium text-ink">{c.kind}</td>
                         <td className="px-4 py-3 font-medium text-ink">{c.orderId}</td>
                         <td className="px-4 py-3 font-mono text-xs text-ink-2">
-                          {c.transactionRef}
+                          {c.transactionRef || '—'}
                         </td>
                         <td className="px-4 py-3 text-right text-ink">
                           {formatVnd(c.expectedPayoutVnd)}
@@ -445,16 +464,16 @@ function FinanceLedgerContent() {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {c.status === 'OPEN' ? (
+                          {c.status === 'OPEN' || c.status === 'PENDING_APPROVAL' ? (
                             <button
                               type="button"
                               onClick={() => setResolvingCase(c)}
                               className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 transition-colors"
                             >
-                              Resolve Gap
+                              {c.status === 'OPEN' ? 'Resolve' : 'Review'}
                             </button>
                           ) : (
-                            <span className="text-xs text-emerald-700 font-medium">Resolved</span>
+                            <span className="text-xs text-emerald-700 font-medium">{c.status}</span>
                           )}
                         </td>
                       </tr>
@@ -533,14 +552,16 @@ function FinanceLedgerContent() {
                             >
                               Lines
                             </button>
-                            <button
-                              type="button"
-                              disabled={matchMutation.isPending}
-                              onClick={() => matchMutation.mutate(b.batchId)}
-                              className="rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-paper hover:bg-ink/90 transition-colors disabled:opacity-50"
-                            >
-                              {matchMutation.isPending ? 'Matching...' : 'Match & Reconcile'}
-                            </button>
+                            {b.status === 'IMPORTED' && (
+                              <button
+                                type="button"
+                                disabled={matchMutation.isPending}
+                                onClick={() => matchMutation.mutate(b.batchId)}
+                                className="rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-paper hover:bg-ink/90 transition-colors disabled:opacity-50"
+                              >
+                                {matchMutation.isPending ? 'Matching...' : 'Match & Reconcile'}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -736,6 +757,21 @@ function FinanceLedgerContent() {
 
             <div className="mt-4 space-y-4">
               <div>
+                <label htmlFor="settlement-source" className="block text-xs font-medium text-ink-2">
+                  Source
+                </label>
+                <select
+                  id="settlement-source"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value as SettlementSource)}
+                  className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink"
+                >
+                  <option value="GATEWAY">Payment gateway</option>
+                  <option value="CARRIER">Carrier</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-xs font-medium text-ink-2">S3 Key / File identifier</label>
                 <input
                   type="text"
@@ -782,7 +818,7 @@ function FinanceLedgerContent() {
               <button
                 type="button"
                 disabled={importMutation.isPending || !csvContent.trim()}
-                onClick={() => importMutation.mutate({ s3Key, content: csvContent })}
+                onClick={() => importMutation.mutate({ source, s3Key, content: csvContent })}
                 className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
               >
                 {importMutation.isPending ? 'Importing...' : 'Confirm Import'}
@@ -880,139 +916,15 @@ function FinanceLedgerContent() {
         </div>
       )}
 
-      {/* MODAL: Resolve Discrepancy Case */}
       {resolvingCase && (
-        <ResolveCaseModal
+        <FinanceCaseDialog
+          key={resolvingCase.caseId}
           discrepancyCase={resolvingCase}
+          isPending={caseMutation.isPending}
+          onAction={(action) => caseMutation.mutate({ caseId: resolvingCase.caseId, action })}
           onClose={() => setResolvingCase(null)}
-          onConfirm={(payload) =>
-            resolveMutation.mutate({ caseId: resolvingCase.caseId, payload })
-          }
-          isPending={resolveMutation.isPending}
         />
       )}
-    </div>
-  )
-}
-
-function ResolveCaseModal({
-  discrepancyCase,
-  onClose,
-  onConfirm,
-  isPending,
-}: {
-  discrepancyCase: ReconciliationCase
-  onClose: () => void
-  onConfirm: (payload: {
-    causeCategory: DiscrepancyCauseCategory
-    resolutionNotes: string
-    compensatingAccountCode: string
-  }) => void
-  isPending: boolean
-}) {
-  const [causeCategory, setCauseCategory] = useState<DiscrepancyCauseCategory>('FEE_ADJUSTMENT')
-  const [resolutionNotes, setResolutionNotes] = useState<string>(
-    'Partner gateway applied international card fee surcharge (3,400 VND); accepted per contract annex B'
-  )
-  const [compensatingAccount, setCompensatingAccount] = useState<string>('6410')
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-line bg-paper p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-line pb-4">
-          <div>
-            <h2 className="font-heading text-lg font-semibold text-ink">
-              Investigate & Resolve Discrepancy
-            </h2>
-            <p className="text-xs text-ink-2">Case {discrepancyCase.caseId} · Order {discrepancyCase.orderId}</p>
-          </div>
-          <button type="button" onClick={onClose} className="text-ink-2 hover:text-ink">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-4">
-          {/* Summary Box */}
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs space-y-1">
-            <div className="flex justify-between">
-              <span className="text-ink-2">Expected Payout (after 1% standard fee):</span>
-              <span className="font-medium text-ink">{formatVnd(discrepancyCase.expectedPayoutVnd)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Partner Actual Received:</span>
-              <span className="font-medium text-ink">{formatVnd(discrepancyCase.actualPayoutVnd)}</span>
-            </div>
-            <div className="flex justify-between pt-1 border-t border-amber-200 font-semibold text-amber-900">
-              <span>Discrepancy Shortfall:</span>
-              <span>{formatVnd(discrepancyCase.discrepancyVnd)}</span>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-ink-2">Root Cause Category</label>
-            <select
-              value={causeCategory}
-              onChange={(e) => setCauseCategory(e.target.value as DiscrepancyCauseCategory)}
-              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-hidden focus:border-ink"
-            >
-              <option value="FEE_ADJUSTMENT">FEE_ADJUSTMENT (Gateway Fee Surcharge)</option>
-              <option value="BANK_CHARGE">BANK_CHARGE (Intermediary Bank Fee)</option>
-              <option value="GATEWAY_DISPUTE">GATEWAY_DISPUTE (Chargeback / Hold)</option>
-              <option value="OTHER">OTHER</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-ink-2">Compensating Debit Account</label>
-            <select
-              value={compensatingAccount}
-              onChange={(e) => setCompensatingAccount(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-hidden focus:border-ink font-mono"
-            >
-              <option value="6410">6410 - Payment Gateway Processing Fees (Debit Expense)</option>
-              <option value="1110">1110 - Cash in Bank (Debit Bank if funds recovered)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-ink-2">Resolution Notes & Audit Evidence</label>
-            <textarea
-              rows={3}
-              value={resolutionNotes}
-              onChange={(e) => setResolutionNotes(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-hidden focus:border-ink"
-            />
-          </div>
-
-          <p className="text-xs text-ink-2 italic">
-            Resolving this case will post a compensating double-entry: Debit {compensatingAccount} ({formatVnd(discrepancyCase.discrepancyVnd)}) and Credit 1388 ({formatVnd(discrepancyCase.discrepancyVnd)}), bringing the discrepancy receivable balance to zero without changing the historical 660,000 VND collection.
-          </p>
-        </div>
-
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={isPending || !resolutionNotes.trim()}
-            onClick={() =>
-              onConfirm({
-                causeCategory,
-                resolutionNotes,
-                compensatingAccountCode: compensatingAccount,
-              })
-            }
-            className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
-          >
-            {isPending ? 'Resolving...' : 'Confirm Resolution'}
-          </button>
-        </div>
-      </div>
     </div>
   )
 }

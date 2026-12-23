@@ -134,9 +134,13 @@ TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00`
     expect(openCase.orderId).toBe('O-SC11')
     expect(openCase.discrepancyVnd).toBe(3400)
     expect(openCase.status).toBe('OPEN')
+    expect(openCase.kind).toBe('AMOUNT_MISMATCH')
+
+    const again = handleLedgerMock(matchReq, 'fin-01', state)
+    expect(again?.status).toBe(409)
   })
 
-  test('Step 4: Resolve Discrepancy Case with Compensating Journal Entry (I06 Compliance)', () => {
+  test('Step 4: A second person closes the discrepancy with a compensating Journal Entry (I06 Compliance)', () => {
     const state = getMockFinanceState()
     const csvContent = `transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at
 TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00`
@@ -163,40 +167,68 @@ TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00`
     const caseId = Array.from(state.cases.keys())[0]
     expect(caseId).toBeDefined()
 
-    // Resolve case as FEE_ADJUSTMENT
-    const resolveReq: MockRequest = {
-      method: 'POST',
-      path: `/api/v1/admin/ledger/discrepancies/${caseId}/resolve`,
-      body: {
-        causeCategory: 'FEE_ADJUSTMENT',
-        resolutionNotes: 'Partner gateway applied international card surcharge; verified per contract annex B',
-        compensatingAccountCode: '6410',
-      },
+    const post = (action: string, userId: string, body?: unknown) =>
+      handleLedgerMock(
+        { method: 'POST', path: `/api/v1/admin/ledger/discrepancies/${caseId}/${action}`, body },
+        userId,
+        state
+      )
+    const proposal = {
+      causeCategory: 'FEE_ADJUSTMENT',
+      resolutionNotes: 'Partner gateway applied international card surcharge',
+      evidenceReference: 'Contract annex B',
+      compensatingAccountCode: '6410',
     }
-    const resolveRes = handleLedgerMock(resolveReq, 'fin-mgr-01', state)
-    expect(resolveRes?.status).toBe(200)
 
-    const resolvedCase = (resolveRes?.body as { data: { case: ReconciliationCase } })?.data.case
+    expect(post('propose', 'fin-01', { ...proposal, evidenceReference: ' ' })?.status).toBe(400)
+    expect(post('approve', 'fin-mgr-01')?.status).toBe(409)
+    expect(post('propose', 'fin-01', proposal)?.status).toBe(200)
+
+    const self = post('approve', 'fin-01')
+    expect(self?.status).toBe(403)
+    expect((self?.body as { code: string }).code).toBe('SELF_APPROVAL')
+
+    expect(post('reject', 'fin-mgr-01', { notes: 'Attach the statement' })?.status).toBe(200)
+    expect(state.cases.get(caseId)?.status).toBe('OPEN')
+    expect(state.entries.some((e) => e.eventType === 'DISCREPANCY_RESOLVED')).toBe(false)
+
+    expect(post('propose', 'fin-01', proposal)?.status).toBe(200)
+    const approveRes = post('approve', 'fin-mgr-01')
+    expect(approveRes?.status).toBe(200)
+
+    const resolvedCase = (approveRes?.body as { data: { case: ReconciliationCase } })?.data.case
     expect(resolvedCase.status).toBe('RESOLVED')
-    expect(resolvedCase.causeCategory).toBe('FEE_ADJUSTMENT')
+    expect(resolvedCase.proposedBy).toBe('fin-01')
     expect(resolvedCase.resolvedBy).toBe('fin-mgr-01')
 
-    // Verify compensating entry was posted: Debit 6410 (3,400), Credit 1388 (3,400)
     const resolveEntry = state.entries.find((e) => e.eventType === 'DISCREPANCY_RESOLVED')
-    expect(resolveEntry).toBeDefined()
     expect(resolveEntry?.postings).toEqual([
       { accountCode: '6410', direction: 'DEBIT', amountVnd: 3400 },
       { accountCode: '1388', direction: 'CREDIT', amountVnd: 3400 },
     ])
-
-    // Account 1388 balance is now cleared to 0
     expect(state.accounts.get('1388')?.balanceVnd).toBe(0)
-
-    // Original collection revenue of 660,000 VND remains strictly preserved (Policy I06)
     expect(state.accounts.get('5110')?.balanceVnd).toBe(660_000)
+    expect(post('approve', 'fin-mgr-01')?.status).toBe(409)
+  })
 
-    // Repeated resolution returns 409 Conflict
-    const dupRes = handleLedgerMock(resolveReq, 'fin-mgr-01', state)
-    expect(dupRes?.status).toBe(409)
+  test('Step 5: Carrier statements refuse refunds and unknown lines open an extra case', () => {
+    const state = getMockFinanceState()
+    const header = 'transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at'
+    const send = (source: string, row: string) =>
+      handleLedgerMock(
+        { method: 'POST', path: '/api/v1/admin/ledger/settlements/import', body: { source, content: `${header}\n${row}` } },
+        'fin-01',
+        state
+      )
+
+    const refused = send('CARRIER', 'TX-R,O-SC11,REFUND,660000,0,660000,2026-11-16')
+    expect(refused?.status).toBe(400)
+    expect((refused?.body as { message: string }).message).toContain('line 1')
+
+    const imported = send('GATEWAY', 'TX-U,O-UNKNOWN,COLLECTION,100000,1000,99000,2026-11-16')
+    const batch = (imported?.body as { data: { batch: SettlementBatch } }).data.batch
+    expect(batch.source).toBe('GATEWAY')
+    handleLedgerMock({ method: 'POST', path: `/api/v1/admin/ledger/settlements/batches/${batch.batchId}/match` }, 'fin-01', state)
+    expect(Array.from(state.cases.values()).map((c) => c.kind)).toEqual(['EXTRA'])
   })
 })

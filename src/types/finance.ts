@@ -31,6 +31,8 @@ export interface JournalEntry {
 
 export type SettlementBatchStatus = 'IMPORTED' | 'RECONCILED' | 'PARTIALLY_RECONCILED'
 
+export type SettlementSource = 'GATEWAY' | 'CARRIER'
+
 export interface SettlementBatch {
   batchId: string
   filename: string
@@ -43,6 +45,7 @@ export interface SettlementBatch {
   status: SettlementBatchStatus
   importedBy: string
   importedAt: string
+  source: SettlementSource
 }
 
 export type LineMatchStatus = 'PENDING' | 'MATCHED' | 'DISCREPANCY_OPEN' | 'RESOLVED'
@@ -61,7 +64,14 @@ export interface SettlementLine {
   matchStatus: LineMatchStatus
 }
 
-export type DiscrepancyCaseStatus = 'OPEN' | 'RESOLVED' | 'ESCALATED' | 'CLOSED'
+export type DiscrepancyCaseStatus =
+  | 'OPEN'
+  | 'PENDING_APPROVAL'
+  | 'RESOLVED'
+  | 'ESCALATED'
+  | 'CLOSED'
+
+export type CaseKind = 'AMOUNT_MISMATCH' | 'EXTRA' | 'DUPLICATE' | 'MISSING'
 
 export type DiscrepancyCauseCategory =
   | 'UNCLASSIFIED'
@@ -87,6 +97,14 @@ export interface ReconciliationCase {
   resolvedAt?: string
   createdAt: string
   updatedAt: string
+  kind: CaseKind
+  movementId: string
+  proposedBy: string
+  proposedAt?: string
+  evidenceReference: string
+  compensatingAccount: string
+  writeOff: boolean
+  rejectionNotes: string
 }
 
 export interface ReconciliationOverview {
@@ -124,8 +142,10 @@ export interface BatchMatchSummary {
   }[]
 }
 
-export interface ResolveDiscrepancyRequest {
+export interface ProposeResolutionRequest {
   causeCategory: DiscrepancyCauseCategory
   resolutionNotes: string
+  evidenceReference: string
   compensatingAccountCode?: string
+  writeOff?: boolean
 }
