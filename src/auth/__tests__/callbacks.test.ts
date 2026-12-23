@@ -49,12 +49,21 @@ describe('authorize', () => {
 
     const user = await authorize({ email: 'lan@example.com', password: 'Dev-Passw0rd-2026' })
 
-    expect(iam.login).toHaveBeenCalledWith('lan@example.com', 'Dev-Passw0rd-2026')
+    expect(iam.login).toHaveBeenCalledWith('lan@example.com', 'Dev-Passw0rd-2026', undefined)
     expect(user).toMatchObject({
       id: 'user-lan',
       accessToken: 'access-1',
       refreshToken: 'refresh-1',
     })
+  })
+
+  it('passes the visitor address to the identity service', async () => {
+    const iam = fakeIam()
+    const { authorize } = createAuthCallbacks({ iam, now: () => NOW })
+
+    await authorize({ email: 'lan@example.com', password: 'Dev-Passw0rd-2026' }, '203.0.113.9')
+
+    expect(iam.login).toHaveBeenCalledWith('lan@example.com', 'Dev-Passw0rd-2026', '203.0.113.9')
   })
 
   it('returns null for wrong credentials and for malformed input without calling the server', async () => {

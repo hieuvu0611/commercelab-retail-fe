@@ -7,9 +7,9 @@ import { useState } from 'react'
 import { Toaster } from 'sonner'
 import TopLoader from 'nextjs-toploader'
 import { AccessTokenSync } from '@/auth/access-token-sync'
-import { I18nProvider } from '@/i18n'
+import { I18nProvider, type Locale } from '@/i18n'
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, locale }: { children: React.ReactNode; locale?: Locale }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -29,7 +29,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale={locale}>
       <SessionProvider refetchOnWindowFocus={false}>
         <AccessTokenSync />
         <QueryClientProvider client={queryClient}>

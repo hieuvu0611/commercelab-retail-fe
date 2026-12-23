@@ -27,7 +27,7 @@ export interface RefreshedTokens {
 
 /** Talks to the IAM service (through the gateway). */
 export interface IamClient {
-  login(email: string, password: string): Promise<IamSession>
+  login(email: string, password: string, clientAddress?: string): Promise<IamSession>
   verifyMfa(challengeToken: string, proof: MfaProof): Promise<IamSession>
   refresh(refreshToken: string): Promise<RefreshedTokens>
   /** Revokes the refresh-token family on the server. Idempotent. */
@@ -41,7 +41,7 @@ export interface IamClient {
    * Creates a customer account. The identity service starts a session for it; that session is ended at once and
    * never reaches the browser, because the app signs the person in separately.
    */
-  register(email: string, password: string, fullName: string): Promise<void>
+  register(email: string, password: string, fullName: string, clientAddress?: string): Promise<void>
   /**
    * Permanently deletes and anonymizes a customer account after password and confirmation verification,
    * revoking all active sessions on the server.

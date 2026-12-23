@@ -79,7 +79,8 @@ export function createHttpIamClient({
     path: string,
     body: unknown,
     schema: z.ZodType<T>,
-    accessToken?: string
+    accessToken?: string,
+    forwardedFor?: string
   ): Promise<T> {
     if (!baseUrl) throw new IamError(0, 'API_BASE_URL_MISSING')
     const response = await fetchImpl(`${baseUrl}${path}`, {
@@ -87,6 +88,7 @@ export function createHttpIamClient({
       headers: {
         'Content-Type': 'application/json',
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+        ...(forwardedFor && { 'X-Forwarded-For': forwardedFor }),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -123,8 +125,14 @@ export function createHttpIamClient({
   }
 
   return {
-    async login(email, password): Promise<IamSession> {
-      const { data } = await post('/auth/login', { email, password }, signInSchema)
+    async login(email, password, clientAddress): Promise<IamSession> {
+      const { data } = await post(
+        '/auth/login',
+        { email, password },
+        signInSchema,
+        undefined,
+        clientAddress
+      )
       if ('mfaRequired' in data)
         throw new MfaRequiredError({ token: data.challengeToken, enrolled: data.mfaEnrolled })
       return toSession(data)
@@ -148,8 +156,14 @@ export function createHttpIamClient({
       await post('/auth/logout', { refreshToken }, logoutSchema)
     },
 
-    async register(email, password, fullName): Promise<void> {
-      const { data } = await post('/auth/register', { email, password, fullName }, registerSchema)
+    async register(email, password, fullName, clientAddress): Promise<void> {
+      const { data } = await post(
+        '/auth/register',
+        { email, password, fullName },
+        registerSchema,
+        undefined,
+        clientAddress
+      )
       // The new account came with a session nobody will use; end it so no refresh token is left alive.
       await post('/auth/logout', { refreshToken: data.refreshToken }, logoutSchema).catch(
         () => undefined

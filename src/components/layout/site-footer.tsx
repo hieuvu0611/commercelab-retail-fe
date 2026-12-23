@@ -1,7 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { STOREFRONT_CATEGORIES, STOREFRONT_ROUTES, type NavLink } from '@/configs/navigation'
+import {
+  LEGAL_ROUTES,
+  STOREFRONT_CATEGORIES,
+  STOREFRONT_ROUTES,
+  type NavLink,
+} from '@/configs/navigation'
 import { useI18n } from '@/i18n'
 import { FooterAccountLinks } from './footer-account-links'
 import { Wordmark } from './wordmark'
@@ -33,13 +38,14 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-24 border-t-4 border-ink">
-      <div className="shell-container grid gap-10 py-12 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="shell-container grid gap-10 py-12 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
           <Wordmark href={STOREFRONT_ROUTES.home} />
           <p className="max-w-[40ch] text-ink-2">{t('footer.tagline')}</p>
         </div>
         <FooterLinks title={t('footer.shop')} links={STOREFRONT_CATEGORIES} />
         <FooterAccountLinks />
+        <FooterLinks title={t('footer.legal')} links={LEGAL_ROUTES} />
       </div>
       <div className="border-t border-rule">
         <p className="shell-container font-label py-4 text-xs text-muted">

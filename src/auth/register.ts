@@ -19,15 +19,17 @@ export interface RegisterResult {
 export async function handleRegister({
   body,
   iam,
+  clientAddress,
 }: {
   body: unknown
   iam: IamClient
+  clientAddress?: string
 }): Promise<RegisterResult> {
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) return { status: 400, body: { code: 'INVALID_REQUEST' } }
 
   try {
-    await iam.register(parsed.data.email, parsed.data.password, parsed.data.fullName)
+    await iam.register(parsed.data.email, parsed.data.password, parsed.data.fullName, clientAddress)
     return { status: 201, body: { ok: true } }
   } catch (error) {
     if (error instanceof IamError) {
