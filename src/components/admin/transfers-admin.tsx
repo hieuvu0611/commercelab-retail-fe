@@ -17,6 +17,7 @@ import { warehousesInScope } from '@/inventory/scope'
 import { WAREHOUSES } from '@/configs/roles'
 import { ApiError } from '@/services/api/api-error'
 import { FormAlert } from '@/components/auth/form-alert'
+import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
 
 const WAREHOUSE_ROLES = ['WAREHOUSE_MGR', 'WAREHOUSE_STAFF'] as const
@@ -54,9 +55,11 @@ function TransfersPanel() {
   const [receiving, setReceiving] = useState<WarehouseTransfer | null>(null)
   const [receiveLines, setReceiveLines] = useState<Record<string, TransferReceiveLine>>({})
 
+  const [page, setPage] = useState(1)
+
   const transfersQuery = useQuery({
-    queryKey: TRANSFERS_KEY,
-    queryFn: () => listTransfers(),
+    queryKey: [...TRANSFERS_KEY, page],
+    queryFn: () => listTransfers(undefined, page),
   })
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: TRANSFERS_KEY })
@@ -220,7 +223,7 @@ function TransfersPanel() {
       <div className="rounded-card border border-rule bg-paper overflow-x-auto">
         {transfersQuery.isLoading ? (
           <p className="p-6 text-sm text-ink-2">Loading transfers...</p>
-        ) : (transfersQuery.data ?? []).length === 0 ? (
+        ) : (transfersQuery.data?.items ?? []).length === 0 ? (
           <p className="p-6 text-sm text-ink-2">No inter-warehouse transfers recorded yet.</p>
         ) : (
           <table className="w-full text-left text-sm">
@@ -235,7 +238,7 @@ function TransfersPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
-              {(transfersQuery.data ?? []).map((trf) => {
+              {(transfersQuery.data?.items ?? []).map((trf) => {
                 const canDispatch =
                   trf.status === 'DRAFT' && (hasAll || scopedWarehouses.includes(trf.fromWarehouseId))
                 const canReceive =
@@ -302,6 +305,8 @@ function TransfersPanel() {
           </table>
         )}
       </div>
+
+      <Pager page={page} pageCount={transfersQuery.data?.pageCount ?? 1} onPageChange={setPage} />
 
       {/* Receive & QC Modal */}
       {receiving && (

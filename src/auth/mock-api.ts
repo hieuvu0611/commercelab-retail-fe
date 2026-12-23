@@ -14,6 +14,7 @@ import { handleCatalogMock } from '@/catalog/mock-catalog'
 import { handleInventoryMock } from '@/inventory/mock-inventory'
 import { handleProcurementMock } from '@/procurement/mock-procurement'
 import { handleLedgerMock } from '@/finance/mock-finance'
+import { MfaRequiredError } from './mfa-challenge'
 import { IamError } from './types'
 import {
   adminCreateStaff,
@@ -21,11 +22,13 @@ import {
   adminDeactivate,
   adminListRoleRequests,
   adminListUsers,
+  adminSetPassword,
   adminSetRoles,
 } from './mock-admin'
 import type { MockGrant } from './mock-iam'
 import {
   getMockState,
+  mockInitialPassword,
   mockLogin,
   mockLogout,
   mockRefresh,
@@ -96,6 +99,10 @@ export function handleMockApi(
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
       })
+    }
+    if (method === 'POST' && path === '/auth/password/initial') {
+      mockInitialPassword(state, str(body.challengeToken), str(body.newPassword))
+      return ok({ changed: true }, 'Password changed')
     }
     if (method === 'POST' && path === '/auth/register') {
       const email = str(body.email).trim().toLowerCase()
@@ -225,7 +232,7 @@ export function handleMockApi(
       return ok(mockUpdateProfile(state, userId, update), 'Profile updated')
     }
 
-    const adminPath = path.match(/^\/admin\/users(?:\/([^/]+)\/(roles|deactivate))?$/)
+    const adminPath = path.match(/^\/admin\/users(?:\/([^/]+)\/(roles|deactivate|password-reset|reactivate))?$/)
     if (adminPath) {
       if (!user.roles.includes('ACCESS_ADMIN')) {
         return failure(403, 'FORBIDDEN', 'You do not have permission to perform this action')
@@ -294,6 +301,21 @@ export function handleMockApi(
           ? ok(changed, 'Waiting for approval', 202)
           : ok(changed, 'Roles updated')
       }
+      if (
+        method === 'POST' &&
+        targetId &&
+        (action === 'password-reset' || action === 'reactivate')
+      ) {
+        const reactivate = action === 'reactivate'
+        const changed = adminSetPassword(state, userId, targetId, {
+          password: str(body.password),
+          reason: str(body.reason),
+          reactivate,
+        })
+        return 'pendingRequestId' in changed
+          ? ok(changed, 'Waiting for approval', 202)
+          : ok(changed, reactivate ? 'Account reactivated' : 'Password reset')
+      }
       if (method === 'POST' && targetId && action === 'deactivate') {
         return ok(adminDeactivate(state, userId, targetId, str(body.reason)), 'User deactivated')
       }
@@ -322,6 +344,8 @@ export function handleMockApi(
       return ok(profile, 'Profile retrieved')
     }
   } catch (error) {
+    if (error instanceof MfaRequiredError)
+      return ok({ passwordChangeRequired: true, challengeToken: error.challenge.token })
     if (error instanceof IamError)
       return failure(error.status, error.code, error.code, error.fieldErrors)
     throw error

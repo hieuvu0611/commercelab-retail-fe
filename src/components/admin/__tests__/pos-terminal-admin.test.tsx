@@ -228,24 +228,82 @@ describe('PosTerminalAdmin', () => {
     expect(screen.queryByRole('heading', { name: 'Receipt POS-HCM-0101' })).not.toBeInTheDocument()
   })
 
-  it('surfaces INSUFFICIENT_STOCK errors cleanly and reuses the same idempotency key on retry', async () => {
+  async function completeTwice() {
     const user = userEvent.setup()
-    api.createPosSale.mockRejectedValue(
-      new PosApiError(409, 'INSUFFICIENT_STOCK', 'Only 0 units left for BP-CITY-BLK-20L')
-    )
-
     renderTerminal()
-
     await user.click(await screen.findByRole('button', { name: 'Add BP-CITY-BLK-20L' }))
     await user.click(screen.getByRole('button', { name: 'Complete sale' }))
-
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('INSUFFICIENT_STOCK')
-    expect(alert).toHaveTextContent('Only 0 units left for BP-CITY-BLK-20L')
-
     await user.click(screen.getByRole('button', { name: 'Complete sale' }))
     expect(api.createPosSale).toHaveBeenCalledTimes(2)
-    expect(api.createPosSale.mock.calls[0][1]).toBe(api.createPosSale.mock.calls[1][1])
+    return { alert, keys: api.createPosSale.mock.calls.map((call) => call[1]) }
+  }
+
+  it.each([
+    [409, 'INSUFFICIENT_STOCK'],
+    [502, 'INVENTORY_UNAVAILABLE'],
+  ])('starts a new attempt after a sale that failed for good (%i %s)', async (status, code) => {
+    api.createPosSale.mockRejectedValue(new PosApiError(status, code, 'Sale failed'))
+
+    const { alert, keys } = await completeTwice()
+
+    expect(alert).toHaveTextContent(`${code}: Sale failed`)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it.each([
+    ['a network error', new TypeError('Failed to fetch')],
+    ['an unexpected server error', new PosApiError(500, 'INTERNAL_ERROR', 'Internal server error')],
+  ])('repeats the same attempt after %s', async (_name, error) => {
+    api.createPosSale.mockRejectedValue(error)
+
+    const { keys } = await completeTwice()
+
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  async function addManually(sku: string) {
+    const user = userEvent.setup()
+    renderTerminal()
+    await screen.findByRole('button', { name: 'Add BP-CITY-BLK-20L' })
+    await user.type(screen.getByLabelText('Manual SKU'), sku)
+    await user.click(screen.getByRole('button', { name: 'Add SKU' }))
+  }
+
+  it('refuses a SKU the counter catalog does not know', async () => {
+    api.searchPosCatalog.mockImplementation(async (query: string) =>
+      query ? [] : CATALOG_ITEMS
+    )
+
+    await addManually('SKU-NOPE')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unknown SKU SKU-NOPE')
+    expect(screen.getByText('Add SKUs to start a counter sale.')).toBeInTheDocument()
+    expect(api.searchPosCatalog).toHaveBeenCalledWith('SKU-NOPE', 'ops-token')
+  })
+
+  it('looks up a SKU that is not in the listed page and takes its real price', async () => {
+    api.searchPosCatalog.mockImplementation(async (query: string) =>
+      query ? [{ skuId: 'CAP-RED', name: 'Red cap', unitPriceVnd: 90000 }] : CATALOG_ITEMS
+    )
+
+    await addManually('cap-red')
+
+    const cart = await screen.findByRole('list', { name: 'Counter cart items' })
+    expect(within(cart).getByText('Red cap')).toBeInTheDocument()
+    expect(within(cart).getByRole('button', { name: 'Remove CAP-RED' })).toBeInTheDocument()
+  })
+
+  it('does not call a failed lookup an unknown SKU', async () => {
+    api.searchPosCatalog.mockImplementation(async (query: string) => {
+      if (query) throw new Error('down')
+      return CATALOG_ITEMS
+    })
+
+    await addManually('CAP-RED')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not look up CAP-RED')
+    expect(screen.getByText('Add SKUs to start a counter sale.')).toBeInTheDocument()
   })
 
   it('tells the cashier in English and Vietnamese to press Complete sale again when the sale is not confirmed', async () => {

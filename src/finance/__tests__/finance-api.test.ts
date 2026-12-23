@@ -20,7 +20,7 @@ describe('finance-api paginated response unwrapping', () => {
       data: { entries: sample, total: 1, limit: 50, offset: 0 },
     } as never)
 
-    await expect(listJournalEntries()).resolves.toEqual(sample)
+    await expect(listJournalEntries()).resolves.toEqual({ items: sample, total: 1, pageCount: 1 })
   })
 
   it('supports direct array or nullish payload for journal entries and batches', async () => {
@@ -33,8 +33,8 @@ describe('finance-api paginated response unwrapping', () => {
       } as never)
       .mockResolvedValueOnce({ data: null } as never)
 
-    await expect(listJournalEntries()).resolves.toEqual([])
-    await expect(listSettlementBatches()).resolves.toEqual([batch])
+    await expect(listJournalEntries()).resolves.toEqual({ items: [], total: 0, pageCount: 1 })
+    await expect(listSettlementBatches()).resolves.toEqual({ items: [batch], total: 1, pageCount: 1 })
     await expect(listAccounts()).resolves.toEqual([])
   })
 

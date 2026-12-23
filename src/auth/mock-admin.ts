@@ -72,6 +72,7 @@ export interface MockRoleRequest {
   targetUserId: string
   targetName: string
   targetEmail: string
+  action?: 'PASSWORD_RESET' | 'REACTIVATE'
   grants: MockGrant[]
   reason: string
   makerUserId: string
@@ -86,6 +87,7 @@ export interface MockRoleRequest {
 interface MockApprovals {
   requests: MockRoleRequest[]
   isBootstrapUsed: boolean
+  passwords: Map<string, string>
 }
 
 const approvalsByState = new WeakMap<MockState, MockApprovals>()
@@ -93,7 +95,7 @@ const approvalsByState = new WeakMap<MockState, MockApprovals>()
 function approvalsOf(state: MockState): MockApprovals {
   const existing = approvalsByState.get(state)
   if (existing) return existing
-  const created: MockApprovals = { requests: [], isBootstrapUsed: false }
+  const created: MockApprovals = { requests: [], isBootstrapUsed: false, passwords: new Map() }
   approvalsByState.set(state, created)
   return created
 }
@@ -143,7 +145,8 @@ function addRequest(
   actorId: string,
   target: MockUser,
   grants: MockGrant[],
-  reason: string
+  reason: string,
+  action?: MockRoleRequest['action']
 ): string {
   const requestId = `rgr-mock-${++state.counter}`
   approvalsOf(state).requests.push({
@@ -153,6 +156,7 @@ function addRequest(
     targetEmail: target.email,
     grants,
     reason,
+    ...(action && { action }),
     makerUserId: actorId,
     makerName: state.users.get(actorId)?.name ?? '',
     status: 'PENDING',
@@ -188,7 +192,11 @@ export function adminDecideRoleRequest(
     fail(403, 'CANNOT_APPROVE_OWN_REQUEST')
   if (request.status !== 'PENDING') fail(409, 'REQUEST_NOT_PENDING')
   const target = state.users.get(request.targetUserId)
-  if (action === 'APPROVE' && target) {
+  const password = approvals.passwords.get(requestId)
+  approvals.passwords.delete(requestId)
+  if (action === 'APPROVE' && target && password) {
+    applyTemporaryPassword(state, target, password)
+  } else if (action === 'APPROVE' && target) {
     const added = request.grants.filter(
       (grant) => !target.grants.some((held) => isSameGrant(held, grant))
     )
@@ -295,6 +303,59 @@ export function adminSetRoles(
   revokeSessions(state, targetId)
   if (pending.length === 0) return toAdminUser(user)
   return { pendingRequestId: addRequest(state, actorId, user, pending, reason.trim()) }
+}
+
+function applyTemporaryPassword(state: MockState, user: MockUser, password: string): void {
+  user.password = password
+  user.mustChangePassword = true
+  user.isActive = true
+  revokeSessions(state, user.id)
+}
+
+export function adminSetPassword(
+  state: MockState,
+  actorId: string,
+  targetId: string,
+  input: { password: string; reason: string; reactivate: boolean }
+): AdminUser | { pendingRequestId: string } {
+  const errors: Record<string, string[]> = {}
+  if (input.password.length < 10) errors.password = ['Password must be at least 10 characters']
+  else if (input.password.length > 128)
+    errors.password = ['Password must be at most 128 characters']
+  const reasonProblems = validReason(input.reason)
+  if (reasonProblems) errors.reason = reasonProblems
+  if (Object.keys(errors).length > 0) fail(422, 'VALIDATION_FAILED', errors)
+  if (actorId === targetId) fail(403, 'CANNOT_MODIFY_OWN_ACCESS')
+  const user = state.users.get(targetId)
+  if (!user) fail(404, 'USER_NOT_FOUND')
+  if (!user.grants.some((grant) => grant.role !== 'CUSTOMER')) fail(409, 'NOT_STAFF_ACCOUNT')
+  if (input.reactivate && user.isActive) fail(409, 'ACCOUNT_ALREADY_ACTIVE')
+  if (!input.reactivate && !user.isActive) fail(409, 'ACCOUNT_INACTIVE')
+  if (!user.grants.some((grant) => SENSITIVE_ROLES.has(grant.role))) {
+    applyTemporaryPassword(state, user, input.password)
+    return toAdminUser(user)
+  }
+  const hasApprover = [...state.users.values()].some(
+    (candidate) =>
+      candidate.isActive &&
+      candidate.id !== actorId &&
+      candidate.id !== targetId &&
+      candidate.roles.some((role) => APPROVER_ROLES.has(role))
+  )
+  if (!hasApprover) fail(409, 'NO_APPROVER_AVAILABLE')
+  const approvals = approvalsOf(state)
+  if (approvals.requests.some((r) => r.targetUserId === targetId && r.status === 'PENDING'))
+    fail(409, 'REQUEST_ALREADY_PENDING')
+  const pendingRequestId = addRequest(
+    state,
+    actorId,
+    user,
+    [],
+    input.reason.trim(),
+    input.reactivate ? 'REACTIVATE' : 'PASSWORD_RESET'
+  )
+  approvals.passwords.set(pendingRequestId, input.password)
+  return { pendingRequestId }
 }
 
 export function adminDeactivate(

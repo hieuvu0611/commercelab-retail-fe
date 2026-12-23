@@ -253,6 +253,12 @@ function OrderDetail({ orderId }: { orderId: string }) {
             <dd>{data.failureCode}</dd>
           </>
         )}
+        {data.cancelReason && (
+          <>
+            <dt className="text-ink-2">Cancel reason</dt>
+            <dd>{data.cancelReason}</dd>
+          </>
+        )}
         {data.refundObligationVnd > 0 && (
           <>
             <dt className="text-ink-2">Refund owed</dt>

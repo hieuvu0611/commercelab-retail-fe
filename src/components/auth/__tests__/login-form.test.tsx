@@ -115,6 +115,17 @@ describe('LoginForm', () => {
     )
   })
 
+  it('asks for a new password when the temporary one was used', async () => {
+    signInMock.mockResolvedValue({ ok: false, error: 'MFA_CHALLENGE:P:challenge-1' })
+    render(<LoginForm callbackUrl="/admin" requireStaff />)
+
+    await fillAndSubmit('wh@commercelab.vn', 'a-temporary-password')
+
+    expect(await screen.findByLabelText('New password')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Set password' })).toBeInTheDocument()
+    expect(push).not.toHaveBeenCalled()
+  })
+
   describe('staff sign-in', () => {
     it('lets staff through to the backoffice', async () => {
       signInMock.mockResolvedValue({ ok: true })

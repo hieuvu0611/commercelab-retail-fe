@@ -123,6 +123,7 @@ export interface ShipmentDetail extends ShipmentRow {
   lines: ShipmentLine[]
   /** ISO timestamp; null until the carrier took the parcel. */
   handedOverAt: string | null
+  dueAt?: string
   /** ISO timestamps; null until the carrier delivered the parcel. */
   deliveredAt: string | null
   returnWindowEndsAt: string | null

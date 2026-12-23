@@ -112,3 +112,19 @@ describe('RoleRequestsPanel', () => {
     expect(await screen.findByText('No role requests are waiting.')).toBeInTheDocument()
   })
 })
+
+describe('RoleRequestsPanel password requests', () => {
+  it.each([
+    ['PASSWORD_RESET', 'Password reset', 'password reset'],
+    ['REACTIVATE', 'Reactivation', 'reactivation'],
+  ])('labels a %s request', async (action, label, noun) => {
+    getMock.mockResolvedValue({ data: [{ ...REQUEST, action, grants: [] }] })
+    renderPanel()
+
+    expect(
+      await screen.findByRole('button', { name: `Approve ${noun} for New Lead` })
+    ).toBeEnabled()
+    expect(screen.getByRole('button', { name: `Reject ${noun} for New Lead` })).toBeEnabled()
+    expect(screen.getByText(label)).toBeInTheDocument()
+  })
+})

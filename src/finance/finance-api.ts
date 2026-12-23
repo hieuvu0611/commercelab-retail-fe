@@ -10,6 +10,7 @@ import type {
   SettlementLine,
   SettlementSource,
 } from '@/types/finance'
+import { toPaged, type Paged } from '@/types/paging'
 
 const quiet = { skipUnauthorizedHandler: true } as const
 
@@ -54,13 +55,13 @@ type JournalEntriesPayload =
   | JournalEntry[]
   | { entries?: JournalEntry[]; total?: number; limit?: number; offset?: number }
 
-export async function listJournalEntries(referenceId?: string): Promise<JournalEntry[]> {
-  const { data } = await storefrontApi.get<JournalEntriesPayload>('/admin/ledger/entries', {
+export async function listJournalEntries(referenceId?: string, page = 1): Promise<Paged<JournalEntry>> {
+  const { data, metadata } = await storefrontApi.get<JournalEntriesPayload>('/admin/ledger/entries', {
     ...quiet,
-    params: referenceId ? { referenceId } : undefined,
+    params: { referenceId, page },
   })
-  if (Array.isArray(data)) return data
-  return Array.isArray(data?.entries) ? data.entries : []
+  if (Array.isArray(data)) return toPaged(data, metadata)
+  return toPaged(Array.isArray(data?.entries) ? data.entries : [], metadata)
 }
 
 // 4. Settlement Batches & Import
@@ -68,13 +69,13 @@ type SettlementBatchesPayload =
   | SettlementBatch[]
   | { batches?: SettlementBatch[]; total?: number; limit?: number; offset?: number }
 
-export async function listSettlementBatches(): Promise<SettlementBatch[]> {
-  const { data } = await storefrontApi.get<SettlementBatchesPayload>(
+export async function listSettlementBatches(page = 1): Promise<Paged<SettlementBatch>> {
+  const { data, metadata } = await storefrontApi.get<SettlementBatchesPayload>(
     '/admin/ledger/settlements/batches',
-    quiet
+    { ...quiet, params: { page } }
   )
-  if (Array.isArray(data)) return data
-  return Array.isArray(data?.batches) ? data.batches : []
+  if (Array.isArray(data)) return toPaged(data, metadata)
+  return toPaged(Array.isArray(data?.batches) ? data.batches : [], metadata)
 }
 
 export async function listSettlementLines(batchId: string): Promise<SettlementLine[]> {

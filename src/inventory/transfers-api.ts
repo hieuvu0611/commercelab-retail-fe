@@ -1,4 +1,5 @@
 import { storefrontApi } from '@/services/api/clients'
+import { toPaged, type Paged } from '@/types/paging'
 
 export type TransferStatus =
   | 'DRAFT'
@@ -48,17 +49,19 @@ function isMock(): boolean {
   return process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
 }
 
-export async function listTransfers(warehouse?: string): Promise<WarehouseTransfer[]> {
+export async function listTransfers(warehouse?: string, page = 1): Promise<Paged<WarehouseTransfer>> {
   if (isMock()) {
-    return Array.from(mockTransfers.values()).filter(
-      (t) => !warehouse || warehouse === 'ALL' || t.fromWarehouseId === warehouse || t.toWarehouseId === warehouse
+    return toPaged(
+      Array.from(mockTransfers.values()).filter(
+        (t) => !warehouse || warehouse === 'ALL' || t.fromWarehouseId === warehouse || t.toWarehouseId === warehouse
+      )
     )
   }
-  const { data } = await storefrontApi.get<WarehouseTransfer[]>('/admin/inventory/transfers', {
+  const { data, metadata } = await storefrontApi.get<WarehouseTransfer[]>('/admin/inventory/transfers', {
     ...quiet,
-    params: warehouse ? { warehouse } : undefined,
+    params: { warehouse, page },
   })
-  return data ?? []
+  return toPaged(data ?? [], metadata)
 }
 
 export async function createTransfer(input: {

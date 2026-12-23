@@ -41,6 +41,12 @@ const loginSchema = z.object({
 const signInSchema = z.union([
   z.object({
     data: z.object({
+      passwordChangeRequired: z.literal(true),
+      challengeToken: z.string().min(1),
+    }),
+  }),
+  z.object({
+    data: z.object({
       mfaRequired: z.literal(true),
       mfaEnrolled: z.boolean(),
       challengeToken: z.string().min(1),
@@ -133,6 +139,12 @@ export function createHttpIamClient({
         undefined,
         clientAddress
       )
+      if ('passwordChangeRequired' in data)
+        throw new MfaRequiredError({
+          token: data.challengeToken,
+          enrolled: false,
+          kind: 'PASSWORD',
+        })
       if ('mfaRequired' in data)
         throw new MfaRequiredError({ token: data.challengeToken, enrolled: data.mfaEnrolled })
       return toSession(data)

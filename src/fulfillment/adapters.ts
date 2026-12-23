@@ -154,6 +154,7 @@ export function toShipmentDetail(raw: unknown): ShipmentDetail {
     ...(shipment.stopAllowed === true && { stopAllowed: true }),
     lines: linesOf(shipment),
     handedOverAt: text(shipment.handedOverAt) || null,
+    ...(text(shipment.dueAt) && { dueAt: text(shipment.dueAt) }),
     deliveredAt: text(shipment.deliveredAt) || null,
     returnWindowEndsAt: Number.isNaN(Date.parse(returnEnd)) ? null : returnEnd,
     failureReason: text(shipment.failureReason) || null,

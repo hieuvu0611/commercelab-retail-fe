@@ -24,6 +24,14 @@ export const RolesFormSchema = z.object({ roles: grantsField, reason: reasonFiel
 
 export const DeactivateFormSchema = z.object({ reason: reasonField })
 
+export const ResetPasswordFormSchema = z.object({
+  password: z
+    .string()
+    .min(10, 'The temporary password must be at least 10 characters')
+    .max(128, 'The temporary password must be at most 128 characters'),
+  reason: reasonField,
+})
+
 export const CreateStaffFormSchema = z.object({
   fullName: z
     .string()
@@ -46,5 +54,6 @@ export const CreateStaffFormSchema = z.object({
 
 export type RolesFormInput = z.input<typeof RolesFormSchema>
 export type DeactivateFormInput = z.input<typeof DeactivateFormSchema>
+export type ResetPasswordFormInput = z.input<typeof ResetPasswordFormSchema>
 export type CreateStaffFormInput = z.input<typeof CreateStaffFormSchema>
 export type CreateStaffFormOutput = z.output<typeof CreateStaffFormSchema>

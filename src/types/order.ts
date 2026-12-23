@@ -146,6 +146,7 @@ export interface StaffOrderDetail extends Omit<OrderDetail, 'address'> {
   customerId: string
   warehouseId: string
   shipTo: StaffShipTo | null
+  cancelReason?: string
 }
 
 export type PaymentMode = 'local' | 'simulator' | 'none'

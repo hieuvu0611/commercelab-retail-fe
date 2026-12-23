@@ -32,6 +32,16 @@ const MOCK_ENTRIES: readonly AuditEntry[] = [
     reason: 'Checked the damage photo',
     at: '2026-12-01T07:00:00Z',
   },
+  {
+    id: 'CASE-SC11-001-1',
+    source: 'CASES',
+    event: 'CASE_UPDATE',
+    actorUserId: 'ops-lead',
+    targetId: 'CASE-SC11-001',
+    outcome: 'SUCCESS',
+    reason: 'Assigned to finance-an within 30-minute SLA',
+    at: '2026-12-01T06:00:00Z',
+  },
 ]
 
 export function handleAuditMock(request: MockRequest, roles: string[] | null): MockResponse | null {

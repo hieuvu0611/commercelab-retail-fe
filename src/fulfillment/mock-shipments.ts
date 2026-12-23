@@ -59,6 +59,8 @@ const invalid = (field: string, message: string) =>
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** One shipment as the service sends it, in the queue and as the answer of every action. */
+const DELIVERY_PROMISE_DAYS = 3
+
 const row = (shipment: MockShipment) => ({
   shipmentId: shipment.shipmentId,
   orderId: shipment.orderId,
@@ -82,6 +84,7 @@ const row = (shipment: MockShipment) => ({
   }),
   ...(shipment.shortage && { failureReason: shipment.shortage.reason }),
   createdAt: shipment.createdAt,
+  dueAt: new Date(Date.parse(shipment.createdAt) + DELIVERY_PROMISE_DAYS * DAY_MS).toISOString(),
 })
 
 const detail = row

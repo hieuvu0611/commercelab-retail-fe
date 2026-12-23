@@ -195,6 +195,14 @@ describe('OrderAdminDetail', () => {
     )
   })
 
+  it('shows why a cancelled order was cancelled', async () => {
+    api.getStaffOrder.mockResolvedValue({ ...detail, status: 'CANCELLED', cancelReason: 'SELLER_FAULT' })
+    wrap(<OrderAdminDetail orderId="O-002" />)
+
+    expect(await screen.findByText('Cancel reason')).toBeInTheDocument()
+    expect(screen.getByText('SELLER_FAULT')).toBeInTheDocument()
+  })
+
   it('blocks staff without an order role', () => {
     sessionState = {
       data: { user: { ...AGENT.user, roles: ['MARKETING'] } },

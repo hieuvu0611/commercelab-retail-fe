@@ -296,3 +296,13 @@ describe('ShipmentAdminDetail replacement parcel', () => {
     expect(screen.queryByText('Prepaid Online')).not.toBeInTheDocument()
   })
 })
+
+describe('parcel due date', () => {
+  it('shows when the parcel is due', async () => {
+    api.getShipment.mockResolvedValue(shipment({ dueAt: '2026-11-18T10:00:00.000Z' }))
+    wrap()
+
+    const term = await screen.findByText('Due')
+    expect(term.nextElementSibling).toHaveTextContent('18')
+  })
+})

@@ -12,6 +12,7 @@ export const AUDIT_SOURCES = [
   { value: 'IAM', label: 'Accounts' },
   { value: 'APPROVAL', label: 'Approvals' },
   { value: 'RETURNS', label: 'Returns' },
+  { value: 'CASES', label: 'Exception cases' },
 ] as const
 
 export const AUDIT_PAGE_SIZE = 25

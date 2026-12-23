@@ -250,3 +250,69 @@ describe('mock user administration', () => {
     expect(decide(ops)).toMatchObject({ status: 409, body: { code: 'REQUEST_NOT_PENDING' } })
   })
 })
+
+describe('mock staff passwords', () => {
+  const body = { password: 'a-temporary-password', reason: 'locked out' }
+
+  it('resets a plain account and forces a new password at sign-in', () => {
+    const state = createMockState()
+    const admin = tokenFor(state, 'admin@commercelab.vn')
+
+    const reset = call(state, admin, 'POST', '/admin/users/staff-wh-hcm/password-reset', body)
+    expect(reset.status).toBe(200)
+
+    const login = handleMockApi(
+      {
+        method: 'POST',
+        path: '/auth/login',
+        body: { email: 'wh.hcm@commercelab.vn', password: body.password },
+      },
+      state
+    )
+    expect(login.body).toMatchObject({ data: { passwordChangeRequired: true } })
+    expect(JSON.stringify(login.body)).not.toContain('accessToken')
+    const challengeToken = (login.body as { data: { challengeToken: string } }).data.challengeToken
+    const initial = (newPassword: string) =>
+      call(state, null, 'POST', '/auth/password/initial', { challengeToken, newPassword })
+
+    expect(initial(body.password).status).toBe(422)
+    expect(initial('my-own-password').status).toBe(200)
+    expect(initial('another-password').status).toBe(401)
+  })
+
+  it('holds a sensitive account until a second person approves', () => {
+    const state = createMockState()
+    const admin = tokenFor(state, 'admin@commercelab.vn')
+    const approver = call(state, admin, 'POST', '/admin/users', {
+      ...CREATE,
+      email: 'second@commercelab.vn',
+      roles: [{ role: 'OPS_MGR' }],
+    })
+    expect(approver.status).toBe(201)
+
+    const reset = call(state, admin, 'POST', '/admin/users/staff-whm-hcm/password-reset', body)
+
+    expect(reset.status).toBe(202)
+    expect(tokenFor(state, 'whmgr.hcm@commercelab.vn')).toBeTruthy()
+    const listed = call(state, admin, 'GET', '/admin/role-requests', undefined, {
+      status: 'PENDING',
+    })
+    expect(listed.body).toMatchObject({ data: [{ action: 'PASSWORD_RESET' }] })
+    expect(JSON.stringify(listed.body)).not.toContain(body.password)
+  })
+
+  it.each([
+    ['staff-admin', 'password-reset', 403, 'CANNOT_MODIFY_OWN_ACCESS'],
+    ['user-lan', 'password-reset', 409, 'NOT_STAFF_ACCOUNT'],
+    ['staff-wh-hcm', 'reactivate', 409, 'ACCOUNT_ALREADY_ACTIVE'],
+    ['nobody', 'password-reset', 404, 'USER_NOT_FOUND'],
+  ])('refuses %s %s', (target, action, status, code) => {
+    const state = createMockState()
+    const admin = tokenFor(state, 'admin@commercelab.vn')
+
+    const res = call(state, admin, 'POST', `/admin/users/${target}/${action}`, body)
+
+    expect(res.status).toBe(status)
+    expect(res.body).toMatchObject({ code })
+  })
+})

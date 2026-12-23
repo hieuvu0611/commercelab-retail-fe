@@ -12,6 +12,7 @@ import {
   DeactivatePanel,
   EditRolesPanel,
   ResetMfaPanel,
+  ResetPasswordPanel,
   USERS_KEY,
   type AdminUser,
 } from './user-forms'
@@ -19,8 +20,9 @@ import { ROLE_REQUESTS_KEY, RoleRequestsPanel } from './role-requests-panel'
 
 const PAGE_SIZE = 25
 const APPROVER_ROLE = 'OPS_MGR'
-const WAITING_NOTICE =
-  'Waiting for approval: another access administrator or an operations manager must approve the sensitive role.'
+const waitingNotice = (subject: string) =>
+  `Waiting for approval: another access administrator or an operations manager must approve ${subject}.`
+const WAITING_NOTICE = waitingNotice('the sensitive role')
 
 interface PendedChange {
   pendingRequestId?: string
@@ -31,6 +33,7 @@ type Panel =
   | { kind: 'roles'; user: AdminUser }
   | { kind: 'deactivate'; user: AdminUser }
   | { kind: 'reset-mfa'; user: AdminUser }
+  | { kind: 'password'; user: AdminUser }
 
 interface UsersPage {
   items: AdminUser[]
@@ -100,6 +103,24 @@ export function UsersAdmin() {
       storefrontApi.post(
         `/admin/users/${id}/mfa/reset`,
         { reason },
+        { skipUnauthorizedHandler: true }
+      ),
+  })
+
+  const resetPassword = useMutation({
+    mutationFn: ({
+      id,
+      reactivate,
+      ...body
+    }: {
+      id: string
+      reactivate: boolean
+      password: string
+      reason: string
+    }) =>
+      storefrontApi.post<PendedChange>(
+        `/admin/users/${id}/${reactivate ? 'reactivate' : 'password-reset'}`,
+        body,
         { skipUnauthorizedHandler: true }
       ),
   })
@@ -227,6 +248,26 @@ export function UsersAdmin() {
         />
       )}
 
+      {panel?.kind === 'password' && (
+        <ResetPasswordPanel
+          key={panel.user.id}
+          user={panel.user}
+          reactivate={!panel.user.isActive}
+          onCancel={() => setPanel(null)}
+          onSubmit={async (values) => {
+            const reactivate = !panel.user.isActive
+            const { data } = await resetPassword.mutateAsync({
+              id: panel.user.id,
+              reactivate,
+              ...values,
+            })
+            if (data?.pendingRequestId)
+              return finish(waitingNotice(reactivate ? 'the reactivation' : 'the reset'))
+            await finish(reactivate ? 'The account was reactivated.' : 'Password was reset.')
+          }}
+        />
+      )}
+
       <RoleRequestsPanel />
 
       <div className="relative mt-8 overflow-x-auto">
@@ -307,6 +348,23 @@ export function UsersAdmin() {
                               aria-label={`Reset verification for ${user.fullName}`}
                             >
                               Reset verification
+                            </button>
+                          )}
+                          {user.roles.some((grant) => grant.role !== 'CUSTOMER') && (
+                            <button
+                              type="button"
+                              className="font-label min-h-11 text-ink underline"
+                              onClick={() => {
+                                setNotice(undefined)
+                                setPanel({ kind: 'password', user })
+                              }}
+                              aria-label={
+                                user.isActive
+                                  ? `Reset password for ${user.fullName}`
+                                  : `Reactivate ${user.fullName}`
+                              }
+                            >
+                              {user.isActive ? 'Reset password' : 'Reactivate'}
                             </button>
                           )}
                           {user.isActive && (

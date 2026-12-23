@@ -132,3 +132,20 @@ describe('ManagementDashboard (P11-T08, SC12)', () => {
     })
   })
 })
+
+describe('on-time delivery with nothing due', () => {
+  it('says so instead of inventing a figure', async () => {
+    sessionState = {
+      data: { user: { id: 'ops-1', name: 'Ops Mgr', roles: ['OPS_MGR'] } },
+      status: 'authenticated',
+    }
+    ;(fetchManagementMetrics as jest.Mock).mockResolvedValue({
+      ...sampleMetrics,
+      overview: { ...sampleMetrics.overview, onTimeDeliveryRate: null },
+    })
+    renderWithClient(<ManagementDashboard />)
+
+    expect(await screen.findByText('No parcels due')).toBeInTheDocument()
+    expect(screen.queryByText('null%')).not.toBeInTheDocument()
+  })
+})

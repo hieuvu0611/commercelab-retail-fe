@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
 import {
+  approveBackofficeReturn,
   decideApproval,
   disburseRefund,
   getBackofficeReturn,
@@ -72,6 +73,12 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     void queryClient.invalidateQueries({ queryKey: STAFF_RETURNS_KEY })
     void queryClient.invalidateQueries({ queryKey: STAFF_APPROVALS_KEY })
   }
+
+  const approveReturnMutation = useMutation({
+    mutationFn: () => approveBackofficeReturn(rmaId),
+    onSuccess: () => invalidate('Return approved. The customer can send the parcel.'),
+    onError: (err) => setProblem(returnProblem(err)),
+  })
 
   const receiveMutation = useMutation({
     mutationFn: () => receiveBackofficeReturn(rmaId),
@@ -297,6 +304,17 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
         </h2>
 
         <div className="mt-4 flex flex-wrap gap-4">
+          {rma.status === 'REQUESTED' && (
+            <button
+              type="button"
+              disabled={approveReturnMutation.isPending}
+              onClick={() => approveReturnMutation.mutate()}
+              className="btn btn-primary"
+            >
+              Approve return
+            </button>
+          )}
+
           {/* Action 1: Receive Parcel */}
           {(rma.status === 'REQUESTED' || rma.status === 'APPROVED') && (
             <button

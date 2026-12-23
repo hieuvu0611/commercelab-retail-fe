@@ -13,12 +13,18 @@ export const ROLE_REQUESTS_KEY = 'admin-role-requests'
 interface RoleRequest {
   requestId: string
   targetUserId: string
+  action?: string
   targetName: string
   targetEmail: string
   grants: AdminUser['roles']
   reason: string
   makerUserId: string
   makerName: string
+}
+
+const ACCOUNT_ACTIONS: Record<string, { label: string; noun: string }> = {
+  PASSWORD_RESET: { label: 'Password reset', noun: 'password reset' },
+  REACTIVATE: { label: 'Reactivation', noun: 'reactivation' },
 }
 
 function blockedReason(request: RoleRequest, myId?: string): string | undefined {
@@ -81,6 +87,8 @@ export function RoleRequestsPanel() {
           {requests.data.map((request) => {
             const blocked = blockedReason(request, myId)
             const disabled = Boolean(blocked) || decide.isPending
+            const accountAction = ACCOUNT_ACTIONS[request.action ?? '']
+            const subject = accountAction?.noun ?? 'roles'
             return (
               <li key={request.requestId} className="border-b border-rule pb-3 text-sm">
                 <p>
@@ -96,6 +104,7 @@ export function RoleRequestsPanel() {
                     </li>
                   ))}
                 </ul>
+                {accountAction && <p className="text-ink">{accountAction.label}</p>}
                 <p className="text-ink-2">
                   Requested by {request.makerName || request.makerUserId}: {request.reason}
                 </p>
@@ -105,7 +114,7 @@ export function RoleRequestsPanel() {
                     type="button"
                     className="font-label min-h-11 text-ink underline disabled:cursor-not-allowed disabled:text-muted"
                     disabled={disabled}
-                    aria-label={`Approve roles for ${request.targetName}`}
+                    aria-label={`Approve ${subject} for ${request.targetName}`}
                     onClick={() =>
                       decide.mutate({ requestId: request.requestId, action: 'APPROVE' })
                     }
@@ -116,7 +125,7 @@ export function RoleRequestsPanel() {
                     type="button"
                     className="font-label min-h-11 text-error underline disabled:cursor-not-allowed disabled:text-muted"
                     disabled={disabled}
-                    aria-label={`Reject roles for ${request.targetName}`}
+                    aria-label={`Reject ${subject} for ${request.targetName}`}
                     onClick={() =>
                       decide.mutate({ requestId: request.requestId, action: 'REJECT' })
                     }
