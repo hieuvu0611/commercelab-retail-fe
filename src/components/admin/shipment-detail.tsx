@@ -102,6 +102,11 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
       settle.onSuccess(updated, 'Carrier COD collection confirmed successfully'),
     onError: settle.onError,
   })
+  const confirmDelivery = useMutation({
+    mutationFn: () => deliverShipment(shipmentId, version),
+    onSuccess: (updated) => settle.onSuccess(updated, 'Delivery confirmed'),
+    onError: settle.onError,
+  })
   const cancelCod = useMutation({
     mutationFn: () =>
       failShipmentDelivery(
@@ -144,6 +149,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
     pack.isPending ||
     handOver.isPending ||
     collectCod.isPending ||
+    confirmDelivery.isPending ||
     cancelCod.isPending
 
   const submitScan = (event: FormEvent) => {
@@ -290,6 +296,17 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             Report a shortage
           </button>
         )}
+        {data.paymentMethod === 'PREPAID' &&
+          (data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={isBusy}
+              onClick={() => confirmDelivery.mutate()}
+            >
+              Confirm delivered / Xác nhận đã giao
+            </button>
+          )}
         {data.paymentMethod === 'COD' &&
           (data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
             <>
