@@ -1,6 +1,7 @@
 import type { JWT } from 'next-auth/jwt'
 import type { Session, User } from 'next-auth'
 import { LoginSchema } from '@/validations/auth'
+import { encodeMfaChallenge, MfaRequiredError } from './mfa-challenge'
 import { IamError, REFRESH_ERROR, type IamClient, type RefreshedTokens } from './types'
 
 /** Refresh this long before the access token really expires. */
@@ -26,16 +27,30 @@ export function createAuthCallbacks({ iam, now = Date.now }: Options) {
     return started
   }
 
-  async function authorize(credentials: Record<string, string> | undefined): Promise<User | null> {
+  function signInWith(credentials: Record<string, string> | undefined) {
+    const challengeToken = credentials?.challengeToken
+    if (challengeToken) {
+      const { code, recoveryCode } = credentials
+      if (recoveryCode) return () => iam.verifyMfa(challengeToken, { recoveryCode })
+      return code ? () => iam.verifyMfa(challengeToken, { code }) : null
+    }
     const parsed = LoginSchema.pick({ email: true }).safeParse({ email: credentials?.email })
     const password = credentials?.password
     if (!parsed.success || !password) return null
+    return () => iam.login(parsed.data.email, password)
+  }
+
+  async function authorize(credentials: Record<string, string> | undefined): Promise<User | null> {
+    const attempt = signInWith(credentials)
+    if (!attempt) return null
 
     try {
-      const session = await iam.login(parsed.data.email, password)
+      const session = await attempt()
       return { id: session.user.id, ...session }
     } catch (error) {
+      if (error instanceof MfaRequiredError) throw new Error(encodeMfaChallenge(error.challenge))
       if (error instanceof IamError) {
+        if (error.code === 'MFA_CHALLENGE_EXPIRED') throw new Error(error.code)
         if (error.status === 401) return null
         if (error.status === 429) throw new Error('TOO_MANY_ATTEMPTS')
       }

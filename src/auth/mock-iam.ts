@@ -335,6 +335,10 @@ export function mockDeleteAccount(
 /** The in-process IamClient used by NextAuth in mock mode. */
 export function createMockIamClient(state: () => MockState = getMockState): IamClient {
   return {
+    async verifyMfa() {
+      throw new IamError(401, 'MFA_CHALLENGE_EXPIRED')
+    },
+
     async login(email, password) {
       return mockLogin(state(), email, password)
     },
