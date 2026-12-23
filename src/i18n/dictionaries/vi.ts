@@ -162,6 +162,8 @@ export const vi: Record<MessageKey, string> = {
   'admin.dashboard.quickActions.ledgerDesc': 'Nhật ký bút toán kép Nợ = Có và đối soát S3',
   'admin.dashboard.quickActions.ordersTitle': 'Quản lý Đơn hàng',
   'admin.dashboard.quickActions.ordersDesc': 'Tra cứu đơn hàng, thanh toán và vận đơn kho',
+  'order.exchange.method': 'Đơn đổi hàng',
+  'order.exchange.credit': 'Khấu trừ đổi hàng',
   'payment.local.heading': 'Thanh toán trực tuyến',
   'payment.local.notice': 'Thanh toán thử nghiệm: không trừ tiền thật. Ngân hàng có thể chấp nhận hoặc từ chối.',
   'payment.local.error': 'Không xử lý được thanh toán. Vui lòng thử lại.',

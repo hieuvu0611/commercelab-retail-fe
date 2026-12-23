@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import type { TrackingQuantity } from '@/types/fulfillment'
 import { getOrderTracking, trackingKey } from '@/fulfillment/tracking-api'
 import { getOrderDetail, orderDetailKey } from '@/orders/order-api'
@@ -36,6 +37,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeS
 
 /** One order with its frozen commercial snapshot. `isNew` shows the confirmation message right after paying. */
 export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: boolean }) {
+  const { t } = useI18n()
   const [returnParcel, setReturnParcel] = useState<number | null>(null)
   const order = useQuery({
     queryKey: orderDetailKey(orderId),
@@ -125,6 +127,11 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
               COD
             </span>
           )}
+          {isExchange && (
+            <span className="rounded bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+              {t('order.exchange.method')}
+            </span>
+          )}
         </div>
         <p className="mt-1 text-sm text-muted">
           Placed {dateFormat.format(new Date(data.createdAt))}
@@ -200,7 +207,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
               </p>
               {line.lineDiscountVnd > 0 && (
                 <p className="flex justify-between text-ink-2">
-                  <span>Voucher share</span>
+                  <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
                   <span>−{formatVnd(line.lineDiscountVnd)}</span>
                 </p>
               )}
@@ -217,7 +224,9 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
-            <dt className="text-ink-2">Voucher {data.voucherCode}</dt>
+            <dt className="text-ink-2">
+              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+            </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}

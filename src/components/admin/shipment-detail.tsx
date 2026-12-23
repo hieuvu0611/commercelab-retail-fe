@@ -38,6 +38,7 @@ import { ParcelReturnPanel } from './parcel-return-panel'
 import { ShortagePanel } from './shipment-shortage-panel'
 import { StaffOnly } from './staff-only'
 import { StopAlertBanner } from './stop-alert-banner'
+import { useI18n } from '@/i18n'
 
 export function ShipmentAdminDetail({ shipmentId }: { shipmentId: string }) {
   return (
@@ -63,6 +64,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
   })
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; message: string }>()
   const [panel, setPanel] = useState<'handover' | 'shortage' | null>(null)
+  const { t } = useI18n()
   const [skuCode, setSkuCode] = useState('')
   const [quantity, setQuantity] = useState('1')
   const skuRef = useRef<HTMLInputElement>(null)
@@ -211,6 +213,8 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             <span className="font-semibold text-amber-800">
               Cash on Delivery (COD) — Collect {formatVnd(data.codAmountToCollect ?? 0)}
             </span>
+          ) : data.paymentMethod === 'EXCHANGE' ? (
+            t('order.exchange.method')
           ) : (
             'Prepaid Online'
           )}

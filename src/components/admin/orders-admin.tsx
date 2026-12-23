@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { orderStatusLabel } from '@/orders/order-state'
 import {
   STAFF_ORDERS_KEY,
@@ -55,6 +56,7 @@ export function OrdersAdmin() {
 }
 
 function OrderList() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<OrderStatus | ''>('')
   const [page, setPage] = useState(1)
   const orders = useQuery({
@@ -131,7 +133,9 @@ function OrderList() {
                         COD
                       </span>
                     )}
-                    {PAYMENT_LABELS[order.paymentStatus]}
+                    {order.paymentMethod === 'EXCHANGE'
+                      ? t('order.exchange.method')
+                      : PAYMENT_LABELS[order.paymentStatus]}
                   </td>
                 </tr>
               ))}
@@ -176,6 +180,7 @@ export function OrderAdminDetail({ orderId }: { orderId: string }) {
 }
 
 function OrderDetail({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
   const order = useQuery({
     queryKey: staffOrderKey(orderId),
     queryFn: () => getStaffOrder(orderId),
@@ -202,6 +207,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
     )
 
   const data = order.data
+  const isExchange = data.paymentMethod === 'EXCHANGE'
   return (
     <div className="mt-6 flex flex-col gap-8">
       <div>
@@ -221,19 +227,25 @@ function OrderDetail({ orderId }: { orderId: string }) {
         <dd>
           {data.paymentMethod === 'COD' ? (
             <span className="font-medium text-amber-800">Cash on Delivery (COD)</span>
+          ) : isExchange ? (
+            t('order.exchange.method')
           ) : (
             'Prepaid Online'
           )}
         </dd>
-        <dt className="text-ink-2">Payment status</dt>
-        <dd>
-          {data.paymentMethod === 'COD' && (
-            <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-              COD
-            </span>
-          )}
-          {PAYMENT_LABELS[data.paymentStatus]}
-        </dd>
+        {!isExchange && (
+          <>
+            <dt className="text-ink-2">Payment status</dt>
+            <dd>
+              {data.paymentMethod === 'COD' && (
+                <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                  COD
+                </span>
+              )}
+              {PAYMENT_LABELS[data.paymentStatus]}
+            </dd>
+          </>
+        )}
         {data.failureCode && (
           <>
             <dt className="text-ink-2">Failure code</dt>
@@ -267,7 +279,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
             </p>
             {line.lineDiscountVnd > 0 && (
               <p className="flex justify-between text-ink-2">
-                <span>Voucher share</span>
+                <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
                 <span>−{formatVnd(line.lineDiscountVnd)}</span>
               </p>
             )}
@@ -283,7 +295,9 @@ function OrderDetail({ orderId }: { orderId: string }) {
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
-            <dt className="text-ink-2">Voucher {data.voucherCode}</dt>
+            <dt className="text-ink-2">
+              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+            </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}

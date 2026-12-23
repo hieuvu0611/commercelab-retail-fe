@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { I18nProvider } from '@/i18n'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toOrderDetail } from '@/orders/adapters'
@@ -379,5 +380,42 @@ describe('OrderDetailView cancellation', () => {
     })
     renderDetail()
     expect(await screen.findByRole('button', { name: 'Request return' })).toBeInTheDocument()
+  })
+})
+
+describe('OrderDetailView replacement order labels', () => {
+  const replacement: OrderDetail = {
+    ...DETAIL,
+    paymentMethod: 'EXCHANGE',
+    totalPayableVnd: 0,
+    discountVnd: 600000,
+    shippingFeeVnd: 0,
+    subtotalVnd: 600000,
+    voucherCode: null,
+    lines: [{ ...DETAIL.lines[0], lineDiscountVnd: 600000, lineNetPayableVnd: 0, allocatedUnitPaidVnd: 0 }],
+  }
+
+  beforeEach(() => {
+    mockTracking.mockResolvedValue(null)
+    mockGet.mockResolvedValue(replacement)
+  })
+
+  it('names the order an exchange and the deduction an exchange credit', async () => {
+    renderDetail()
+    expect(await screen.findByText('Exchange replacement')).toBeInTheDocument()
+    expect(screen.getAllByText('Exchange credit')).toHaveLength(2)
+    expect(screen.queryByText(/voucher|captured|prepaid/i)).not.toBeInTheDocument()
+  })
+
+  it('labels it in Vietnamese', async () => {
+    render(
+      <I18nProvider initialLocale="vi">
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <OrderDetailView orderId="O-001" isNew={false} />
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(await screen.findByText('Đơn đổi hàng')).toBeInTheDocument()
+    expect(screen.getAllByText('Khấu trừ đổi hàng')).toHaveLength(2)
   })
 })

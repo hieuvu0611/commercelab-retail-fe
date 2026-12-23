@@ -287,3 +287,12 @@ describe('ShipmentAdminDetail', () => {
     expect(screen.queryByRole('button', { name: /COD/i })).not.toBeInTheDocument()
   })
 })
+
+describe('ShipmentAdminDetail replacement parcel', () => {
+  it('labels it as an exchange replacement, not prepaid', async () => {
+    api.getShipment.mockResolvedValue(shipment({ paymentMethod: 'EXCHANGE' }))
+    wrap()
+    expect(await screen.findByText('Exchange replacement')).toBeInTheDocument()
+    expect(screen.queryByText('Prepaid Online')).not.toBeInTheDocument()
+  })
+})
