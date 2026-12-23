@@ -1,3 +1,4 @@
+import { handleShipmentAdminMock } from '@/fulfillment/mock-shipments'
 import {
   createMockOrderState,
   handleOrderMock,
@@ -245,7 +246,7 @@ describe('Phase 12: Cash on Delivery (COD) Full-Stack Flow', () => {
     expect(updatedOrder?.status).toBe('DELIVERED')
   })
 
-  test('P12-T07: Delivery failure transitions COD order to Return-to-Sender and cancels payment', () => {
+  test('P12-T07: a failed COD delivery keeps the order open until the parcel is sent back', () => {
     orderState.orders.set('O-COD-FAIL', {
       orderId: 'O-COD-FAIL',
       userId,
@@ -283,8 +284,16 @@ describe('Phase 12: Cash on Delivery (COD) Full-Stack Flow', () => {
     const carrierRes = handleFulfillmentMock(carrierReq, userId, testDeps())
     expect(carrierRes?.status).toBe(200)
 
-    expect(shipment.status).toBe('RETURN_TO_SENDER')
+    expect(shipment.status).toBe('DELIVERY_FAILED')
     const order = orderState.orders.get('O-COD-FAIL')
+    expect(order?.paymentStatus).toBe('COD_PENDING')
+
+    handleShipmentAdminMock(
+      { method: 'POST', path: '/admin/shipments/SHP-O-COD-FAIL/return-to-sender', body: { reason: 'Refused twice' } },
+      { name: 'coord', roles: ['DELIVERY_COORD'], warehouseScopes: ['ALL'] },
+      testDeps()
+    )
+    expect(shipment.status).toBe('RETURN_TO_SENDER')
     expect(order?.paymentStatus).toBe('COD_CANCELLED')
     expect(order?.status).toBe('FAILED_CLOSED')
   })

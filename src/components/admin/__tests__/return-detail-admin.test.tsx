@@ -14,6 +14,7 @@ const api = {
   decideApproval: jest.fn(),
   rejectBackofficeReturn: jest.fn(),
   createExchangeOrder: jest.fn(),
+  decideReturnRefund: jest.fn(),
 }
 
 jest.mock('next-auth/react', () => ({ useSession: () => sessionState }))
@@ -30,6 +31,7 @@ jest.mock('@/returns/backoffice-returns-api', () => ({
   decideApproval: (...args: unknown[]) => api.decideApproval(...args),
   rejectBackofficeReturn: (...args: unknown[]) => api.rejectBackofficeReturn(...args),
   createExchangeOrder: (...args: unknown[]) => api.createExchangeOrder(...args),
+  decideReturnRefund: (...args: unknown[]) => api.decideReturnRefund(...args),
 }))
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -203,6 +205,36 @@ describe('ReturnDetailAdmin', () => {
         { skuId: 'BP-1', passedQuantity: 1, failedQuantity: 1 },
       ])
     })
+  })
+
+  const renderDetail = async (detail: BackofficeReturnDetail) => {
+    api.getBackofficeReturn.mockResolvedValue(detail)
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ReturnDetailAdmin rmaId="RMA-001" />
+      </QueryClientProvider>
+    )
+    await screen.findByText('RMA RMA-001')
+  }
+  const refund = { amountVnd: 300000, goodsVnd: 270000, shippingVnd: 30000, status: 'PENDING' } as const
+
+  it.each(['QC_PASSED', 'QC_FAILED'] as const)('asks for a decision before any refund in %s', async (status) => {
+    await renderDetail({ ...mockDetail, status, refund })
+    expect(screen.getByRole('button', { name: /Save decision/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Disburse Refund/i })).not.toBeInTheDocument()
+  })
+
+  it.each(['QC_PASSED', 'QC_FAILED'] as const)('offers the refund once decided in %s', async (status) => {
+    await renderDetail({ ...mockDetail, status, refund, decidedAt: mockDetail.updatedAt })
+    expect(screen.getByRole('button', { name: /Disburse Refund/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Save decision/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Create replacement order/i })).not.toBeInTheDocument()
+  })
+
+  it('lets an unfinished exchange be retried without offering a refund decision', async () => {
+    await renderDetail({ ...mockDetail, status: 'QC_PASSED', linkedOrderId: 'CLAIM-RMA-001' })
+    expect(screen.getByRole('button', { name: /Create replacement order/i })).toBeInTheDocument()
+    expect(screen.queryByText('CLAIM-RMA-001')).not.toBeInTheDocument()
   })
 
   it.each(['QC_PASSED', 'REFUND_PENDING', 'REQUESTED'] as const)(

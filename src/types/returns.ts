@@ -15,6 +15,8 @@ export const RETURN_REASONS = [
   { code: 'NOT_AS_DESCRIBED', label: 'It is not as described', isSellerError: true },
 ] as const
 export type ReturnReasonCode = (typeof RETURN_REASONS)[number]['code']
+export const UNDELIVERED_REASON = 'UNDELIVERED'
+export type ReturnCaseReason = ReturnReasonCode | typeof UNDELIVERED_REASON
 
 /**
  * Where a return case stands: asked for, approved by support, received by the warehouse, inspected (QC_PASSED when at least
@@ -44,6 +46,7 @@ export interface ReturnLine {
   passedQuantity: number
   /** Units that failed inspection. */
   failedQuantity: number
+  acceptedQuantity?: number
   /** What the customer effectively paid for one unit after the voucher share (the base of the refund). */
   allocatedUnitPaidVnd: number
 }
@@ -63,7 +66,7 @@ export interface ReturnCase {
   returnId: string
   orderId: string
   status: ReturnStatus
-  reason: ReturnReasonCode
+  reason: ReturnCaseReason
   lines: ReturnLine[]
   /** ISO timestamps. */
   createdAt: string
@@ -101,6 +104,8 @@ export interface BackofficeReturnDetail extends ReturnCase {
   warehouseId: string
   history: Array<{ at: string; type: string; actor: string }>
   linkedOrderId?: string
+  decidedAt?: string
+  sellerFault?: boolean
 }
 
 /** Approval record for high-value returns or sensitive operations (P10 Maker-Checker). */

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useRef, useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '@/components/commons/confirm-dialog'
 import { FormAlert } from '@/components/auth/form-alert'
@@ -13,11 +14,16 @@ import {
   getShipment,
   handOverShipment,
   packShipment,
+  redeliverShipment,
+  returnShipmentToSender,
   scanSku,
   shipmentKey,
+  stopBlockedShipment,
 } from '@/fulfillment/shipments-api'
 import {
+  DELIVERY_FOLLOW_UP_ROLES,
   SHIPMENT_ROLES,
+  WAREHOUSE_WORK_ROLES,
   isFullyPicked,
   isPickable,
   isStaleVersion,
@@ -28,6 +34,7 @@ import { ApiError } from '@/services/api/api-error'
 import type { ShipmentDetail } from '@/types/fulfillment'
 import { formatDateTime } from '@/utils/format'
 import { formatVnd } from '@/catalog/money'
+import { ParcelReturnPanel } from './parcel-return-panel'
 import { ShortagePanel } from './shipment-shortage-panel'
 import { StaffOnly } from './staff-only'
 import { StopAlertBanner } from './stop-alert-banner'
@@ -59,6 +66,11 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
   const [skuCode, setSkuCode] = useState('')
   const [quantity, setQuantity] = useState('1')
   const skuRef = useRef<HTMLInputElement>(null)
+  const [returnReason, setReturnReason] = useState('')
+  const { data: session } = useSession()
+  const roles: readonly string[] = session?.user?.roles ?? []
+  const worksWarehouse = WAREHOUSE_WORK_ROLES.some((role) => roles.includes(role))
+  const followsDelivery = DELIVERY_FOLLOW_UP_ROLES.some((role) => roles.includes(role))
 
   /** Every action answers with the shipment as it is now; a stale version reloads it. */
   const settle = {
@@ -114,8 +126,22 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
         version,
         'Carrier delivery failed or customer rejected parcel'
       ),
-    onSuccess: (updated) =>
-      settle.onSuccess(updated, 'Delivery marked failed; parcel set to Return-to-Sender'),
+    onSuccess: (updated) => settle.onSuccess(updated, 'Delivery marked failed'),
+    onError: settle.onError,
+  })
+  const redeliver = useMutation({
+    mutationFn: () => redeliverShipment(shipmentId, version),
+    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment is in transit again'),
+    onError: settle.onError,
+  })
+  const sendBack = useMutation({
+    mutationFn: () => returnShipmentToSender(shipmentId, version, returnReason.trim()),
+    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment is returning to the warehouse'),
+    onError: settle.onError,
+  })
+  const stopBlocked = useMutation({
+    mutationFn: () => stopBlockedShipment(shipmentId, version),
+    onSuccess: (updated) => settle.onSuccess(updated, 'Blocked parcel stopped'),
     onError: settle.onError,
   })
 
@@ -142,15 +168,18 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
     )
 
   const data = shipment.data
-  const canPick = isPickable(data) && !data.stopConfirmedAt
-  const canHandover = data.status === 'PACKED' && !data.stopConfirmedAt
+  const canPick = worksWarehouse && isPickable(data) && !data.stopConfirmedAt
+  const canHandover = worksWarehouse && data.status === 'PACKED' && !data.stopConfirmedAt
   const isBusy =
     scan.isPending ||
     pack.isPending ||
     handOver.isPending ||
     collectCod.isPending ||
     confirmDelivery.isPending ||
-    cancelCod.isPending
+    cancelCod.isPending ||
+    redeliver.isPending ||
+    sendBack.isPending ||
+    stopBlocked.isPending
 
   const submitScan = (event: FormEvent) => {
     event.preventDefault()
@@ -296,20 +325,9 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             Report a shortage
           </button>
         )}
-        {data.paymentMethod === 'PREPAID' &&
-          (data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={isBusy}
-              onClick={() => confirmDelivery.mutate()}
-            >
-              Confirm delivered / Xác nhận đã giao
-            </button>
-          )}
-        {data.paymentMethod === 'COD' &&
-          (data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
-            <>
+        {(data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
+          <>
+            {data.paymentMethod === 'COD' ? (
               <button
                 type="button"
                 className="btn btn-primary"
@@ -318,17 +336,67 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
               >
                 Confirm COD Collected / Xác nhận đã thu tiền
               </button>
+            ) : (
               <button
                 type="button"
-                className="btn btn-secondary text-error"
+                className="btn btn-primary"
                 disabled={isBusy}
-                onClick={() => cancelCod.mutate()}
+                onClick={() => confirmDelivery.mutate()}
               >
-                Delivery Failed (Return to Sender) / Giao thất bại
+                Confirm delivered / Xác nhận đã giao
               </button>
-            </>
-          )}
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary text-error"
+              disabled={isBusy}
+              onClick={() => cancelCod.mutate()}
+            >
+              Delivery failed
+            </button>
+          </>
+        )}
+        {data.status === 'PICK_BLOCKED' && worksWarehouse && data.stopAllowed && (
+          <button type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => stopBlocked.mutate()}>
+            Stop blocked parcel
+          </button>
+        )}
       </div>
+
+      {data.status === 'DELIVERY_FAILED' && followsDelivery && (
+        <div className="mt-4 flex max-w-[34rem] flex-col gap-3">
+          <button
+            type="button"
+            className="btn btn-primary self-start"
+            disabled={isBusy}
+            onClick={() => redeliver.mutate()}
+          >
+            Redeliver
+          </button>
+          <TextField
+            label="Reason for returning"
+            value={returnReason}
+            maxLength={500}
+            onChange={(event) => setReturnReason(event.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary self-start"
+            disabled={isBusy || !returnReason.trim()}
+            onClick={() => sendBack.mutate()}
+          >
+            Return to warehouse
+          </button>
+        </div>
+      )}
+
+      {data.status === 'RETURN_TO_SENDER' && worksWarehouse && (
+        <ParcelReturnPanel
+          shipment={data}
+          onReceived={(updated) => settle.onSuccess(updated, 'Returned parcel received')}
+          onFailed={settle.onError}
+        />
+      )}
       {canPick && !isFullyPicked(data) && (
         <p className="mt-2 text-sm text-muted">Pick every line before packing.</p>
       )}
@@ -353,6 +421,8 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
           onCancel={() => setPanel(null)}
           onDone={(updated) => {
             settle.onSuccess(updated, 'Shortage reported. The shipment is blocked.')
+            if ((updated.totalParcels ?? 1) > 1)
+              void queryClient.invalidateQueries({ queryKey: shipmentKey(shipmentId) })
             setPanel(null)
           }}
           onFailed={settle.onError}

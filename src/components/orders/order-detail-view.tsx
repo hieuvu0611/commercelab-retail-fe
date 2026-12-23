@@ -27,6 +27,8 @@ const LEFT_WAREHOUSE = new Set([
   'HANDED_OVER',
   'IN_TRANSIT',
   'DELIVERY_FAILED',
+  'RETURN_TO_SENDER',
+  'RETURNED_TO_WAREHOUSE',
   'PARTIALLY_DELIVERED',
 ])
 
@@ -64,6 +66,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
 
   const data = order.data
   const isCOD = data.paymentMethod === 'COD'
+  const isExchange = data.paymentMethod === 'EXCHANGE'
   const isConfirmed = isPaidStatus(data.status)
   const needsPayment = (data.status === 'RESERVED' || data.status === 'UNKNOWN_HOLD') && !isCOD
   const payment = describePayment(data)
@@ -102,7 +105,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
     : isDelivered && windowOpen(tracking.data?.returnWindowEndsAt)
       ? [{ index: 0, lines: linesForReturn(tracking.data?.quantities ?? [], true) }]
       : []
-  const eligibleReturns = returnOptions.filter((option) => option.lines.length > 0)
+  const eligibleReturns = isExchange ? [] : returnOptions.filter((option) => option.lines.length > 0)
   const selectedReturn = eligibleReturns.find((option) => option.index === returnParcel)
 
   return (
@@ -152,7 +155,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
             {data.refund.status === 'COMPLETED' ? 'was completed.' : 'is pending.'}
           </p>
         )}
-        {canCancelOrder(data.status) && !isRefused && <CancelOrder orderId={data.orderId} />}
+        {canCancelOrder(data.status) && !isExchange && !isRefused && <CancelOrder orderId={data.orderId} />}
         {eligibleReturns.map(({ index }) => (
           <button
             key={index}

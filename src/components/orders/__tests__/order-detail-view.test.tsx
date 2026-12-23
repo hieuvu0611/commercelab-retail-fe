@@ -156,6 +156,18 @@ describe('OrderDetailView', () => {
   })
 })
 
+describe('OrderDetailView replacement order', () => {
+  it('offers neither cancel nor return', async () => {
+    mockTracking.mockResolvedValue({ status: 'DELIVERED', returnWindowEndsAt: '2099-01-01T00:00:00.000Z', quantities: [] })
+    mockGet.mockResolvedValue({ ...DETAIL, status: 'CONFIRMED', paymentMethod: 'EXCHANGE' })
+    renderDetail()
+    expect(await screen.findByRole('heading', { name: new RegExp(DETAIL.orderId) })).toBeInTheDocument()
+    await waitFor(() => expect(mockTracking).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /return/i })).not.toBeInTheDocument()
+  })
+})
+
 describe('OrderDetailView cancellation', () => {
   beforeEach(() => mockTracking.mockResolvedValue({ status: 'PENDING_PICK' }))
 

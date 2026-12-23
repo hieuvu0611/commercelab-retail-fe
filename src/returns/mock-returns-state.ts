@@ -9,6 +9,7 @@ export interface MockReturnLine {
   receivedQuantity: number
   qcPassed: number
   qcFailed: number
+  acceptedQuantity?: number
   allocatedUnitPaidVnd: number
 }
 
@@ -59,6 +60,8 @@ export interface MockReturn {
   refund: MockReturnRefund | null
   history: MockReturnEvent[]
   linkedOrderId?: string
+  decidedAt?: string
+  sellerFault?: boolean
 }
 
 export interface MockReturnsState {

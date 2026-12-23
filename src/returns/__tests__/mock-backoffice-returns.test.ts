@@ -122,49 +122,48 @@ describe('mock backoffice returns API', () => {
     expect(body.data.lines[0].receivedQuantity).toBe(1)
   })
 
-  it('records QC inspection and proposes refund with seller fault shipping (P11)', () => {
-    const deps = makeDeps()
-    const req: MockRequest = {
-      method: 'POST',
-      path: '/admin/returns/RMA-001/qc',
-      body: {
-        results: [{ skuId: 'BP-1', passedQuantity: 1, failedQuantity: 0 }],
-      },
-    }
-    const res = handleBackofficeReturnsMock(req, staffUser, deps)
-    expect(res?.status).toBe(200)
-    const body = res?.body as {
-      data: {
-        status: string
-        refund: { amountVnd: number; goodsVnd: number; shippingVnd: number }
-      }
-    }
+  const post = (deps: BackofficeReturnsMockDeps, action: string, body?: unknown) =>
+    handleBackofficeReturnsMock(
+      { method: 'POST', path: `/admin/returns/RMA-001/${action}`, body },
+      staffUser,
+      deps
+    )
+  const inspect = (deps: BackofficeReturnsMockDeps) => {
+    handleBackofficeReturnsMock({ method: 'GET', path: '/admin/returns' }, staffUser, deps)
+    post(deps, 'receive')
+    return post(deps, 'qc', { results: [{ skuId: 'BP-1', passedQuantity: 1, failedQuantity: 0 }] })
+  }
+  const decide = (deps: BackofficeReturnsMockDeps, acceptedQuantity: number, sellerFault: boolean) =>
+    post(deps, 'decision', { lines: [{ skuId: 'BP-1', acceptedQuantity }], sellerFault })
+
+  it('records the inspection without proposing a refund', () => {
+    const body = inspect(makeDeps())?.body as { data: { status: string; refund: unknown } }
     expect(body.data.status).toBe('QC_PASSED')
-    // 270k goods + 30k shipping = 300k
-    expect(body.data.refund.goodsVnd).toBe(270000)
-    expect(body.data.refund.shippingVnd).toBe(30000)
-    expect(body.data.refund.amountVnd).toBe(300000)
+    expect(body.data.refund).toBeNull()
   })
 
-  it('disburses refund under 500k threshold directly (SC08)', () => {
+  it('prices the refund at the decision with seller fault shipping (P11)', () => {
     const deps = makeDeps()
-    // First submit QC
-    handleBackofficeReturnsMock(
-      {
-        method: 'POST',
-        path: '/admin/returns/RMA-001/qc',
-        body: { results: [{ skuId: 'BP-1', passedQuantity: 1, failedQuantity: 0 }] },
-      },
-      staffUser,
-      deps
-    )
+    inspect(deps)
+    const res = decide(deps, 1, true)
+    expect(res?.status).toBe(201)
+    const body = res?.body as { data: { refund: { amountVnd: number; shippingVnd: number } } }
+    expect(body.data.refund).toMatchObject({ amountVnd: 300000, shippingVnd: 30000 })
+  })
 
-    // Disburse refund
-    const res = handleBackofficeReturnsMock(
-      { method: 'POST', path: '/admin/returns/RMA-001/refund' },
-      staffUser,
-      deps
-    )
+  it('rejects the return when no unit is accepted', () => {
+    const deps = makeDeps()
+    inspect(deps)
+    const body = decide(deps, 0, false)?.body as { data: { status: string } }
+    expect(body.data.status).toBe('REJECTED')
+  })
+
+  it('disburses a decided refund under 500k directly (SC08)', () => {
+    const deps = makeDeps()
+    inspect(deps)
+    expect(post(deps, 'refund')?.status).toBe(400)
+    decide(deps, 1, false)
+    const res = post(deps, 'refund')
     expect(res?.status).toBe(200)
     const body = res?.body as { data: { status: string; refund: { status: string } } }
     expect(body.data.status).toBe('REFUNDED')
@@ -175,6 +174,7 @@ describe('mock backoffice returns API', () => {
     const deps = makeDeps()
     const rma = deps.returns.returns.get('RMA-001')!
     rma.status = 'QC_PASSED'
+    rma.decidedAt = rma.updatedAt
     rma.refund = {
       amountVnd: 570000,
       goodsVnd: 540000,

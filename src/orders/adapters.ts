@@ -38,7 +38,7 @@ const paymentStatus = (value: unknown): PaymentStatus =>
   PAYMENT_STATUSES.find((status) => status === value) ?? 'UNPAID'
 
 const paymentMethod = (value: unknown): PaymentMethod =>
-  value === 'COD' ? 'COD' : 'PREPAID'
+  value === 'COD' || value === 'EXCHANGE' ? value : 'PREPAID'
 
 /** The order as POST /orders and GET /orders/{id} return it: the payment and refund come nested in the detail. */
 export function toOrder(raw: unknown): Order {
