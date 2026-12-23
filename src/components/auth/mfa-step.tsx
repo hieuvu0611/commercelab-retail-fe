@@ -5,10 +5,17 @@ import Image from 'next/image'
 import { toDataURL } from 'qrcode'
 import { useState, type FormEvent } from 'react'
 import { TextField } from '@/components/forms/text-field'
-import { useI18n } from '@/i18n'
+import { useI18n, type MessageKey } from '@/i18n'
 import { activateMfa, enrollMfa } from '@/auth/mfa-api'
 import type { MfaChallenge, MfaProof } from '@/auth/mfa-challenge'
+import { ApiError } from '@/services/api/api-error'
 import { FormAlert } from './form-alert'
+
+function activationErrorKey(error: unknown): MessageKey {
+  const code = error instanceof ApiError ? error.code : undefined
+  if (code === 'MFA_CHALLENGE_EXPIRED') return 'mfa.expired'
+  return code === 'TOO_MANY_ATTEMPTS' ? 'auth.error.tooManyLoginAttempts' : 'mfa.invalidCode'
+}
 
 interface MfaStepProps {
   challenge: MfaChallenge
@@ -144,7 +151,9 @@ function MfaEnrolment({ challenge, onRestart }: MfaStepProps) {
           <p className="mt-3 text-sm text-muted">{t('mfa.manualKey')}</p>
           <p className="font-label break-all text-ink">{enrolment.data.secret}</p>
           <form onSubmit={submit} className="mt-5 flex flex-col gap-5">
-            <FormAlert message={activate.isError ? t('mfa.invalidCode') : undefined} />
+            <FormAlert
+              message={activate.isError ? t(activationErrorKey(activate.error)) : undefined}
+            />
             <TextField
               label={t('mfa.codeLabel')}
               inputMode="numeric"
