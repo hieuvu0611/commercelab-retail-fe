@@ -245,4 +245,32 @@ describe('End-to-End Procurement & Inventory Lifecycle (P9-T07: SC09, P01, P10, 
     expect(adj.status).toBe('APPROVED')
     expect(adj.checkerId).toBe(checkerId)
   })
+
+  test('needs an operations and a finance manager for a large adjustment', () => {
+    const state = getMockProcurementState()
+    const post = (path: string, body: unknown, userId: string, roles: string[]) =>
+      handleProcurementMock({ method: 'POST', path, body }, userId, state, roles)
+    const start = post('/api/v1/admin/inventory/stocktakes', {}, 'counter', [])
+    const stocktakeId = (start?.body as { data: { stocktakeId: string } }).data.stocktakeId
+    post(
+      `/api/v1/admin/inventory/stocktakes/${stocktakeId}/count`,
+      { lines: [{ skuId: 'SKU-BACKPACK-BLK', countedOnHand: 14 }] },
+      'counter',
+      []
+    )
+    const [adjustment] = Array.from(state.adjustments.values())
+    const decide = `/api/v1/admin/inventory/adjustments/${adjustment.adjustmentId}/decide`
+    const approve = (userId: string, role: string) =>
+      post(decide, { action: 'APPROVE' }, userId, [role])
+    const current = () => state.adjustments.get(adjustment.adjustmentId)
+
+    expect(adjustment.requiresJointApproval).toBe(true)
+    expect(approve('wh', 'WAREHOUSE_MGR')?.status).toBe(403)
+    expect(approve('ops-1', 'OPS_MGR')?.status).toBe(200)
+    expect(current()).toMatchObject({ status: 'PENDING_APPROVAL', firstCheckerRole: 'OPS_MGR' })
+    expect(approve('ops-1', 'FINANCE_MGR')?.status).toBe(403)
+    expect(approve('ops-2', 'OPS_MGR')?.status).toBe(403)
+    expect(approve('fin-1', 'FINANCE_MGR')?.status).toBe(200)
+    expect(current()).toMatchObject({ status: 'APPROVED', checkerId: 'fin-1' })
+  })
 })

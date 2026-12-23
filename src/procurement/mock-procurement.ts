@@ -26,7 +26,8 @@ const failure = (status: number, code: string, message: string): MockResponse =>
 export function handleProcurementMock(
   request: MockRequest,
   userId: string | null,
-  state: MockProcurementState = getMockProcurementState()
+  state: MockProcurementState = getMockProcurementState(),
+  roles: readonly string[] = []
 ): MockResponse | null {
   const { method, path } = request
   const body = (typeof request.body === 'object' && request.body !== null ? request.body : {}) as Record<string, unknown>
@@ -292,6 +293,7 @@ export function handleProcurementMock(
           diffAmountVnd: diffAmount,
           status: 'PENDING_APPROVAL',
           makerId: stk.startedBy,
+          requiresJointApproval: Math.abs(diff) > 5 || Math.abs(diffAmount) > 2_000_000,
           reason: `Count discrepancy in stocktake ${stk.stocktakeId}`,
           createdAt: new Date().toISOString(),
         }
@@ -320,6 +322,25 @@ export function handleProcurementMock(
       return failure(403, 'MAKER_CHECKER_VIOLATION', 'Requester cannot approve their own adjustment (P10)')
     }
     const action = String(body.action || 'APPROVE')
+    if (adj.requiresJointApproval) {
+      const jointRoles = (['OPS_MGR', 'FINANCE_MGR'] as const).filter((role) => roles.includes(role))
+      const role = jointRoles.find((candidate) => candidate !== adj.firstCheckerRole)
+      if (action === 'APPROVE' && adj.firstCheckerId === approverId) {
+        return failure(403, 'ADJUSTMENT_DECISION_FAILED', 'a different person must give the second approval')
+      }
+      if (jointRoles.length === 0 || (action === 'APPROVE' && !role)) {
+        return failure(
+          403,
+          'ADJUSTMENT_DECISION_FAILED',
+          'a large adjustment needs one operations manager and one finance manager'
+        )
+      }
+      if (action === 'APPROVE' && !adj.firstCheckerId) {
+        const approvedOnce = { ...adj, firstCheckerId: approverId, firstCheckerRole: role }
+        state.adjustments.set(adj.adjustmentId, approvedOnce)
+        return ok(approvedOnce, 'Adjustment decided')
+      }
+    }
     adj.status = action === 'APPROVE' ? 'APPROVED' : 'REJECTED'
     adj.checkerId = approverId
     adj.decidedAt = new Date().toISOString()

@@ -12,11 +12,19 @@ import {
   DeactivatePanel,
   EditRolesPanel,
   ResetMfaPanel,
+  USERS_KEY,
   type AdminUser,
 } from './user-forms'
+import { ROLE_REQUESTS_KEY, RoleRequestsPanel } from './role-requests-panel'
 
 const PAGE_SIZE = 25
-const USERS_KEY = 'admin-users'
+const APPROVER_ROLE = 'OPS_MGR'
+const WAITING_NOTICE =
+  'Waiting for approval: another access administrator or an operations manager must approve the sensitive role.'
+
+interface PendedChange {
+  pendingRequestId?: string
+}
 
 type Panel =
   | { kind: 'create' }
@@ -69,11 +77,14 @@ export function UsersAdmin() {
       password: string
       roles: unknown
       reason: string
-    }) => storefrontApi.post('/admin/users', values, { skipUnauthorizedHandler: true }),
+    }) =>
+      storefrontApi.post<PendedChange>('/admin/users', values, { skipUnauthorizedHandler: true }),
   })
   const setRoles = useMutation({
     mutationFn: ({ id, ...body }: { id: string; roles: unknown; reason: string }) =>
-      storefrontApi.put(`/admin/users/${id}/roles`, body, { skipUnauthorizedHandler: true }),
+      storefrontApi.put<PendedChange>(`/admin/users/${id}/roles`, body, {
+        skipUnauthorizedHandler: true,
+      }),
   })
   const deactivate = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -96,7 +107,10 @@ export function UsersAdmin() {
   async function finish(message: string) {
     setPanel(null)
     setNotice(message)
-    await refreshList()
+    await Promise.all([
+      refreshList(),
+      queryClient.invalidateQueries({ queryKey: [ROLE_REQUESTS_KEY] }),
+    ])
   }
 
   if (status === 'loading') {
@@ -104,6 +118,14 @@ export function UsersAdmin() {
       <p role="status" className="mt-6 text-ink-2">
         Loading…
       </p>
+    )
+  }
+
+  if (!isAdmin && session?.user?.roles.includes(APPROVER_ROLE)) {
+    return (
+      <div className="mt-6">
+        <RoleRequestsPanel />
+      </div>
     )
   }
 
@@ -164,8 +186,12 @@ export function UsersAdmin() {
           busyLabel="Creating…"
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
-            await create.mutateAsync(values)
-            await finish('The user was created.')
+            const { data } = await create.mutateAsync(values)
+            await finish(
+              data?.pendingRequestId
+                ? `The user was created. ${WAITING_NOTICE}`
+                : 'The user was created.'
+            )
           }}
         />
       )}
@@ -174,8 +200,8 @@ export function UsersAdmin() {
           user={panel.user}
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
-            await setRoles.mutateAsync({ id: panel.user.id, ...values })
-            await finish('Roles were updated.')
+            const { data } = await setRoles.mutateAsync({ id: panel.user.id, ...values })
+            await finish(data?.pendingRequestId ? WAITING_NOTICE : 'Roles were updated.')
           }}
         />
       )}
@@ -200,6 +226,8 @@ export function UsersAdmin() {
           }}
         />
       )}
+
+      <RoleRequestsPanel />
 
       <div className="relative mt-8 overflow-x-auto">
         {users.isError ? (

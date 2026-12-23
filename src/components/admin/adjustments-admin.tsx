@@ -21,6 +21,8 @@ export const ADJUSTMENT_ROLES = [
   'ADMIN',
 ] as const
 
+const FIRST_APPROVAL_LABEL = { OPS_MGR: 'Operations', FINANCE_MGR: 'Finance' } as const
+
 export function AdjustmentsAdmin() {
   return (
     <StaffOnly role={ADJUSTMENT_ROLES} what="review and approve inventory adjustments">
@@ -103,7 +105,7 @@ function AdjustmentsAdminView() {
             <span className="font-medium">Standard Adjustment (≤ 5 units AND ≤ 2,000,000 VND):</span> Approved by Warehouse Manager or above.
           </li>
           <li>
-            <span className="font-medium">High-Impact Adjustment (&gt; 5 units OR &gt; 2,000,000 VND):</span> Requires Supply Chain / Operations Manager or Finance Director.
+            <span className="font-medium">High-Impact Adjustment (&gt; 5 units OR &gt; 2,000,000 VND):</span> Requires one Operations Manager and one Finance Manager, two different people.
           </li>
           <li>
             <span className="font-medium font-bold text-red-700">Maker ≠ Checker Rule:</span> The staff member who submitted the stock count cannot approve their own adjustment.
@@ -199,7 +201,7 @@ function AdjustmentsAdminView() {
               <tbody className="divide-y divide-rule">
                 {filtered.map((adj) => {
                   const isMaker = currentUserId && adj.makerId === currentUserId
-                  const isHighImpact = Math.abs(adj.diffQty) > 5 || Math.abs(adj.diffAmountVnd) > 2_000_000
+                  const gaveFirstApproval = currentUserId && adj.firstCheckerId === currentUserId
                   const isApproved = adj.status === 'APPROVED'
                   const isRejected = adj.status === 'REJECTED'
                   const isPending = adj.status === 'PENDING_APPROVAL'
@@ -221,7 +223,7 @@ function AdjustmentsAdminView() {
                           <span className="text-blue-600">+{adj.diffQty} units (Surplus)</span>
                         )}
                         <div className="text-[11px] font-normal text-ink-2">
-                          {isHighImpact ? '⚠️ High Impact (>5 or >2M)' : 'Standard (≤5 & ≤2M)'}
+                          {adj.requiresJointApproval ? '⚠️ High Impact (>5 or >2M)' : 'Standard (≤5 & ≤2M)'}
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-ink font-medium">
@@ -243,6 +245,11 @@ function AdjustmentsAdminView() {
                         >
                           {adj.status}
                         </span>
+                        {isPending && adj.firstCheckerRole && (
+                          <div className="mt-1 text-[11px] text-ink-2">
+                            1 of 2 approvals ({FIRST_APPROVAL_LABEL[adj.firstCheckerRole]})
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         {isPending && (
@@ -258,14 +265,16 @@ function AdjustmentsAdminView() {
                               </button>
                             ) : (
                               <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleApprove(adj)}
-                                  disabled={decideMutation.isPending}
-                                  className="rounded bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                                >
-                                  Approve
-                                </button>
+                                {!gaveFirstApproval && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApprove(adj)}
+                                    disabled={decideMutation.isPending}
+                                    className="rounded bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                  >
+                                    Approve
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => setRejectItem(adj)}

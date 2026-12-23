@@ -15,7 +15,14 @@ import { handleInventoryMock } from '@/inventory/mock-inventory'
 import { handleProcurementMock } from '@/procurement/mock-procurement'
 import { handleLedgerMock } from '@/finance/mock-finance'
 import { IamError } from './types'
-import { adminCreateStaff, adminDeactivate, adminListUsers, adminSetRoles } from './mock-admin'
+import {
+  adminCreateStaff,
+  adminDecideRoleRequest,
+  adminDeactivate,
+  adminListRoleRequests,
+  adminListUsers,
+  adminSetRoles,
+} from './mock-admin'
 import type { MockGrant } from './mock-iam'
 import {
   getMockState,
@@ -180,7 +187,7 @@ export function handleMockApi(
       caller?.isActive ? { name: caller.name, roles: caller.roles } : null
     )
     if (voucherAdminResponse) return voucherAdminResponse
-    const procurementResponse = handleProcurementMock(request, userId)
+    const procurementResponse = handleProcurementMock(request, userId, undefined, caller?.roles)
     if (procurementResponse) return procurementResponse
     const ledgerResponse = handleLedgerMock(request, userId)
     if (ledgerResponse) return ledgerResponse
@@ -266,7 +273,7 @@ export function handleMockApi(
         }
       }
       if (method === 'POST' && !targetId) {
-        const created = adminCreateStaff(state, {
+        const created = adminCreateStaff(state, userId, {
           email: str(body.email),
           fullName: str(body.fullName),
           password: str(body.password),
@@ -276,13 +283,37 @@ export function handleMockApi(
         return ok(created, 'User created', 201)
       }
       if (method === 'PUT' && targetId && action === 'roles') {
-        return ok(
-          adminSetRoles(state, userId, targetId, grantsOf(body.roles), str(body.reason)),
-          'Roles updated'
+        const changed = adminSetRoles(
+          state,
+          userId,
+          targetId,
+          grantsOf(body.roles),
+          str(body.reason)
         )
+        return 'pendingRequestId' in changed
+          ? ok(changed, 'Waiting for approval', 202)
+          : ok(changed, 'Roles updated')
       }
       if (method === 'POST' && targetId && action === 'deactivate') {
         return ok(adminDeactivate(state, userId, targetId, str(body.reason)), 'User deactivated')
+      }
+    }
+
+    const roleRequestPath = path.match(/^\/admin\/role-requests(?:\/([^/]+)\/decide)?$/)
+    if (roleRequestPath) {
+      if (!user.roles.includes('ACCESS_ADMIN') && !user.roles.includes('OPS_MGR')) {
+        return failure(403, 'FORBIDDEN', 'You do not have permission to perform this action')
+      }
+      const [, requestId] = roleRequestPath
+      if (method === 'GET' && !requestId) {
+        const status = request.query?.status ?? 'PENDING'
+        return ok(adminListRoleRequests(state, status), 'Role requests retrieved')
+      }
+      if (method === 'POST' && requestId) {
+        return ok(
+          adminDecideRoleRequest(state, userId, requestId, str(body.action), str(body.note)),
+          'Role request decided'
+        )
       }
     }
 

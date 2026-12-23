@@ -152,12 +152,12 @@ describe('mock user administration', () => {
     ).data.refreshToken
 
     const changed = call(state, admin, 'PUT', '/admin/users/staff-cskh/roles', {
-      roles: [{ role: 'FINANCE' }, { role: 'WAREHOUSE_MGR' }],
+      roles: [{ role: 'MARKETING' }, { role: 'WAREHOUSE_STAFF' }],
       reason: 'moved teams',
     })
     expect(changed.status).toBe(200)
     expect(changed.body).toMatchObject({
-      data: { roles: [{ role: 'FINANCE' }, { role: 'WAREHOUSE_MGR' }] },
+      data: { roles: [{ role: 'MARKETING' }, { role: 'WAREHOUSE_STAFF' }] },
     })
     expect(call(state, null, 'POST', '/auth/refresh', { refreshToken: refresh }).status).toBe(401)
 
@@ -207,5 +207,46 @@ describe('mock user administration', () => {
       status: 403,
       body: { code: 'CANNOT_MODIFY_OWN_ACCESS' },
     })
+  })
+
+  it('holds a sensitive role until a second person approves it', () => {
+    const state = createMockState()
+    const admin = tokenFor(state, 'admin@commercelab.vn')
+    const setRoles = (target: string, role: string) =>
+      call(state, admin, 'PUT', `/admin/users/${target}/roles`, {
+        roles: [{ role }],
+        reason: 'promotion',
+      })
+
+    expect(setRoles('staff-product', 'FINANCE')).toMatchObject({
+      status: 409,
+      body: { code: 'NO_APPROVER_AVAILABLE' },
+    })
+    expect(setRoles('staff-marketing', 'OPS_MGR').status).toBe(200)
+
+    const pended = setRoles('staff-product', 'FINANCE')
+    expect(pended.status).toBe(202)
+    const { pendingRequestId } = (pended.body as { data: { pendingRequestId: string } }).data
+    expect(state.users.get('staff-product')?.roles).toEqual([])
+
+    const decide = (token: string) =>
+      call(state, token, 'POST', `/admin/role-requests/${pendingRequestId}/decide`, {
+        action: 'APPROVE',
+        note: '',
+      })
+    expect(decide(admin)).toMatchObject({
+      status: 403,
+      body: { code: 'CANNOT_APPROVE_OWN_REQUEST' },
+    })
+    const ops = tokenFor(state, 'marketing@commercelab.vn')
+    const waiting = call(state, ops, 'GET', '/admin/role-requests', undefined, {
+      status: 'PENDING',
+    })
+    expect(waiting.body).toMatchObject({
+      data: [{ requestId: pendingRequestId, makerName: 'Access Administrator' }],
+    })
+    expect(decide(ops).status).toBe(200)
+    expect(state.users.get('staff-product')?.roles).toEqual(['FINANCE'])
+    expect(decide(ops)).toMatchObject({ status: 409, body: { code: 'REQUEST_NOT_PENDING' } })
   })
 })
