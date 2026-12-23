@@ -34,7 +34,7 @@ function ServiceCard({ service }: { service: LiveService }) {
   return (
     <li aria-label={service.id} className="min-w-0 border-t-4 border-rule-2 bg-paper-2 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-label break-all text-ink">{service.id}</h4>
+        <h4 className="font-label min-w-0 break-words text-ink">{service.id}</h4>
         <StatusBadge status={service.status} />
       </div>
       <dl className="mt-2 text-sm">

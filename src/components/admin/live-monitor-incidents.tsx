@@ -17,7 +17,7 @@ function IncidentRow({ incident, now }: { incident: LiveIncident; now: string })
         {t(isOpen ? 'reliability.live.open' : 'reliability.live.resolved')}
       </span>
       <span className="text-ink">{t(`reliability.live.kind.${incident.kind}` as MessageKey)}</span>
-      <span className="break-all text-ink">{incident.target}</span>
+      <span className="min-w-0 break-words text-ink">{incident.target}</span>
       <span className="text-muted">
         {new Date(incident.startedAt).toLocaleTimeString(locale)} · {formatDuration(duration)}
       </span>
