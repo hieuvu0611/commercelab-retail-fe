@@ -247,4 +247,24 @@ describe('PosTerminalAdmin', () => {
     expect(api.createPosSale).toHaveBeenCalledTimes(2)
     expect(api.createPosSale.mock.calls[0][1]).toBe(api.createPosSale.mock.calls[1][1])
   })
+
+  it('tells the cashier in English and Vietnamese to press Complete sale again when the sale is not confirmed', async () => {
+    const user = userEvent.setup()
+    api.createPosSale.mockRejectedValue(new PosApiError(502, 'SALE_NOT_CONFIRMED', 'Upstream service error'))
+
+    renderTerminal()
+
+    await user.click(await screen.findByRole('button', { name: 'Add BP-CITY-BLK-20L' }))
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Press "Complete sale" again for this same sale. Do not change the cart or payment.')
+    expect(alert).toHaveTextContent('Hãy bấm lại "Complete sale" cho đúng đơn này. Không thay đổi giỏ hàng hoặc thanh toán.')
+    expect(alert).not.toHaveTextContent('Upstream service error')
+
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }))
+    expect(api.createPosSale).toHaveBeenCalledTimes(2)
+    expect(api.createPosSale.mock.calls[1][0]).toEqual(api.createPosSale.mock.calls[0][0])
+    expect(api.createPosSale.mock.calls[1][1]).toBe(api.createPosSale.mock.calls[0][1])
+  })
 })

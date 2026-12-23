@@ -204,4 +204,27 @@ describe('ReturnDetailAdmin', () => {
       ])
     })
   })
+
+  it.each(['QC_PASSED', 'REFUND_PENDING', 'REQUESTED'] as const)(
+    'offers no refund or rejection for an exchange-linked return in %s and says why',
+    async (status) => {
+      api.getBackofficeReturn.mockResolvedValue({
+        ...mockDetail,
+        status,
+        linkedOrderId: 'O-EXCH-RMA-001',
+        refund: { amountVnd: 600000, goodsVnd: 600000, shippingVnd: 0, status: 'PENDING' },
+      })
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ReturnDetailAdmin rmaId="RMA-001" />
+        </QueryClientProvider>
+      )
+
+      expect(await screen.findByText(/cannot be refunded or rejected/i)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Disburse Refund/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Reject Return Request/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Request High-Value Approval/i })).not.toBeInTheDocument()
+    }
+  )
 })
