@@ -15,6 +15,7 @@ concurrency:
 env:
   NEXT_TELEMETRY_DISABLED: '1'
   NEXT_PUBLIC_MOCK_MODE: 'true'
+  ALLOW_MOCK_IN_PRODUCTION: 'true'
 
 jobs:
   verify:
