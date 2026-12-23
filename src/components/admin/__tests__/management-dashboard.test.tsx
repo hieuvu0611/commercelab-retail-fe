@@ -87,6 +87,7 @@ describe('ManagementDashboard (P11-T08, SC12)', () => {
       expect(screen.getByRole('button', { name: '30 Days' })).toBeInTheDocument()
       expect(screen.getByText('92.5%')).toBeInTheDocument()
       expect(screen.getByText(/1[.,]450 units/i)).toBeInTheDocument()
+      expect(screen.getByText(/^76\.500\.000\s₫$/)).toBeInTheDocument()
     })
   })
 

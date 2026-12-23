@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react'
 import { CheckCircle2, XCircle, ShieldAlert } from 'lucide-react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { decideApproval, listApprovals, STAFF_APPROVALS_KEY } from '@/returns/backoffice-returns-api'
-import { formatCurrency } from '@/utils/format'
+import { formatVnd } from '@/catalog/money'
 import { cn } from '@/utils/tw-merge'
 import type { ApprovalRecord } from '@/types/returns'
 import { StaffOnly } from './staff-only'
@@ -161,7 +161,7 @@ function ApprovalsAdminView() {
                   <div>
                     <span className="text-xs text-ink-2 block">Số tiền / Số lượng:</span>
                     <span className="font-semibold text-ink">
-                      {app.amountVnd > 0 ? formatCurrency(app.amountVnd) : `${app.quantityDiff || 0} sản phẩm`}
+                      {app.amountVnd > 0 ? formatVnd(app.amountVnd) : `${app.quantityDiff || 0} sản phẩm`}
                     </span>
                   </div>
                   <div>
@@ -238,7 +238,7 @@ function ApprovalsAdminView() {
             <p className="text-sm text-ink-2">
               Bạn đang {decisionAction === 'APPROVE' ? 'phê duyệt' : 'từ chối'} yêu cầu{' '}
               <span className="font-mono font-bold text-ink">{selectedApproval.id}</span> (Số tiền:{' '}
-              {formatCurrency(selectedApproval.amountVnd)}).
+              {formatVnd(selectedApproval.amountVnd)}).
             </p>
 
             <div>
