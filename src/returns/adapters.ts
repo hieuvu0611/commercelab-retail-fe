@@ -6,7 +6,8 @@ import {
   type ReturnCase,
   type ReturnLine,
   type ReturnRefund,
-  type ReturnReasonCode,
+  type ReturnCaseReason,
+  UNDELIVERED_REASON,
   type ReturnStatus,
 } from '@/types/returns'
 
@@ -25,8 +26,10 @@ const returnStatus = (value: unknown): ReturnStatus =>
   RETURN_STATUSES.find((status) => status === value) ?? 'REQUESTED'
 
 /** An unrecognised reason is read as a change of mind: the reading that never promises a shipping refund. */
-const returnReason = (value: unknown): ReturnReasonCode =>
-  RETURN_REASONS.find((reason) => reason.code === value)?.code ?? 'CHANGED_MIND'
+const returnReason = (value: unknown): ReturnCaseReason =>
+  value === UNDELIVERED_REASON
+    ? UNDELIVERED_REASON
+    : (RETURN_REASONS.find((reason) => reason.code === value)?.code ?? 'CHANGED_MIND')
 
 export function toReturnLine(raw: unknown): ReturnLine {
   const line = asRaw(raw)
@@ -37,6 +40,7 @@ export function toReturnLine(raw: unknown): ReturnLine {
     receivedQuantity: whole(line.receivedQuantity),
     passedQuantity: whole(line.qcPassedQuantity ?? line.qcPassed),
     failedQuantity: whole(line.qcFailedQuantity ?? line.qcFailed),
+    ...(line.acceptedQuantity !== undefined ? { acceptedQuantity: whole(line.acceptedQuantity) } : {}),
     allocatedUnitPaidVnd: whole(line.allocatedUnitPaidVnd),
   }
 }
@@ -95,6 +99,7 @@ export function toBackofficeReturnDetail(raw: unknown): BackofficeReturnDetail {
         })
       : [],
     ...(item.linkedOrderId ? { linkedOrderId: text(item.linkedOrderId) } : {}),
+    ...(item.decidedAt ? { decidedAt: text(item.decidedAt), sellerFault: item.sellerFault === true } : {}),
   }
 }
 

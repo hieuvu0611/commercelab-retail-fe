@@ -5,7 +5,6 @@ import {
   type MockFulfillmentState,
 } from '@/fulfillment/mock-fulfillment'
 import { getMockOrderState, type MockOrderState } from '@/orders/mock-orders'
-import { RETURN_REASONS } from '@/types/returns'
 import {
   getMockReturnsState,
   type MockApprovalRecord,
@@ -86,6 +85,7 @@ const backofficeView = (item: MockReturn) => ({
     receivedQuantity: l.receivedQuantity,
     qcPassedQuantity: l.qcPassed,
     qcFailedQuantity: l.qcFailed,
+    acceptedQuantity: l.acceptedQuantity ?? 0,
     allocatedUnitPaidVnd: l.allocatedUnitPaidVnd,
   })),
   lines: item.lines.map((l) => ({
@@ -95,6 +95,7 @@ const backofficeView = (item: MockReturn) => ({
     receivedQuantity: l.receivedQuantity,
     qcPassedQuantity: l.qcPassed,
     qcFailedQuantity: l.qcFailed,
+    acceptedQuantity: l.acceptedQuantity ?? 0,
     allocatedUnitPaidVnd: l.allocatedUnitPaidVnd,
   })),
   createdAt: item.createdAt,
@@ -103,6 +104,7 @@ const backofficeView = (item: MockReturn) => ({
   refund: item.refund,
   history: item.history,
   ...(item.linkedOrderId ? { linkedOrderId: item.linkedOrderId } : {}),
+  ...(item.decidedAt ? { decidedAt: item.decidedAt, sellerFault: item.sellerFault } : {}),
 })
 
 function seedReturnsIfEmpty(deps: BackofficeReturnsMockDeps) {
@@ -147,7 +149,7 @@ export function handleBackofficeReturnsMock(
   // Match /admin/returns, /backoffice/returns, /admin/approvals, and /backoffice/approvals
   const isListReturns = method === 'GET' && path === '/admin/returns'
   const isReturnDetail = method === 'GET' && path.match(/^\/admin\/returns\/([^/]+)$/)
-  const isReturnAction = method === 'POST' && path.match(/^\/admin\/returns\/([^/]+)\/(receive|qc|refund|request-approval|reject|exchange)$/)
+  const isReturnAction = method === 'POST' && path.match(/^\/admin\/returns\/([^/]+)\/(receive|qc|decision|refund|request-approval|reject|exchange)$/)
   const isListApprovals = method === 'GET' && path === '/admin/approvals'
   const isDecideApproval = method === 'POST' && path.match(/^\/admin\/approvals\/([^/]+)\/decide$/)
 
@@ -238,17 +240,12 @@ export function handleBackofficeReturnsMock(
       }>
 
       let totalPassed = 0
-      let _totalFailed = 0
-      let goodsVnd = 0
-
       for (const res of results) {
         const line = item.lines.find((l) => l.skuId === res.skuId)
         if (line) {
           line.qcPassed = res.passedQuantity
           line.qcFailed = res.failedQuantity
           totalPassed += res.passedQuantity
-          _totalFailed += res.failedQuantity
-          goodsVnd += res.passedQuantity * line.allocatedUnitPaidVnd
         }
       }
 
@@ -256,29 +253,61 @@ export function handleBackofficeReturnsMock(
       item.updatedAt = at
       item.history.push({ at, type: 'QC_INSPECTED', actor: caller.name })
 
-      // Calculate refund
-      const isSellerError = RETURN_REASONS.find((r) => r.code === item.reason)?.isSellerError ?? false
-      let shippingVnd = 0
-      if (isSellerError && totalPassed > 0) {
-        const order = deps.orders.orders.get(item.orderId)
-        shippingVnd = order?.snapshot.shippingFeeVnd ?? 0
-      }
-
-      const totalRefundVnd = goodsVnd + shippingVnd
-      if (totalRefundVnd > 0) {
-        const requiredApproval = totalRefundVnd > 500000 ? 'OPS_FINANCE' : 'SUPPORT_LEAD'
-        item.refund = {
-          amountVnd: totalRefundVnd,
-          goodsVnd,
-          shippingVnd,
-          status: 'PENDING',
-          proposedBy: caller.name,
-          requiredApproval,
-          sellerErrorConfirmed: isSellerError,
-        }
-      }
-
       return ok(backofficeView(item), 'QC inspection recorded successfully')
+    }
+
+    if (action === 'decision') {
+      if (item.decidedAt || item.linkedOrderId || (item.status !== 'QC_PASSED' && item.status !== 'QC_FAILED')) {
+        return failure(409, 'CONFLICT', 'This return is not waiting for a refund decision')
+      }
+      const sellerFault = body.sellerFault === true
+      const wanted = (Array.isArray(body.lines) ? body.lines : []) as Array<{
+        skuId: string
+        acceptedQuantity: number
+      }>
+      const accepted = item.lines.map((line) => ({
+        line,
+        units: wanted.find((w) => w.skuId === line.skuId)?.acceptedQuantity,
+      }))
+      if (accepted.some(({ units }) => units === undefined)) {
+        return failure(400, 'VALIDATION_FAILED', 'List every returned SKU exactly once')
+      }
+      if (
+        accepted.some(({ line, units = 0 }) => units > (sellerFault ? line.receivedQuantity : line.qcPassed))
+      ) {
+        return failure(409, 'CONFLICT', 'Failed units can only be accepted when a seller fault is confirmed')
+      }
+      let units = 0
+      let goodsVnd = 0
+      for (const entry of accepted) {
+        entry.line.acceptedQuantity = entry.units ?? 0
+        units += entry.line.acceptedQuantity
+        goodsVnd += entry.line.acceptedQuantity * entry.line.allocatedUnitPaidVnd
+      }
+      const shippingVnd =
+        sellerFault && units > 0 ? (deps.orders.orders.get(item.orderId)?.snapshot.shippingFeeVnd ?? 0) : 0
+      const amountVnd = goodsVnd + shippingVnd
+      item.decidedAt = at
+      item.sellerFault = sellerFault
+      item.updatedAt = at
+      item.refund =
+        amountVnd > 0
+          ? {
+              amountVnd,
+              goodsVnd,
+              shippingVnd,
+              status: 'PENDING',
+              proposedBy: caller.name,
+              requiredApproval: amountVnd > 500000 ? 'OPS_FINANCE' : 'SUPPORT_LEAD',
+              sellerErrorConfirmed: sellerFault,
+            }
+          : null
+      if (units === 0) {
+        item.status = 'REJECTED'
+        item.rejectionNote = typeof body.note === 'string' && body.note ? body.note : 'No units accepted after inspection'
+      }
+      item.history.push({ at, type: 'REFUND_DECIDED', actor: caller.name })
+      return ok(backofficeView(item), 'Refund decision saved', 201)
     }
 
     // 3c. Disburse Refund
@@ -288,6 +317,9 @@ export function handleBackofficeReturnsMock(
       }
       if (item.status === 'REFUNDED') {
         return ok(backofficeView(item), 'Already refunded')
+      }
+      if (!item.decidedAt) {
+        return failure(409, 'CONFLICT', 'Record the refund decision first')
       }
 
       // Check Maker-Checker approval threshold (> 500k)
@@ -346,13 +378,10 @@ export function handleBackofficeReturnsMock(
 
     // 3f. Exchange
     if (action === 'exchange') {
-      const _replacementSkuId =
-        typeof body.replacementSkuId === 'string' && body.replacementSkuId
-          ? body.replacementSkuId
-          : item.lines[0]?.skuId ?? 'BP-1'
-
       const newOrderId = `O-EXCH-${deps.returns.counter + 1}`
       item.linkedOrderId = newOrderId
+      item.decidedAt = at
+      item.refund = null
       item.history.push({ at, type: 'EXCHANGE_LINKED', actor: caller.name })
       return ok(backofficeView(item), `Exchange order ${newOrderId} linked successfully`)
     }

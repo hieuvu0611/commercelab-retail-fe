@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
 import {
-  createExchangeOrder,
   decideApproval,
   disburseRefund,
   getBackofficeReturn,
@@ -21,7 +20,8 @@ import {
   submitQcBackofficeReturn,
 } from '@/returns/backoffice-returns-api'
 import { returnProblem, returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
-import type { ReturnReasonCode } from '@/types/returns'
+import { ReturnDecisionPanel } from './return-decision-panel'
+import { ReturnExchangePanel } from './return-exchange-panel'
 import { RETURN_STAFF_ROLES } from './returns-admin'
 import { StaffOnly } from './staff-only'
 
@@ -105,7 +105,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       }
       return submitQcBackofficeReturn(rmaId, results)
     },
-    onSuccess: () => invalidate('QC inspection saved and refund calculated (SC07).'),
+    onSuccess: () => invalidate('QC inspection saved. Record the refund decision next.'),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
@@ -141,12 +141,6 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     onError: (err) => setProblem(returnProblem(err)),
   })
 
-  const exchangeMutation = useMutation({
-    mutationFn: () => createExchangeOrder(rmaId),
-    onSuccess: (data) => invalidate(`Linked exchange order ${data.linkedOrderId} created (B06).`),
-    onError: (err) => setProblem(returnProblem(err)),
-  })
-
   if (rmaQuery.isLoading) {
     return <p role="status" className="mt-6 text-ink-2">Loading RMA details…</p>
   }
@@ -163,9 +157,13 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
   }
 
   const isHighValue = (rma.refund?.amountVnd ?? 0) > 500000
+  const linkedOrderId = rma.linkedOrderId === `CLAIM-${rmaId}` ? undefined : rma.linkedOrderId
+  const inspected = rma.status === 'QC_PASSED' || rma.status === 'QC_FAILED'
+  const awaitingDecision = inspected && !rma.decidedAt && !linkedOrderId
+  const refundable = Boolean(rma.decidedAt) && (inspected || rma.status === 'REFUND_PENDING')
   const canDisburse =
     !rma.linkedOrderId &&
-    (rma.status === 'QC_PASSED' || rma.status === 'REFUND_PENDING') &&
+    refundable &&
     rma.refund !== null &&
     rma.refund.status !== 'COMPLETED' &&
     (!isHighValue || approvedRecord !== undefined)
@@ -189,7 +187,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
             · Warehouse: <strong>{rma.warehouseId}</strong> · Customer: {rma.userId}
           </p>
           <p className="text-xs text-muted">
-            Created: {dateFormat.format(new Date(rma.createdAt))} · Reason: {returnReasonLabel(rma.reason as ReturnReasonCode)}
+            Created: {dateFormat.format(new Date(rma.createdAt))} · Reason: {returnReasonLabel(rma.reason)}
           </p>
         </div>
 
@@ -216,11 +214,11 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
         </div>
       )}
 
-      {rma.linkedOrderId && (
+      {linkedOrderId && (
         <div className="border-l-4 border-accent bg-paper-2 p-4 text-sm text-ink">
           <strong>Linked Exchange Order (B06): </strong>
-          <Link href={`/admin/orders/${encodeURIComponent(rma.linkedOrderId)}`} className="text-accent underline font-bold">
-            {rma.linkedOrderId}
+          <Link href={`/admin/orders/${encodeURIComponent(linkedOrderId)}`} className="text-accent underline font-bold">
+            {linkedOrderId}
           </Link>
           <p className="mt-1 text-ink-2">
             The customer is getting a replacement, so this return cannot be refunded or rejected.
@@ -390,7 +388,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 4: Request Maker-Checker Approval */}
-          {(rma.status === 'QC_PASSED' || rma.status === 'REFUND_PENDING') &&
+          {refundable &&
             isHighValue &&
             !rma.linkedOrderId &&
             !approvedRecord &&
@@ -404,16 +402,12 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               </button>
             )}
 
-          {/* Action 5: Create Exchange Order */}
-          {rma.status === 'QC_PASSED' && !rma.linkedOrderId && (
-            <button
-              type="button"
-              disabled={exchangeMutation.isPending}
-              onClick={() => exchangeMutation.mutate()}
-              className="btn btn-secondary"
-            >
-              {exchangeMutation.isPending ? 'Creating…' : '🔄 Create Linked Exchange Order (B06)'}
-            </button>
+          {awaitingDecision && !linkedOrderId && (
+            <ReturnDecisionPanel key={`decision-${rma.updatedAt}`} rma={rma} onSaved={invalidate} onError={setProblem} />
+          )}
+
+          {awaitingDecision && (
+            <ReturnExchangePanel rma={rma} onSaved={invalidate} onError={setProblem} />
           )}
 
           {/* Action 6: Reject RMA */}

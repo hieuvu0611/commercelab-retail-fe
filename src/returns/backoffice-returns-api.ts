@@ -117,13 +117,36 @@ export async function rejectBackofficeReturn(
   return toBackofficeReturnDetail(data)
 }
 
+export interface ExchangeRequestInput {
+  lines: Array<{ skuId: string; replacementSkuId: string }>
+  sellerFault: boolean
+}
+
 export async function createExchangeOrder(
   rmaId: string,
-  replacementSkuId?: string
+  input: ExchangeRequestInput
 ): Promise<BackofficeReturnDetail> {
   const { data } = await backofficeApi.post<unknown>(
     `/backoffice/returns/${encodeURIComponent(rmaId)}/exchange`,
-    { replacementSkuId },
+    input,
+    quiet
+  )
+  return toBackofficeReturnDetail(data)
+}
+
+export interface RefundDecisionInput {
+  lines: Array<{ skuId: string; acceptedQuantity: number }>
+  sellerFault: boolean
+  note?: string
+}
+
+export async function decideReturnRefund(
+  rmaId: string,
+  input: RefundDecisionInput
+): Promise<BackofficeReturnDetail> {
+  const { data } = await backofficeApi.post<unknown>(
+    `/backoffice/returns/${encodeURIComponent(rmaId)}/decision`,
+    input,
     quiet
   )
   return toBackofficeReturnDetail(data)

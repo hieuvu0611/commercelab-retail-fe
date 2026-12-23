@@ -14,7 +14,11 @@ import {
   resolveStopByHandover,
   type MockCancellationState,
 } from '@/orders/mock-cancellation'
-import { SHIPMENT_ROLES } from './shipment-state'
+import {
+  DELIVERY_FOLLOW_UP_ROLES,
+  SHIPMENT_ROLES,
+  WAREHOUSE_WORK_ROLES,
+} from './shipment-state'
 
 /** Warehouse (backoffice) shipment endpoints of the in-app mock backend (/mock-api): queue, pick list, scan, pack, handover and shortage. Wire shapes follow the real service (see src/types/fulfillment.ts). */
 
@@ -88,8 +92,17 @@ const inScope = (caller: ShipmentCaller, warehouseId: string) =>
 const isOpenForPicking = (shipment: MockShipment) =>
   shipment.status === 'PENDING_PICK' || shipment.status === 'PICKING'
 
-const ACTION = /^\/admin\/shipments\/([^/]+)\/(scan|pack|handover|report-shortage|confirm-stop)$/
+const ACTION = /^\/admin\/shipments\/([^/]+)\/(scan|pack|handover|report-shortage|confirm-stop|delivery-failed|redeliver|return-to-sender|receive-return|stop-blocked)$/
+
+const DELIVERY_ACTION_ROLES: Record<string, readonly string[]> = {
+  'delivery-failed': SHIPMENT_ROLES,
+  redeliver: DELIVERY_FOLLOW_UP_ROLES,
+  'return-to-sender': DELIVERY_FOLLOW_UP_ROLES,
+}
 const ITEM = /^\/admin\/shipments\/([^/]+)$/
+
+const notDispatched = (shipment: MockShipment) =>
+  failure(409, 'SHIPMENT_NOT_DISPATCHED', `A shipment that is ${shipment.status} cannot be followed up`)
 
 /** Returns a response for a backoffice shipment endpoint, or null for any other request. */
 export function handleShipmentAdminMock(
@@ -158,8 +171,66 @@ export function handleShipmentAdminMock(
   })
 
   const cancelDeps = { ...deps, cancellations: deps.cancellations ?? getMockCancellationState() }
+  const allowed = DELIVERY_ACTION_ROLES[action![2]] ?? WAREHOUSE_WORK_ROLES
+  if (!caller.roles.some((role) => allowed.includes(role)))
+    return failure(403, 'FORBIDDEN', 'You do not have permission to perform this action')
 
   switch (action![2]) {
+    case 'delivery-failed': {
+      if (shipment.status !== 'HANDED_OVER' && shipment.status !== 'IN_TRANSIT')
+        return notDispatched(shipment)
+      recordChange(shipment, 'DELIVERY_FAILED', { label: 'Delivery attempt failed', status: 'DELIVERY_FAILED' }, now)
+      return done('Delivery marked failed')
+    }
+    case 'redeliver': {
+      if (shipment.status !== 'DELIVERY_FAILED') return notDispatched(shipment)
+      recordChange(shipment, 'IN_TRANSIT', { label: 'We are delivering your parcel again', status: 'IN_TRANSIT' }, now)
+      return done('Shipment is in transit again')
+    }
+    case 'return-to-sender': {
+      if (shipment.status !== 'DELIVERY_FAILED') return notDispatched(shipment)
+      if (typeof body.reason !== 'string' || !body.reason.trim())
+        return invalid('reason', 'Give a reason for returning the parcel')
+      recordChange(
+        shipment,
+        'RETURN_TO_SENDER',
+        { label: 'Your parcel is returning to our warehouse', status: 'RETURN_TO_SENDER' },
+        now
+      )
+      const order = deps.orders.orders.get(shipment.orderId)
+      if (order?.paymentMethod === 'COD') {
+        order.paymentStatus = 'COD_CANCELLED'
+        order.status = 'FAILED_CLOSED'
+      }
+      return done('Shipment is returning to the warehouse')
+    }
+    case 'receive-return': {
+      if (shipment.status !== 'RETURN_TO_SENDER')
+        return failure(409, 'SHIPMENT_NOT_RETURNING', 'This shipment is not returning')
+      const lines = (Array.isArray(body.lines) ? body.lines : []) as Array<{
+        skuId: string
+        passedQuantity: number
+        failedQuantity: number
+      }>
+      const matches = shipment.lines.every((line) => {
+        const counted = lines.find((entry) => entry.skuId === line.skuId)
+        return (counted?.passedQuantity ?? 0) + (counted?.failedQuantity ?? 0) === line.pickedQuantity
+      })
+      if (!matches) return invalid('lines', 'passedQuantity plus failedQuantity must equal the returned units')
+      recordChange(
+        shipment,
+        'RETURNED_TO_WAREHOUSE',
+        { label: 'Your parcel is back at our warehouse', status: 'RETURNED_TO_WAREHOUSE' },
+        now
+      )
+      return done('Returned parcel received')
+    }
+    case 'stop-blocked': {
+      if (shipment.status !== 'PICK_BLOCKED')
+        return failure(409, 'STOP_NOT_ALLOWED', 'Only a blocked parcel can be stopped')
+      recordChange(shipment, 'STOPPED_FOR_CANCEL', { label: 'Shipment stopped', status: 'STOPPED_FOR_CANCEL' }, now)
+      return done('Blocked parcel stopped')
+    }
     case 'confirm-stop':
       return confirmStopShipment(shipment, cancelDeps) ?? done('Shipment stopped')
     case 'scan': {

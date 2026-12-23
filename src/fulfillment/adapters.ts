@@ -29,6 +29,7 @@ const trackingStatus = (value: unknown): TrackingStatus | null =>
 const ENTRY_STATUS: Record<string, TrackingStatus> = {
   CREATED: 'PENDING_PICK',
   PICKING_STARTED: 'PICKING',
+  REDELIVERY: 'IN_TRANSIT',
 }
 
 function toEvent(raw: unknown): TrackingEvent | null {
@@ -116,6 +117,7 @@ const toShipmentLine = (raw: unknown): ShipmentLine => {
     skuId: text(line.skuId),
     orderedQuantity: whole(line.quantity),
     pickedQuantity: whole(line.pickedQuantity),
+    ...(whole(line.deliveredQuantity) > 0 && { deliveredQuantity: whole(line.deliveredQuantity) }),
   }
 }
 
@@ -149,6 +151,7 @@ export function toShipmentDetail(raw: unknown): ShipmentDetail {
     ...toShipmentRow(raw),
     ...(shipment.stopRequestedAt !== undefined && { stopRequestedAt: text(shipment.stopRequestedAt) || null }),
     ...(text(shipment.stopConfirmedAt) && { stopConfirmedAt: text(shipment.stopConfirmedAt) }),
+    ...(shipment.stopAllowed === true && { stopAllowed: true }),
     lines: linesOf(shipment),
     handedOverAt: text(shipment.handedOverAt) || null,
     deliveredAt: text(shipment.deliveredAt) || null,

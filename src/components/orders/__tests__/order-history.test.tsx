@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { I18nProvider } from '@/i18n'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { OrderSummary } from '@/types/order'
@@ -80,5 +81,27 @@ describe('OrderHistory', () => {
     mockList.mockRejectedValue(new Error('boom'))
     renderHistory()
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load your orders/i)
+  })
+})
+
+describe('OrderHistory replacement order', () => {
+  const replacement = row({ paymentMethod: 'EXCHANGE', totalPayableVnd: 0 })
+
+  it('labels it as an exchange replacement', async () => {
+    mockList.mockResolvedValue({ items: [replacement], total: 1, pageCount: 1 })
+    renderHistory()
+    expect(await screen.findByText('Exchange replacement')).toBeInTheDocument()
+  })
+
+  it('labels it in Vietnamese', async () => {
+    mockList.mockResolvedValue({ items: [replacement], total: 1, pageCount: 1 })
+    render(
+      <I18nProvider initialLocale="vi">
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <OrderHistory />
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(await screen.findByText('Đơn đổi hàng')).toBeInTheDocument()
   })
 })

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { warehousesInScope } from '@/inventory/scope'
 import { SHIPMENTS_KEY, listShipments } from '@/fulfillment/shipments-api'
 import { SHIPMENT_ROLES, shipmentStatusLabel } from '@/fulfillment/shipment-state'
@@ -29,6 +30,7 @@ function ShipmentQueue() {
   const { data: session } = useSession()
   const warehouses = warehousesInScope(session?.user?.warehouseScopes ?? [])
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
+  const { t } = useI18n()
   const [page, setPage] = useState(1)
   const shipments = useQuery({
     queryKey: [...SHIPMENTS_KEY, { status, page }],
@@ -108,7 +110,9 @@ function ShipmentQueue() {
                         COD ({formatVnd(shipment.codAmountToCollect ?? 0)})
                       </span>
                     ) : (
-                      <span className="text-xs text-ink-2">Prepaid</span>
+                      <span className="text-xs text-ink-2">
+                        {shipment.paymentMethod === 'EXCHANGE' ? t('order.exchange.method') : 'Prepaid'}
+                      </span>
                     )}
                   </td>
                   <td className="py-3 pr-4">{shipmentStatusLabel(shipment.status)}</td>

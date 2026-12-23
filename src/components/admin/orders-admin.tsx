@@ -1,23 +1,35 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { orderStatusLabel } from '@/orders/order-state'
 import {
   STAFF_ORDERS_KEY,
   getStaffOrder,
   listStaffOrders,
+  openUndeliveredRefund,
   staffOrderKey,
 } from '@/orders/staff-orders-api'
 import { listOrderShipments } from '@/fulfillment/shipments-api'
 import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
-import { ORDER_STATUSES, type OrderStatus, type PaymentStatus } from '@/types/order'
+import { ORDER_STATUSES, type OrderStatus, type PaymentStatus, type StaffOrderDetail } from '@/types/order'
+import type { ShipmentRow } from '@/types/fulfillment'
+import { StaffCancelDialog } from './staff-cancel-dialog'
 import { StaffOnly } from './staff-only'
 
 const PAGE_SIZE = 15
+
+const CANCEL_ROLES = ['SUPPORT_AGENT', 'SUPPORT_LEAD', 'OPS_MGR']
+const REFUND_ROLES = ['CSKH', 'SUPPORT_AGENT', 'SUPPORT_STAFF', 'SUPPORT_LEAD', 'OPS_MGR', 'ADMIN']
+const NOT_CANCELLABLE: OrderStatus[] = ['DELIVERED', 'PARTIALLY_DELIVERED', 'CANCELLED', 'FAILED_CLOSED']
+const DELIVERED_PARCELS = ['DELIVERED', 'PARTIALLY_DELIVERED']
+const SENT_PARCELS = [...DELIVERED_PARCELS, 'HANDED_OVER', 'IN_TRANSIT', 'DELIVERY_FAILED', 'RETURN_TO_SENDER']
+const UNDELIVERED_PARCELS = ['RETURNED_TO_WAREHOUSE', 'STOPPED_FOR_CANCEL']
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -44,6 +56,7 @@ export function OrdersAdmin() {
 }
 
 function OrderList() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<OrderStatus | ''>('')
   const [page, setPage] = useState(1)
   const orders = useQuery({
@@ -120,7 +133,9 @@ function OrderList() {
                         COD
                       </span>
                     )}
-                    {PAYMENT_LABELS[order.paymentStatus]}
+                    {order.paymentMethod === 'EXCHANGE'
+                      ? t('order.exchange.method')
+                      : PAYMENT_LABELS[order.paymentStatus]}
                   </td>
                 </tr>
               ))}
@@ -165,6 +180,7 @@ export function OrderAdminDetail({ orderId }: { orderId: string }) {
 }
 
 function OrderDetail({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
   const order = useQuery({
     queryKey: staffOrderKey(orderId),
     queryFn: () => getStaffOrder(orderId),
@@ -191,6 +207,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
     )
 
   const data = order.data
+  const isExchange = data.paymentMethod === 'EXCHANGE'
   return (
     <div className="mt-6 flex flex-col gap-8">
       <div>
@@ -210,19 +227,25 @@ function OrderDetail({ orderId }: { orderId: string }) {
         <dd>
           {data.paymentMethod === 'COD' ? (
             <span className="font-medium text-amber-800">Cash on Delivery (COD)</span>
+          ) : isExchange ? (
+            t('order.exchange.method')
           ) : (
             'Prepaid Online'
           )}
         </dd>
-        <dt className="text-ink-2">Payment status</dt>
-        <dd>
-          {data.paymentMethod === 'COD' && (
-            <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-              COD
-            </span>
-          )}
-          {PAYMENT_LABELS[data.paymentStatus]}
-        </dd>
+        {!isExchange && (
+          <>
+            <dt className="text-ink-2">Payment status</dt>
+            <dd>
+              {data.paymentMethod === 'COD' && (
+                <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                  COD
+                </span>
+              )}
+              {PAYMENT_LABELS[data.paymentStatus]}
+            </dd>
+          </>
+        )}
         {data.failureCode && (
           <>
             <dt className="text-ink-2">Failure code</dt>
@@ -256,7 +279,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
             </p>
             {line.lineDiscountVnd > 0 && (
               <p className="flex justify-between text-ink-2">
-                <span>Voucher share</span>
+                <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
                 <span>−{formatVnd(line.lineDiscountVnd)}</span>
               </p>
             )}
@@ -272,7 +295,9 @@ function OrderDetail({ orderId }: { orderId: string }) {
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
-            <dt className="text-ink-2">Voucher {data.voucherCode}</dt>
+            <dt className="text-ink-2">
+              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+            </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}
@@ -314,6 +339,8 @@ function OrderDetail({ orderId }: { orderId: string }) {
         </section>
       )}
 
+      <OrderActions order={data} parcels={shipments.data ?? []} />
+
       {data.shipTo && (
         <section aria-labelledby="ship-heading">
           <h3 id="ship-heading" className="font-label text-lg text-ink">
@@ -330,5 +357,81 @@ function OrderDetail({ orderId }: { orderId: string }) {
         </section>
       )}
     </div>
+  )
+}
+
+function OrderActions({ order, parcels }: { order: StaffOrderDetail; parcels: ShipmentRow[] }) {
+  const queryClient = useQueryClient()
+  const { data: session } = useSession()
+  const roles: string[] = session?.user?.roles ?? []
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [sellerFault, setSellerFault] = useState(false)
+
+  const refund = useMutation({
+    mutationFn: (shipmentId: string) => openUndeliveredRefund(order.orderId, { shipmentId, sellerFault }),
+  })
+
+  const canCancel =
+    CANCEL_ROLES.some((role) => roles.includes(role)) &&
+    !NOT_CANCELLABLE.includes(order.status) &&
+    !parcels.some((parcel) => DELIVERED_PARCELS.includes(parcel.status))
+  const somethingSent =
+    order.status === 'PARTIALLY_DELIVERED' || parcels.some((parcel) => SENT_PARCELS.includes(parcel.status))
+  const refundable =
+    REFUND_ROLES.some((role) => roles.includes(role)) &&
+    order.status !== 'CANCELLED' &&
+    order.paymentMethod === 'PREPAID' &&
+    somethingSent
+      ? parcels.filter((parcel) => UNDELIVERED_PARCELS.includes(parcel.status))
+      : []
+
+  if (!canCancel && refundable.length === 0) return null
+
+  return (
+    <section aria-labelledby="order-actions-heading" className="flex max-w-[44rem] flex-col items-start gap-3">
+      <h3 id="order-actions-heading" className="font-label text-lg text-ink">
+        Actions
+      </h3>
+      {canCancel && (
+        <button type="button" className="btn btn-secondary text-error" onClick={() => setIsCancelling(true)}>
+          Cancel order
+        </button>
+      )}
+      {refundable.length > 0 && (
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" checked={sellerFault} onChange={(event) => setSellerFault(event.target.checked)} />
+          Seller fault
+        </label>
+      )}
+      {refundable.map((parcel) => (
+        <button
+          key={parcel.shipmentId}
+          type="button"
+          className="btn btn-secondary"
+          disabled={refund.isPending}
+          onClick={() => refund.mutate(parcel.shipmentId)}
+        >
+          Refund undelivered units of {parcel.shipmentId}
+        </button>
+      ))}
+      {refund.isError && <FormAlert message={refund.error.message} />}
+      {refund.data && (
+        <Link href={`/admin/returns/${encodeURIComponent(refund.data.returnId)}`} className="underline">
+          Open return case {refund.data.returnId}
+        </Link>
+      )}
+      {isCancelling && (
+        <StaffCancelDialog
+          orderId={order.orderId}
+          onClose={() => setIsCancelling(false)}
+          onCancelled={() => {
+            setIsCancelling(false)
+            void queryClient.invalidateQueries({ queryKey: staffOrderKey(order.orderId) })
+            void queryClient.invalidateQueries({ queryKey: ['staff-order-shipments', order.orderId] })
+            void queryClient.invalidateQueries({ queryKey: STAFF_ORDERS_KEY })
+          }}
+        />
+      )}
+    </section>
   )
 }
