@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ReliabilityMonitor } from '../reliability-monitor'
 
@@ -59,7 +59,13 @@ it('starts a run only for scenarios the connected runner supports', async () => 
   mockStart.mockResolvedValue(undefined)
   mockGet.mockResolvedValue([
     { id: 'spike', category: 'LOAD', critical: true, runs: [] },
-    { id: 'zero-downtime-deploy', category: 'DEPLOYMENT', critical: true, runs: [] },
+    {
+      id: 'zero-downtime-deploy',
+      category: 'DEPLOYMENT',
+      critical: true,
+      requiresKubernetes: true,
+      runs: [],
+    },
   ])
   renderMonitor()
 
@@ -70,4 +76,33 @@ it('starts a run only for scenarios the connected runner supports', async () => 
 
   await userEvent.click(run)
   expect(mockStart).toHaveBeenCalledWith('spike')
+})
+
+it('keeps cached scenarios with a stale warning when a later poll fails', async () => {
+  mockGet
+    .mockResolvedValueOnce([{ id: 'spike', category: 'LOAD', critical: true, runs: [] }])
+    .mockRejectedValue(new Error('500'))
+  const client = new QueryClient()
+  render(
+    <QueryClientProvider client={client}>
+      <ReliabilityMonitor />
+    </QueryClientProvider>
+  )
+  await screen.findByRole('heading', { name: 'Traffic spike' })
+
+  await act(() => client.refetchQueries({ queryKey: ['reliability'], exact: true }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Scenario results are stale')
+  expect(screen.getByRole('heading', { name: 'Traffic spike' })).toBeInTheDocument()
+})
+
+it('shows the error page when results never loaded', async () => {
+  mockGet.mockRejectedValue(new Error('500'))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ReliabilityMonitor />
+    </QueryClientProvider>
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not load the results')
 })

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { LiveMonitor } from '@/components/admin/live-monitor'
 import { ReliabilityMonitor } from '@/components/admin/reliability-monitor'
 import { StaffOnly } from '@/components/admin/staff-only'
 import { TranslatedText } from '@/i18n'
@@ -17,6 +18,7 @@ export default function AdminReliabilityPage() {
         <TranslatedText id="reliability.intro" />
       </p>
       <StaffOnly role={['OPS_MGR', 'ACCESS_ADMIN']} what="view reliability results">
+        <LiveMonitor />
         <ReliabilityMonitor />
       </StaffOnly>
     </section>

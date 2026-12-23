@@ -1,7 +1,14 @@
 import { backofficeApi } from '@/services/api/clients'
 
 export type RunStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR'
-export type ScenarioCategory = 'LOAD' | 'CONSISTENCY' | 'DEPLOYMENT' | 'RESILIENCE'
+export type ScenarioCategory =
+  | 'LOAD'
+  | 'CONSISTENCY'
+  | 'RESOURCE'
+  | 'DEPLOYMENT'
+  | 'RESILIENCE'
+  | 'DATA'
+  | 'SECURITY'
 
 export interface RunCheck {
   name: string
@@ -26,6 +33,7 @@ export interface ReliabilityScenario {
   id: string
   category: ScenarioCategory
   critical: boolean
+  requiresKubernetes?: boolean
   runs: ReliabilityRun[]
 }
 
@@ -55,4 +63,52 @@ export async function getRunner(): Promise<RunnerState> {
 
 export async function startRun(scenarioId: string): Promise<void> {
   await backofficeApi.post('/backoffice/reliability/runs', { scenarioId })
+}
+
+export type LiveStatus = 'UP' | 'DOWN' | 'UNKNOWN'
+export type IncidentKind = 'DOWN' | 'RESTART' | 'ERRORS' | 'SLOW' | 'BACKLOG'
+
+export interface LiveTraffic {
+  rps: number | null
+  errorRatePct: number | null
+  p95Ms: number | null
+}
+
+export interface LiveDependency {
+  id: string
+  status: LiveStatus
+  since: string
+}
+
+export interface LiveService extends LiveDependency, LiveTraffic {
+  outboxPending: number | null
+  outboxOldestSeconds: number | null
+}
+
+export interface LiveIncident {
+  id: string
+  kind: IncidentKind
+  target: string
+  startedAt: string
+  resolvedAt: string | null
+}
+
+export interface LiveSnapshot {
+  generatedAt: string
+  intervalSeconds: number
+  services: LiveService[]
+  dependencies: LiveDependency[]
+  series: (LiveTraffic & { at: string })[]
+  incidents: LiveIncident[]
+}
+
+export const liveKey = ['reliability-live'] as const
+const LIVE_TIMEOUT_MS = 4000
+
+export async function getLive(): Promise<LiveSnapshot> {
+  const { data } = await backofficeApi.get<LiveSnapshot>('/backoffice/reliability/live', {
+    skipUnauthorizedHandler: true,
+    timeout: LIVE_TIMEOUT_MS,
+  })
+  return data
 }

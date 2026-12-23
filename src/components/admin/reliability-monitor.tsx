@@ -15,9 +15,18 @@ import {
   type RunStatus,
   type ScenarioCategory,
 } from '@/reliability/reliability-api'
+import { StaleNotice } from './live-monitor-stale'
 
 const POLL_MS = 3000
-const CATEGORIES: ScenarioCategory[] = ['LOAD', 'CONSISTENCY', 'DEPLOYMENT', 'RESILIENCE']
+const CATEGORIES: ScenarioCategory[] = [
+  'LOAD',
+  'CONSISTENCY',
+  'RESOURCE',
+  'DEPLOYMENT',
+  'RESILIENCE',
+  'DATA',
+  'SECURITY',
+]
 
 type Verdict = RunStatus | 'NOT_RUN'
 
@@ -112,7 +121,7 @@ function blockedReason(
   if (!runner?.enabled) return 'reliability.blocked.disabled'
   if (!runner.online) return 'reliability.blocked.offline'
   if (!runner.capabilities.includes(scenario.id))
-    return scenario.category === 'DEPLOYMENT'
+    return scenario.requiresKubernetes
       ? 'reliability.blocked.kubernetes'
       : 'reliability.blocked.unsupported'
   return busy ? 'reliability.blocked.busy' : null
@@ -184,6 +193,8 @@ export function ReliabilityMonitor() {
     queryKey: reliabilityKey,
     queryFn: getReliability,
     refetchInterval: POLL_MS,
+    retry: false,
+    networkMode: 'always',
   })
   const runner = useQuery({ queryKey: runnerKey, queryFn: getRunner, refetchInterval: POLL_MS })
   const client = useQueryClient()
@@ -192,14 +203,12 @@ export function ReliabilityMonitor() {
     onSettled: () => client.invalidateQueries({ queryKey: reliabilityKey }),
   })
 
-  if (scenarios.isError)
-    return (
+  if (!scenarios.data)
+    return scenarios.isFetched ? (
       <div className="mt-6">
         <FormAlert message={t('reliability.loadError')} />
       </div>
-    )
-  if (!scenarios.data)
-    return (
+    ) : (
       <p role="status" className="mt-6 text-ink-2">
         {t('reliability.loading')}
       </p>
@@ -219,6 +228,9 @@ export function ReliabilityMonitor() {
 
   return (
     <div className="mt-6 flex flex-col gap-8">
+      {scenarios.isError && (
+        <StaleNotice message="reliability.stale" updatedAt={scenarios.dataUpdatedAt} />
+      )}
       {runner.data && (
         <p role="status" className="text-sm text-ink-2">
           {t(
