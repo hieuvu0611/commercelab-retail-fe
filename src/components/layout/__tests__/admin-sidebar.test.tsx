@@ -44,6 +44,18 @@ describe('AdminSidebar', () => {
     expect(screen.getByRole('link', { name: 'Vouchers' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('lists the audit log under Settings', () => {
+    mockUsePathname.mockReturnValue('/admin/audit-log')
+
+    render(<AdminSidebar />)
+
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute(
+      'href',
+      '/admin/audit-log'
+    )
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('exposes the sidebar as a labelled navigation landmark', () => {
     mockUsePathname.mockReturnValue('/admin')
 

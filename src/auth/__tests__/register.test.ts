@@ -20,7 +20,25 @@ describe('handleRegister', () => {
     const result = await handleRegister({ body, iam: iamWith(register) })
 
     expect(result).toEqual({ status: 201, body: { ok: true } })
-    expect(register).toHaveBeenCalledWith('new@example.com', 'a-long-enough-password', 'New Person')
+    expect(register).toHaveBeenCalledWith(
+      'new@example.com',
+      'a-long-enough-password',
+      'New Person',
+      undefined
+    )
+  })
+
+  it('passes the visitor address to the identity service', async () => {
+    const register = jest.fn<IamClient['register']>().mockResolvedValue(undefined)
+
+    await handleRegister({ body, iam: iamWith(register), clientAddress: '203.0.113.9' })
+
+    expect(register).toHaveBeenCalledWith(
+      'new@example.com',
+      'a-long-enough-password',
+      'New Person',
+      '203.0.113.9'
+    )
   })
 
   it.each([

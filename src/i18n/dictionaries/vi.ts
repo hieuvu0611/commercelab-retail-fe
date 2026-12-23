@@ -32,6 +32,11 @@ export const vi: Record<MessageKey, string> = {
   'footer.shop': 'Mua sắm',
   'footer.account': 'Tài khoản',
   'footer.staffSignIn': 'Đăng nhập nhân viên',
+  'footer.legal': 'Pháp lý',
+  'legal.terms': 'Điều khoản',
+  'legal.privacy': 'Quyền riêng tư',
+  'legal.returns': 'Đổi trả',
+  'legal.draftBanner': 'Bản nháp giữ chỗ để chủ cửa hàng duyệt. Không phải tư vấn pháp lý.',
   'footer.copyright': '© {year} CommerceLab Retail',
 
   'cart.yourCart': 'Giỏ hàng của bạn',
@@ -186,6 +191,7 @@ export const vi: Record<MessageKey, string> = {
   'mfa.saved': 'Tôi đã lưu',
   'mfa.setupDone': 'Đã bật xác thực. Đăng nhập lại bằng mã mới trong ứng dụng.',
   'admin.nav.link.reliability': 'Độ tin cậy',
+  'admin.nav.link.auditLog': 'Nhật ký kiểm toán',
   'reliability.title': 'Độ tin cậy',
   'reliability.intro':
     'Các bài test tải, tính đúng đắn, triển khai và sự cố. Bấm Chạy để bắt đầu; trình chạy test trên máy sẽ thực hiện và báo kết quả về đây.',

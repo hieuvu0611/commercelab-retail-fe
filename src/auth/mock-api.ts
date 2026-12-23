@@ -1,4 +1,5 @@
 import { handleAddressMock } from '@/addresses/mock-addresses'
+import { handleAuditMock } from '@/audit/mock-audit'
 import { handleCartMock } from '@/cart/mock-cart'
 import { handleCheckoutMock } from '@/checkout/mock-checkout'
 import { handleFulfillmentMock } from '@/fulfillment/mock-fulfillment'
@@ -183,6 +184,8 @@ export function handleMockApi(
     if (procurementResponse) return procurementResponse
     const ledgerResponse = handleLedgerMock(request, userId)
     if (ledgerResponse) return ledgerResponse
+    const auditResponse = handleAuditMock(request, caller?.isActive ? caller.roles : null)
+    if (auditResponse) return auditResponse
 
     if (!userId) return failure(401, 'UNAUTHORIZED', 'A valid access token is required')
     const user = state.users.get(userId)

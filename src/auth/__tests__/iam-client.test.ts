@@ -45,6 +45,21 @@ describe('http IAM client', () => {
     },
   }
 
+  it('forwards the visitor address on sign-in and sign-up only when it is known', async () => {
+    const fetchImpl = jest
+      .fn<typeof fetch>()
+      .mockImplementation(async () => jsonResponse(200, loginBody))
+    const client = createHttpIamClient({ baseUrl: BASE, fetchImpl, now: () => 0 })
+    const forwarded = (call: number) =>
+      new Headers(fetchImpl.mock.calls[call][1]?.headers).get('X-Forwarded-For')
+
+    await client.login('lan@example.com', 'secret-password', '203.0.113.9')
+    await client.register('lan@example.com', 'secret-password', 'Lan', '203.0.113.9')
+    await client.login('lan@example.com', 'secret-password')
+
+    expect([0, 1, 2, 3].map(forwarded)).toEqual(['203.0.113.9', '203.0.113.9', null, null])
+  })
+
   it('signs in against /auth/login and maps the envelope', async () => {
     const fetchImpl = jest.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, loginBody))
     const client = createHttpIamClient({ baseUrl: BASE, fetchImpl, now: () => 0 })

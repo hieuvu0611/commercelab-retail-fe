@@ -27,7 +27,10 @@ export function createAuthCallbacks({ iam, now = Date.now }: Options) {
     return started
   }
 
-  function signInWith(credentials: Record<string, string> | undefined) {
+  function signInWith(
+    credentials: Record<string, string> | undefined,
+    clientAddress: string | undefined
+  ) {
     const challengeToken = credentials?.challengeToken
     if (challengeToken) {
       const { code, recoveryCode } = credentials
@@ -37,11 +40,14 @@ export function createAuthCallbacks({ iam, now = Date.now }: Options) {
     const parsed = LoginSchema.pick({ email: true }).safeParse({ email: credentials?.email })
     const password = credentials?.password
     if (!parsed.success || !password) return null
-    return () => iam.login(parsed.data.email, password)
+    return () => iam.login(parsed.data.email, password, clientAddress)
   }
 
-  async function authorize(credentials: Record<string, string> | undefined): Promise<User | null> {
-    const attempt = signInWith(credentials)
+  async function authorize(
+    credentials: Record<string, string> | undefined,
+    clientAddress?: string
+  ): Promise<User | null> {
+    const attempt = signInWith(credentials, clientAddress)
     if (!attempt) return null
 
     try {

@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { createAuthCallbacks } from './callbacks'
+import { forwardedClientAddress } from './client-address'
 import { createHttpIamClient } from './iam-client'
 import { isMockModeAllowed, isMockModeRequested } from './mock-guard'
 import { createMockIamClient } from './mock-iam'
@@ -44,7 +45,8 @@ export const authOptions: NextAuthOptions = {
         code: { label: 'Code', type: 'text' },
         recoveryCode: { label: 'Recovery code', type: 'text' },
       },
-      authorize: (credentials) => callbacks.authorize(credentials),
+      authorize: (credentials, req) =>
+        callbacks.authorize(credentials, forwardedClientAddress(req.headers?.['x-forwarded-for'])),
     }),
   ],
   session: { strategy: 'jwt', maxAge: SESSION_MAX_AGE_SECONDS },

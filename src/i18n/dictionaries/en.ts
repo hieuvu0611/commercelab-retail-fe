@@ -29,6 +29,11 @@ export const en = {
   'footer.shop': 'Shop',
   'footer.account': 'Account',
   'footer.staffSignIn': 'Staff sign-in',
+  'footer.legal': 'Legal',
+  'legal.terms': 'Terms',
+  'legal.privacy': 'Privacy',
+  'legal.returns': 'Returns',
+  'legal.draftBanner': 'Draft placeholder text for owner review. Not legal advice.',
   'footer.copyright': '© {year} CommerceLab Retail',
 
   'cart.yourCart': 'Your cart',
@@ -185,6 +190,7 @@ export const en = {
   'mfa.saved': 'I have saved them',
   'mfa.setupDone': 'Verification is on. Sign in again with a new code from your app.',
   'admin.nav.link.reliability': 'Reliability',
+  'admin.nav.link.auditLog': 'Audit log',
   'reliability.title': 'Reliability',
   'reliability.intro':
     'Load, consistency, deployment and outage tests. Press Run to start one; the local test runner executes it and reports here.',
