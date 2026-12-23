@@ -1,6 +1,12 @@
 import { storefrontApi } from '@/services/api/clients'
 import type { CancelReasonCode } from '@/types/cancellation'
-import type { Order, OrderDetail, PaymentMethod, SimulatorOutcome } from '@/types/order'
+import type {
+  Order,
+  OrderDetail,
+  PaymentMethod,
+  PaymentMode,
+  SimulatorOutcome,
+} from '@/types/order'
 import { toOrder, toOrderDetail, toOrderSummary } from './adapters'
 
 // Place order (P5-T04), read an order (P5-T09) and the payment simulator (P5-T05). Calls skip the global 401
@@ -77,6 +83,22 @@ export async function reportPaymentOutcome(
   const { data } = await storefrontApi.post<{ orderId?: string }>(
     `/payments/simulator/${encodeURIComponent(attemptId)}/outcome`,
     { outcome },
+    quiet
+  )
+  return getOrder(data?.orderId ?? attemptId.replace(/^PAY-/, ''))
+}
+
+export const paymentConfigKey = ['payment-config'] as const
+
+export async function getPaymentMode(): Promise<PaymentMode> {
+  const { data } = await storefrontApi.get<{ mode: PaymentMode }>('/payments/config', quiet)
+  return data?.mode ?? 'none'
+}
+
+export async function processLocalPayment(attemptId: string): Promise<Order> {
+  const { data } = await storefrontApi.post<{ orderId?: string }>(
+    `/payments/local/${encodeURIComponent(attemptId)}/process`,
+    {},
     quiet
   )
   return getOrder(data?.orderId ?? attemptId.replace(/^PAY-/, ''))

@@ -319,8 +319,12 @@ export function handleOrderMock(
     method === 'POST' ? path.match(/^\/(?:api\/v1\/)?payments\/orders\/([^/]+)\/cod-collect$/) : null
   const codCancel =
     method === 'POST' ? path.match(/^\/(?:api\/v1\/)?payments\/orders\/([^/]+)\/cod-cancel$/) : null
-  if (!isPlace && !isList && !read && !simulator && !codCollect && !codCancel) return null
+  const isPaymentConfig = method === 'GET' && path === '/payments/config'
+  if (!isPlace && !isList && !read && !simulator && !codCollect && !codCancel && !isPaymentConfig)
+    return null
   if (!userId) return failure(401, 'UNAUTHORIZED', 'A valid access token is required')
+
+  if (isPaymentConfig) return ok({ mode: 'simulator' }, 'Payment configuration')
 
   const body =
     request.body !== null && typeof request.body === 'object'
