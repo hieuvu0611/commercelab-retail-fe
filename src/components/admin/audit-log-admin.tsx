@@ -6,11 +6,20 @@ import { useState, type FormEvent } from 'react'
 import { AUDIT_SOURCES, fetchAuditPage, type AuditFilters } from '@/audit/audit-api'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n } from '@/i18n/context'
+import type { MessageKey } from '@/i18n/dictionaries/en'
 import { ApiError } from '@/services/api/api-error'
 import { formatDateTime } from '@/utils/format'
 
 const DEFAULT_SOURCE = 'IAM'
 const FILTER_NAMES = ['source', 'actorId', 'event', 'from', 'to'] as const
+const OUTCOME_KEYS: Partial<Record<string, MessageKey>> = {
+  SUCCESS: 'audit.outcome.SUCCESS',
+  FAILURE: 'audit.outcome.FAILURE',
+  BLOCKED: 'audit.outcome.BLOCKED',
+  REJECTED: 'audit.outcome.REJECTED',
+  PENDING: 'audit.outcome.PENDING',
+}
 
 function readFilters(params: URLSearchParams): AuditFilters {
   return {
@@ -87,6 +96,7 @@ function FilterForm({
 }
 
 export function AuditLogAdmin() {
+  const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -147,16 +157,19 @@ export function AuditLogAdmin() {
               </tr>
             </thead>
             <tbody>
-              {entries.data.items.map((entry) => (
-                <tr key={entry.id} className="border-b border-rule align-top">
-                  <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(entry.at)}</td>
-                  <td className="py-3 pr-4">{entry.event}</td>
-                  <td className="py-3 pr-4">{entry.actorUserId}</td>
-                  <td className="py-3 pr-4">{entry.targetId}</td>
-                  <td className="py-3 pr-4">{entry.outcome}</td>
-                  <td className="py-3 pr-4">{entry.reason}</td>
-                </tr>
-              ))}
+              {entries.data.items.map((entry) => {
+                const outcomeKey = OUTCOME_KEYS[entry.outcome]
+                return (
+                  <tr key={entry.id} className="border-b border-rule align-top">
+                    <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(entry.at)}</td>
+                    <td className="py-3 pr-4">{entry.event}</td>
+                    <td className="py-3 pr-4">{entry.actorUserId}</td>
+                    <td className="py-3 pr-4">{entry.targetId}</td>
+                    <td className="py-3 pr-4">{outcomeKey ? t(outcomeKey) : entry.outcome}</td>
+                    <td className="py-3 pr-4">{entry.reason}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         )}

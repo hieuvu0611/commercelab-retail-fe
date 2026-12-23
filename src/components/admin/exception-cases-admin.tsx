@@ -14,8 +14,9 @@ import {
 } from '@/cases/cases-api'
 import { isHttpUrl } from '@/cases/evidence'
 import { useI18n } from '@/i18n'
+import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
-import type { ExceptionCase } from '@/cases/types'
+import type { CaseStatus, ExceptionCase } from '@/cases/types'
 import { StaffOnly } from './staff-only'
 
 export const EXCEPTION_CASE_ROLES = [
@@ -34,6 +35,19 @@ export const EXCEPTION_CASE_ROLES = [
   'ADMIN',
 ] as const
 
+const TAB_KEYS = {
+  ALL: 'cases.tab.ALL',
+  OPEN_UNASSIGNED: 'cases.tab.OPEN_UNASSIGNED',
+  ASSIGNED_IN_PROGRESS: 'cases.tab.ASSIGNED_IN_PROGRESS',
+  RESOLVED_WITH_EVIDENCE: 'cases.tab.RESOLVED_WITH_EVIDENCE',
+} as const satisfies Record<string, MessageKey>
+
+const STATUS_KEYS: Record<CaseStatus, MessageKey> = {
+  OPEN_UNASSIGNED: 'cases.status.OPEN_UNASSIGNED',
+  ASSIGNED_IN_PROGRESS: 'cases.status.ASSIGNED_IN_PROGRESS',
+  RESOLVED_WITH_EVIDENCE: 'cases.status.RESOLVED_WITH_EVIDENCE',
+}
+
 export function ExceptionCasesAdmin() {
   return (
     <StaffOnly role={EXCEPTION_CASE_ROLES} what="manage exception cases">
@@ -43,6 +57,7 @@ export function ExceptionCasesAdmin() {
 }
 
 function ExceptionCasesAdminView() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const sessionUserId = session?.user?.id ?? ''
@@ -65,12 +80,12 @@ function ExceptionCasesAdminView() {
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: CASES_KEY })
       setActionError(null)
-      setFeedback(`Hồ sơ ${updated.caseId} đã được phân công cho ${assignOwnerId.trim()} thành công.`)
+      setFeedback(t('cases.assigned', { id: updated.caseId, owner: assignOwnerId.trim() }))
       setModalMode(null)
       setSelectedCase(null)
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof Error ? err.message : 'Không thể phân công hồ sơ ngoại lệ.')
+      setActionError(err instanceof Error ? err.message : t('cases.assignFailed'))
     },
   })
 
@@ -80,14 +95,14 @@ function ExceptionCasesAdminView() {
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: CASES_KEY })
       setActionError(null)
-      setFeedback(`Hồ sơ ${updated.caseId} đã được đóng với bằng chứng xác thực thành công (Mục 17).`)
+      setFeedback(t('cases.resolved', { id: updated.caseId }))
       setModalMode(null)
       setSelectedCase(null)
       setResolutionEvidence('')
       setResolutionNote('')
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof Error ? err.message : 'Không thể đóng hồ sơ ngoại lệ.')
+      setActionError(err instanceof Error ? err.message : t('cases.resolveFailed'))
     },
   })
 
@@ -96,9 +111,9 @@ function ExceptionCasesAdminView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Quản lý Hồ sơ Ngoại lệ (Exception Cases)</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink">{t('cases.title')}</h1>
         <p className="text-sm text-ink-2">
-          Theo Mục 17 & Scenario SC12: Mọi sự cố không thể tự động xử lý đều có Case ID, SLA phân công trong 30 phút, lịch sử timeline và bằng chứng giải quyết. <strong>Nghiêm cấm tự đóng bằng timeout.</strong>
+          {t('cases.intro')} <strong>{t('cases.noTimeoutClose')}</strong>
         </p>
       </div>
 
@@ -113,7 +128,7 @@ function ExceptionCasesAdminView() {
             onClick={() => setFeedback(null)}
             className="text-xs text-ink-2 hover:text-ink hover:underline"
           >
-            Đóng
+            {t('cases.close')}
           </button>
         </div>
       )}
@@ -122,22 +137,19 @@ function ExceptionCasesAdminView() {
 
       {/* Tabs */}
       <div className="flex border-b border-rule gap-6">
-        {(['ALL', 'OPEN_UNASSIGNED', 'ASSIGNED_IN_PROGRESS', 'RESOLVED_WITH_EVIDENCE'] as const).map((t) => (
+        {(['ALL', 'OPEN_UNASSIGNED', 'ASSIGNED_IN_PROGRESS', 'RESOLVED_WITH_EVIDENCE'] as const).map((value) => (
           <button
-            key={t}
+            key={value}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(value)}
             className={cn(
               'pb-3 text-sm font-medium transition-colors border-b-2',
-              tab === t
+              tab === value
                 ? 'border-ink text-ink font-semibold'
                 : 'border-transparent text-ink-2 hover:text-ink'
             )}
           >
-            {t === 'ALL' && 'Tất cả vụ việc'}
-            {t === 'OPEN_UNASSIGNED' && 'Chưa phân công'}
-            {t === 'ASSIGNED_IN_PROGRESS' && 'Đang xử lý'}
-            {t === 'RESOLVED_WITH_EVIDENCE' && 'Đã giải quyết'}
+            {t(TAB_KEYS[value])}
           </button>
         ))}
       </div>
@@ -145,13 +157,13 @@ function ExceptionCasesAdminView() {
       {isError ? (
         <FormAlert
           message={
-            error instanceof Error ? error.message : 'Không thể tải danh sách hồ sơ ngoại lệ.'
+            error instanceof Error ? error.message : t('cases.loadError')
           }
         />
       ) : isLoading ? (
-        <div className="py-12 text-center text-sm text-ink-2">Đang tải hồ sơ ngoại lệ...</div>
+        <div className="py-12 text-center text-sm text-ink-2">{t('cases.loading')}</div>
       ) : cases.length === 0 ? (
-        <div className="py-12 text-center text-sm text-ink-2">Không có vụ việc ngoại lệ nào trong danh mục này</div>
+        <div className="py-12 text-center text-sm text-ink-2">{t('cases.empty')}</div>
       ) : (
         <div className="space-y-4">
           {cases.map((c) => {
@@ -174,7 +186,7 @@ function ExceptionCasesAdminView() {
                         c.status === 'RESOLVED_WITH_EVIDENCE' && 'bg-ok-soft text-ok'
                       )}
                     >
-                      {c.status.replace(/_/g, ' ')}
+                      {t(STATUS_KEYS[c.status])}
                     </span>
                     <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
                       {c.category}
@@ -182,7 +194,7 @@ function ExceptionCasesAdminView() {
                     {c.isActionOverdue && (
                       <span className="flex items-center gap-1 rounded-xs bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">
                         <AlertTriangle className="size-3.5" />
-                        <span>Action overdue</span>
+                        <span>{t('cases.actionOverdue')}</span>
                       </span>
                     )}
                   </div>
@@ -192,53 +204,53 @@ function ExceptionCasesAdminView() {
                     isOverdue ? (
                       <span className="flex items-center gap-1 rounded-xs bg-warn-soft px-2 py-1 text-xs font-bold text-warn animate-pulse">
                         <AlertTriangle className="size-3.5" />
-                        <span>QUÁ HẠN PHÂN CÔNG 30 PHÚT (MỤC 17)</span>
+                        <span>{t('cases.sla.missed')}</span>
                       </span>
                     ) : (
                       <span className="flex items-center gap-1 rounded-xs bg-paper-2 px-2 py-1 text-xs font-medium text-ink-2">
                         <Clock className="size-3.5" />
-                        <span>SLA phân công: Trong hạn 30m</span>
+                        <span>{t('cases.sla.onTime')}</span>
                       </span>
                     )
                   ) : (
                     <span className="flex items-center gap-1 text-xs text-ok font-medium">
                       <ShieldCheck className="size-3.5" />
-                      <span>Người phụ trách: {c.ownerId}</span>
+                      <span>{t('cases.owner', { owner: c.ownerId ?? '' })}</span>
                     </span>
                   )}
                 </div>
 
                 <div className="bg-paper-2 p-3 rounded-control text-sm space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-ink-2">Mã tham chiếu: <strong className="font-mono text-ink">{c.referenceId}</strong></span>
-                    <span className="text-xs text-muted">Mở lúc: {new Date(c.createdAt).toLocaleString()}</span>
+                    <span className="text-xs text-ink-2">{t('cases.reference')} <strong className="font-mono text-ink">{c.referenceId}</strong></span>
+                    <span className="text-xs text-muted">{t('cases.openedAt', { time: new Date(c.createdAt).toLocaleString(locale) })}</span>
                   </div>
                   <p className="font-medium text-ink">{c.summary}</p>
                   {c.status !== 'RESOLVED_WITH_EVIDENCE' && (
-                    <p className="text-xs text-ink-2">Next action due {new Date(c.nextActionDeadline).toLocaleString()}</p>
+                    <p className="text-xs text-ink-2">{t('cases.nextActionDue', { time: new Date(c.nextActionDeadline).toLocaleString(locale) })}</p>
                   )}
                 </div>
 
                 {/* Timeline */}
                 <div className="border-t border-rule pt-3 space-y-2">
-                  <h4 className="text-xs font-bold text-ink-2 uppercase tracking-wider">Lịch sử xử lý & Bằng chứng:</h4>
+                  <h4 className="text-xs font-bold text-ink-2 uppercase tracking-wider">{t('cases.history')}</h4>
                   <ul className="space-y-1.5 text-xs">
-                    {c.timeline.map((t, idx) => (
+                    {c.timeline.map((entry, idx) => (
                       <li key={idx} className="flex flex-wrap items-baseline gap-2 text-ink-2">
-                        <span className="font-mono text-muted">{new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        <strong className="text-ink">{t.actor}:</strong>
-                        <span>{t.action}</span>
-                        {t.evidenceUrl && !isHttpUrl(t.evidenceUrl) && (
-                          <span className="font-mono text-[11px]">{t.evidenceUrl}</span>
+                        <span className="font-mono text-muted">{new Date(entry.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
+                        <strong className="text-ink">{entry.actor}:</strong>
+                        <span>{entry.action}</span>
+                        {entry.evidenceUrl && !isHttpUrl(entry.evidenceUrl) && (
+                          <span className="font-mono text-[11px]">{entry.evidenceUrl}</span>
                         )}
-                        {t.evidenceUrl && isHttpUrl(t.evidenceUrl) && (
+                        {entry.evidenceUrl && isHttpUrl(entry.evidenceUrl) && (
                           <a
-                            href={t.evidenceUrl}
+                            href={entry.evidenceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-accent underline font-mono text-[11px]"
                           >
-                            [Xem chứng từ]
+                            {t('cases.viewEvidence')}
                           </a>
                         )}
                       </li>
@@ -262,7 +274,7 @@ function ExceptionCasesAdminView() {
                       className="btn btn-primary text-xs px-3 py-1.5"
                     >
                       <UserCheck className="size-3.5" />
-                      <span>Phân công người phụ trách</span>
+                      <span>{t('cases.assignOwner')}</span>
                     </button>
                   )}
 
@@ -277,7 +289,7 @@ function ExceptionCasesAdminView() {
                       className="btn btn-primary text-xs px-4 py-1.5"
                     >
                       <CheckCircle className="size-3.5" />
-                      <span>Giải quyết vụ việc (Đính kèm bằng chứng)</span>
+                      <span>{t('cases.resolve')}</span>
                     </button>
                   )}
                 </div>
@@ -296,22 +308,22 @@ function ExceptionCasesAdminView() {
         >
           <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-2xl space-y-4">
             <h3 id="assign-dialog-title" className="text-lg font-bold text-ink">
-              Phân công Phụ trách Vụ việc
+              {t('cases.assign.title')}
             </h3>
             <p className="text-sm text-ink-2">
-              Chỉ định nhân viên phụ trách giải quyết cho case <span className="font-mono font-bold text-ink">{selectedCase.caseId}</span>:
+              {t('cases.assign.body', { id: selectedCase.caseId })}
             </p>
 
             <div>
               <label htmlFor="owner-select" className="block text-xs font-semibold text-ink-2">
-                Mã nhân sự phụ trách (User ID):
+                {t('cases.assign.ownerLabel')}
               </label>
               <input
                 id="owner-select"
                 type="text"
                 value={assignOwnerId}
                 onChange={(e) => setAssignOwnerId(e.target.value)}
-                placeholder="vd: ops-mgr-01"
+                placeholder={t('cases.assign.ownerPlaceholder')}
                 className="mt-1 w-full rounded-control border border-rule bg-paper-2 p-2.5 text-sm text-ink"
               />
             </div>
@@ -324,7 +336,7 @@ function ExceptionCasesAdminView() {
                 onClick={() => setModalMode(null)}
                 className="btn btn-secondary text-sm px-4"
               >
-                Hủy
+                {t('cases.dialog.cancel')}
               </button>
               <button
                 type="button"
@@ -332,7 +344,7 @@ function ExceptionCasesAdminView() {
                 disabled={assignMutation.isPending || !assignOwnerId.trim()}
                 className="btn btn-primary text-sm px-4"
               >
-                {assignMutation.isPending ? 'Đang lưu...' : 'Xác nhận phân công'}
+                {t(assignMutation.isPending ? 'cases.dialog.saving' : 'cases.assign.confirm')}
               </button>
             </div>
           </div>
@@ -348,36 +360,36 @@ function ExceptionCasesAdminView() {
         >
           <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-2xl space-y-4">
             <h3 id="resolve-dialog-title" className="text-lg font-bold text-ink">
-              Đóng Hồ sơ Ngoại lệ (Kèm Bằng chứng)
+              {t('cases.resolveDialog.title')}
             </h3>
             <p className="text-sm text-ink-2">
-              Mục 17 quy định: Hồ sơ không bao giờ tự đóng bằng timeout. Bắt buộc cung cấp tài liệu hoặc chứng từ giải quyết cho <span className="font-mono font-bold text-ink">{selectedCase.caseId}</span>.
+              {t('cases.resolveDialog.body', { id: selectedCase.caseId })}
             </p>
 
             <div>
               <label htmlFor="evidence-url" className="block text-xs font-semibold text-ink-2">
-                URL Chứng từ / Biên bản (S3 Link):
+                {t('cases.resolveDialog.urlLabel')}
               </label>
               <input
                 id="evidence-url"
                 type="url"
                 value={resolutionEvidence}
                 onChange={(e) => setResolutionEvidence(e.target.value)}
-                placeholder="https://s3.ap-southeast-1.amazonaws.com/.../bien-ban.pdf"
+                placeholder={t('cases.resolveDialog.urlPlaceholder')}
                 className="mt-1 w-full rounded-control border border-rule bg-paper-2 p-2.5 text-sm text-ink"
               />
             </div>
 
             <div>
               <label htmlFor="resolution-note" className="block text-xs font-semibold text-ink-2">
-                Kết luận giải quyết vụ việc:
+                {t('cases.resolveDialog.noteLabel')}
               </label>
               <textarea
                 id="resolution-note"
                 rows={3}
                 value={resolutionNote}
                 onChange={(e) => setResolutionNote(e.target.value)}
-                placeholder="Nhập giải trình chi tiết về cách khắc phục sự cố..."
+                placeholder={t('cases.resolveDialog.notePlaceholder')}
                 className="mt-1 w-full rounded-control border border-rule bg-paper-2 p-2.5 text-sm text-ink"
               />
             </div>
@@ -390,7 +402,7 @@ function ExceptionCasesAdminView() {
                 onClick={() => setModalMode(null)}
                 className="btn btn-secondary text-sm px-4"
               >
-                Hủy
+                {t('cases.dialog.cancel')}
               </button>
               <button
                 type="button"
@@ -398,7 +410,7 @@ function ExceptionCasesAdminView() {
                 disabled={resolveMutation.isPending || (!resolutionEvidence && !resolutionNote)}
                 className="btn btn-primary text-sm px-4 disabled:opacity-40"
               >
-                {resolveMutation.isPending ? 'Đang lưu...' : 'Xác nhận giải quyết'}
+                {t(resolveMutation.isPending ? 'cases.dialog.saving' : 'cases.resolveDialog.confirm')}
               </button>
             </div>
           </div>

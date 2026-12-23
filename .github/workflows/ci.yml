@@ -48,3 +48,29 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  image:
+    name: Container image build, smoke and scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t commercelab/web:ci .
+
+      - name: Serve a page
+        run: |
+          docker run -d --name web -p 3000:3000 \
+            -e NEXTAUTH_URL=http://localhost:3000 \
+            -e NEXTAUTH_SECRET="$(openssl rand -hex 32)" \
+            commercelab/web:ci
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/terms > /dev/null
+
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: commercelab/web:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: 1

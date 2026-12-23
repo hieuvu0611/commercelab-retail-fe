@@ -8,6 +8,8 @@ import { CheckCircle2, XCircle, ShieldAlert } from 'lucide-react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { decideApproval, listApprovals, payExceptionalRefund, STAFF_APPROVALS_KEY } from '@/returns/backoffice-returns-api'
 import { formatVnd } from '@/catalog/money'
+import { useI18n } from '@/i18n'
+import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import type { ApprovalRecord } from '@/types/returns'
 import { REFUND_PAY_ROLES } from './exceptional-refund-panel'
@@ -28,9 +30,24 @@ export const APPROVAL_ROLES = [
   'ADMIN',
 ] as const
 
-const REQUEST_TYPE_LABELS: Record<string, string> = {
-  RETURN_REFUND: 'Return refund',
-  EXCEPTION_REFUND: 'Exceptional refund',
+const REQUEST_TYPE_KEYS: Partial<Record<string, MessageKey>> = {
+  RETURN_REFUND: 'approvals.type.RETURN_REFUND',
+  EXCEPTION_REFUND: 'approvals.type.EXCEPTION_REFUND',
+}
+
+const TAB_KEYS = {
+  PENDING: 'approvals.tab.PENDING',
+  APPROVED: 'approvals.tab.APPROVED',
+  EXECUTED: 'approvals.tab.EXECUTED',
+  REJECTED: 'approvals.tab.REJECTED',
+  ALL: 'approvals.tab.ALL',
+} as const satisfies Record<string, MessageKey>
+
+const STATUS_KEYS: Record<ApprovalRecord['status'], MessageKey> = {
+  PENDING: 'approvals.status.PENDING',
+  APPROVED: 'approvals.status.APPROVED',
+  EXECUTED: 'approvals.status.EXECUTED',
+  REJECTED: 'approvals.status.REJECTED',
 }
 
 function referenceHref(approval: ApprovalRecord): string | undefined {
@@ -48,6 +65,7 @@ export function ApprovalsAdmin() {
 }
 
 function ApprovalsAdminView() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
@@ -68,19 +86,20 @@ function ApprovalsAdminView() {
     mutationFn: () => decideApproval(selectedApproval!.id, decisionAction, decisionNote),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: STAFF_APPROVALS_KEY })
-      setFeedback(`Yêu cầu ${selectedApproval?.id} đã được ${decisionAction === 'APPROVE' ? 'phê duyệt' : 'từ chối'} thành công.`)
+      const key = decisionAction === 'APPROVE' ? 'approvals.approved' : 'approvals.rejected'
+      setFeedback(t(key, { id: selectedApproval?.id ?? '' }))
       setSelectedApproval(null)
       setDecisionNote('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Thao tác thất bại'
-      setFeedback(`Lỗi xử lý phê duyệt: ${msg}`)
+      const message = err instanceof Error ? err.message : t('approvals.failedUnknown')
+      setFeedback(t('approvals.failed', { message }))
     },
   })
 
   const payMutation = useMutation({
     mutationFn: (refundId: string) => payExceptionalRefund(refundId),
-    onSuccess: () => setFeedback('Exceptional refund paid.'),
+    onSuccess: () => setFeedback(t('approvals.paid')),
     onError: (err: Error) => setFeedback(err.message),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: STAFF_APPROVALS_KEY }),
   })
@@ -88,9 +107,9 @@ function ApprovalsAdminView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-ink">Hàng đợi Phê duyệt (Maker ≠ Checker)</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink">{t('approvals.title')}</h1>
         <p className="text-sm text-ink-2">
-          Thực thi chính sách P10 và Invariant I08: Người yêu cầu không được tự phê duyệt; tuân thủ các ngưỡng hạn mức thẩm quyền.
+          {t('approvals.intro')}
         </p>
       </div>
 
@@ -105,30 +124,26 @@ function ApprovalsAdminView() {
             onClick={() => setFeedback(null)}
             className="text-xs text-ink-2 hover:text-ink hover:underline"
           >
-            Đóng
+            {t('approvals.close')}
           </button>
         </div>
       )}
 
       {/* Tabs */}
       <div className="flex border-b border-rule gap-6">
-        {(['PENDING', 'APPROVED', 'EXECUTED', 'REJECTED', 'ALL'] as const).map((t) => (
+        {(['PENDING', 'APPROVED', 'EXECUTED', 'REJECTED', 'ALL'] as const).map((value) => (
           <button
-            key={t}
+            key={value}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(value)}
             className={cn(
               'pb-3 text-sm font-medium transition-colors border-b-2',
-              tab === t
+              tab === value
                 ? 'border-ink text-ink font-semibold'
                 : 'border-transparent text-ink-2 hover:text-ink'
             )}
           >
-            {t === 'PENDING' && 'Chờ duyệt'}
-            {t === 'APPROVED' && 'Đã duyệt'}
-            {t === 'EXECUTED' && 'Executed'}
-            {t === 'REJECTED' && 'Đã từ chối'}
-            {t === 'ALL' && 'Tất cả'}
+            {t(TAB_KEYS[value])}
           </button>
         ))}
       </div>
@@ -136,17 +151,18 @@ function ApprovalsAdminView() {
       {isError ? (
         <FormAlert
           message={
-            error instanceof Error ? error.message : 'Không thể tải danh sách phê duyệt.'
+            error instanceof Error ? error.message : t('approvals.loadError')
           }
         />
       ) : isLoading ? (
-        <div className="py-12 text-center text-sm text-ink-2">Đang tải danh sách phê duyệt...</div>
+        <div className="py-12 text-center text-sm text-ink-2">{t('approvals.loading')}</div>
       ) : approvals.length === 0 ? (
-        <div className="py-12 text-center text-sm text-ink-2">Không có yêu cầu phê duyệt nào</div>
+        <div className="py-12 text-center text-sm text-ink-2">{t('approvals.empty')}</div>
       ) : (
         <div className="space-y-4">
           {approvals.map((app) => {
             const isSelfProposed = Boolean(currentUserId) && app.makerUserId === currentUserId
+            const typeKey = REQUEST_TYPE_KEYS[app.requestType]
             return (
               <div
                 key={app.id}
@@ -163,21 +179,21 @@ function ApprovalsAdminView() {
                         app.status === 'REJECTED' && 'bg-paper-2 text-ink-2'
                       )}
                     >
-                      {app.status}
+                      {t(STATUS_KEYS[app.status])}
                     </span>
                     <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
-                      {REQUEST_TYPE_LABELS[app.requestType] ?? app.requestType}
+                      {typeKey ? t(typeKey) : app.requestType}
                     </span>
                   </div>
 
                   <span className="text-xs text-muted">
-                    Tạo lúc: {new Date(app.createdAt).toLocaleString()}
+                    {t('approvals.createdAt', { time: new Date(app.createdAt).toLocaleString(locale) })}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-paper-2 p-3 rounded-control">
                   <div>
-                    <span className="text-xs text-ink-2 block">Mã tham chiếu:</span>
+                    <span className="text-xs text-ink-2 block">{t('approvals.reference')}</span>
                     {referenceHref(app) ? (
                       <Link href={referenceHref(app)!} className="font-mono font-medium text-ink underline">
                         {app.referenceId || app.rmaId}
@@ -187,19 +203,19 @@ function ApprovalsAdminView() {
                     )}
                   </div>
                   <div>
-                    <span className="text-xs text-ink-2 block">Số tiền / Số lượng:</span>
+                    <span className="text-xs text-ink-2 block">{t('approvals.amount')}</span>
                     <span className="font-semibold text-ink">
-                      {app.amountVnd > 0 ? formatVnd(app.amountVnd) : `${app.quantityDiff || 0} sản phẩm`}
+                      {app.amountVnd > 0 ? formatVnd(app.amountVnd) : t('approvals.units', { count: app.quantityDiff || 0 })}
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-ink-2 block">Người yêu cầu (Maker):</span>
+                    <span className="text-xs text-ink-2 block">{t('approvals.maker')}</span>
                     <span className="font-medium text-ink">{app.makerUserId}</span>
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-xs text-ink-2 block">Lý do yêu cầu:</span>
+                  <span className="text-xs text-ink-2 block">{t('approvals.reason')}</span>
                   <p className="text-sm text-ink mt-0.5">{app.reason}</p>
                 </div>
 
@@ -211,7 +227,7 @@ function ApprovalsAdminView() {
                   >
                     <ShieldAlert className="size-4 shrink-0" />
                     <span>
-                      <strong>Quy định P10 (Maker ≠ Checker):</strong> Bạn là người tạo yêu cầu này. Nghiêm cấm tự phê duyệt. Bắt buộc quản lý khác kiểm tra và ký duyệt.
+                      <strong>{t('approvals.self.title')}</strong> {t('approvals.self.body')}
                     </span>
                   </div>
                 )}
@@ -224,7 +240,7 @@ function ApprovalsAdminView() {
                       onClick={() => payMutation.mutate(app.referenceId || app.rmaId)}
                       className="btn btn-primary text-xs px-4 py-1.5"
                     >
-                      Pay refund
+                      {t('approvals.pay')}
                     </button>
                   </div>
                 )}
@@ -242,7 +258,7 @@ function ApprovalsAdminView() {
                       className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <XCircle className="size-3.5" />
-                      <span>Từ chối</span>
+                      <span>{t('approvals.reject')}</span>
                     </button>
 
                     <button
@@ -255,7 +271,7 @@ function ApprovalsAdminView() {
                       className="btn btn-primary text-xs px-4 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <CheckCircle2 className="size-3.5" />
-                      <span>Phê duyệt</span>
+                      <span>{t('approvals.approve')}</span>
                     </button>
                   </div>
                 )}
@@ -277,17 +293,18 @@ function ApprovalsAdminView() {
         >
           <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-2xl space-y-4">
             <h3 id="decision-dialog-title" className="text-lg font-bold text-ink">
-              {decisionAction === 'APPROVE' ? 'Xác nhận Phê duyệt' : 'Xác nhận Từ chối'}
+              {t(decisionAction === 'APPROVE' ? 'approvals.dialog.approveTitle' : 'approvals.dialog.rejectTitle')}
             </h3>
             <p className="text-sm text-ink-2">
-              Bạn đang {decisionAction === 'APPROVE' ? 'phê duyệt' : 'từ chối'} yêu cầu{' '}
-              <span className="font-mono font-bold text-ink">{selectedApproval.id}</span> (Số tiền:{' '}
-              {formatVnd(selectedApproval.amountVnd)}).
+              {t(decisionAction === 'APPROVE' ? 'approvals.dialog.approveBody' : 'approvals.dialog.rejectBody', {
+                id: selectedApproval.id,
+                amount: formatVnd(selectedApproval.amountVnd),
+              })}
             </p>
 
             <div>
               <label htmlFor="decision-note" className="block text-xs font-semibold text-ink-2">
-                Ghi chú quyết định:
+                {t('approvals.dialog.note')}
               </label>
               <textarea
                 id="decision-note"
@@ -295,7 +312,7 @@ function ApprovalsAdminView() {
                 rows={3}
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}
-                placeholder="Nhập ghi chú hoặc căn cứ phê duyệt..."
+                placeholder={t('approvals.dialog.notePlaceholder')}
                 className="mt-1 w-full rounded-control border border-rule bg-paper-2 p-2.5 text-sm text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink"
               />
             </div>
@@ -306,7 +323,7 @@ function ApprovalsAdminView() {
                 onClick={() => setSelectedApproval(null)}
                 className="btn btn-secondary text-sm px-4"
               >
-                Hủy
+                {t('approvals.dialog.cancel')}
               </button>
               <button
                 type="button"
@@ -317,7 +334,7 @@ function ApprovalsAdminView() {
                   decisionAction === 'APPROVE' ? 'btn-primary' : 'bg-warn text-white hover:bg-warn/90'
                 )}
               >
-                {decideMutation.isPending ? 'Đang lưu...' : 'Xác nhận'}
+                {t(decideMutation.isPending ? 'approvals.dialog.saving' : 'approvals.dialog.confirm')}
               </button>
             </div>
           </div>

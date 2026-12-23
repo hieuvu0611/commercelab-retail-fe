@@ -163,3 +163,18 @@ it('shows a steady error while there has never been a snapshot', async () => {
   expect(mockLive).toHaveBeenCalledTimes(2)
   expect(screen.getByRole('alert')).toHaveTextContent('could not load live data')
 })
+
+it.each([
+  ['en', 'No traffic yet'],
+  ['vi', 'Chưa có lưu lượng'],
+] as const)('says in %s there is no traffic instead of drawing an empty chart', async (locale, text) => {
+  mockLive.mockResolvedValue({
+    ...snapshot,
+    series: [{ at: since, rps: 0, errorRatePct: null, p95Ms: null }],
+  })
+  renderLive(locale)
+  await advance(0)
+
+  expect(screen.getAllByText(text)).toHaveLength(2)
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+})
