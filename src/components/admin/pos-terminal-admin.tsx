@@ -50,7 +50,13 @@ function paymentLabel(method: PosPaymentMethod): string {
   return method === 'POS_CASH' ? 'Cash (POS_CASH)' : 'Card terminal (POS_CARD)'
 }
 
+const SALE_NOT_CONFIRMED_MESSAGE =
+  'The sale is not confirmed yet. Press "Complete sale" again for this same sale. Do not change the cart or payment. / Đơn hàng chưa được xác nhận. Hãy bấm lại "Complete sale" cho đúng đơn này. Không thay đổi giỏ hàng hoặc thanh toán.'
+
 function formatCheckoutError(error: unknown): string {
+  if (error instanceof PosApiError && error.code === 'SALE_NOT_CONFIRMED') {
+    return SALE_NOT_CONFIRMED_MESSAGE
+  }
   if (error instanceof PosApiError) {
     return `${error.code}: ${error.message}`
   }

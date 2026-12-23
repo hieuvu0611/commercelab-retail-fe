@@ -164,6 +164,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
   const isHighValue = (rma.refund?.amountVnd ?? 0) > 500000
   const canDisburse =
+    !rma.linkedOrderId &&
     (rma.status === 'QC_PASSED' || rma.status === 'REFUND_PENDING') &&
     rma.refund !== null &&
     rma.refund.status !== 'COMPLETED' &&
@@ -221,6 +222,9 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           <Link href={`/admin/orders/${encodeURIComponent(rma.linkedOrderId)}`} className="text-accent underline font-bold">
             {rma.linkedOrderId}
           </Link>
+          <p className="mt-1 text-ink-2">
+            The customer is getting a replacement, so this return cannot be refunded or rejected.
+          </p>
         </div>
       )}
 
@@ -388,6 +392,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           {/* Action 4: Request Maker-Checker Approval */}
           {(rma.status === 'QC_PASSED' || rma.status === 'REFUND_PENDING') &&
             isHighValue &&
+            !rma.linkedOrderId &&
             !approvedRecord &&
             !pendingApproval && (
               <button
@@ -412,7 +417,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 6: Reject RMA */}
-          {(rma.status === 'REQUESTED' || rma.status === 'APPROVED') && (
+          {(rma.status === 'REQUESTED' || rma.status === 'APPROVED') && !rma.linkedOrderId && (
             <button
               type="button"
               onClick={() => setShowRejectModal(true)}
