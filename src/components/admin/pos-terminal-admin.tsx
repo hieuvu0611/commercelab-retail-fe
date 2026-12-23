@@ -29,6 +29,8 @@ interface CartLine {
   quantity: number
 }
 
+const FINAL_SALE_FAILURES = ['INSUFFICIENT_STOCK', 'INVENTORY_UNAVAILABLE']
+
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
 function generateIdempotencyKey(): string {
@@ -91,6 +93,8 @@ function PosTerminalWorkspace() {
   const [catalogQuery, setCatalogQuery] = useState('')
   const [manualSku, setManualSku] = useState('')
   const [manualQty, setManualQty] = useState('1')
+  const [manualError, setManualError] = useState<string>()
+  const [isLookingUp, setIsLookingUp] = useState(false)
   const [cart, setCart] = useState<CartLine[]>([])
   const [paymentMethod, setPaymentMethod] = useState<PosPaymentMethod>('POS_CASH')
   const [cashTenderedInput, setCashTenderedInput] = useState('')
@@ -153,21 +157,31 @@ function PosTerminalWorkspace() {
     refreshDraftKey()
   }
 
-  const handleManualAdd = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleManualAdd = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const sku = manualSku.trim()
     if (!sku) return
     const parsedQty = Number.parseInt(manualQty, 10)
     const quantity = Number.isFinite(parsedQty) && parsedQty >= 1 ? parsedQty : 1
-    const matched = catalog.data?.find(
-      (entry) => entry.skuId.toLowerCase() === sku.toLowerCase()
-    )
-    addItemToCart(
-      matched
-        ? { skuId: matched.skuId, name: matched.name, unitPriceVnd: matched.unitPriceVnd }
-        : { skuId: sku, name: sku, unitPriceVnd: 0 },
-      quantity
-    )
+    const isSameSku = (entry: PosCatalogItem) => entry.skuId.toLowerCase() === sku.toLowerCase()
+    setManualError(undefined)
+    let matched = catalog.data?.find(isSameSku)
+    if (!matched) {
+      setIsLookingUp(true)
+      try {
+        matched = (await searchPosCatalog(sku, accessToken)).find(isSameSku)
+      } catch {
+        setManualError(`Could not look up ${sku}. Please try again.`)
+        return
+      } finally {
+        setIsLookingUp(false)
+      }
+    }
+    if (!matched) {
+      setManualError(`Unknown SKU ${sku}`)
+      return
+    }
+    addItemToCart(matched, quantity)
     setManualSku('')
     setManualQty('1')
   }
@@ -220,6 +234,9 @@ function PosTerminalWorkspace() {
     },
     onError: (error) => {
       setCheckoutError(formatCheckoutError(error))
+      if (error instanceof PosApiError && FINAL_SALE_FAILURES.includes(error.code)) {
+        setIdempotencyKey(generateIdempotencyKey())
+      }
     },
   })
 
@@ -378,10 +395,12 @@ function PosTerminalWorkspace() {
                 className="h-11 rounded-control border border-rule-2 bg-paper px-3 text-ink"
               />
             </div>
-            <button type="submit" className="btn btn-secondary">
+            <button type="submit" disabled={isLookingUp} className="btn btn-secondary">
               Add SKU
             </button>
           </form>
+
+          <FormAlert message={manualError} />
 
           {catalog.isError ? (
             <FormAlert message="Could not load catalog items. You can still enter a SKU manually." />

@@ -34,6 +34,7 @@ import {
 } from '@/finance/finance-api'
 import type { ReconciliationCase, SettlementBatch, SettlementSource } from '@/types/finance'
 import { FinanceCaseDialog, type CaseAction } from './finance-case-dialog'
+import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
 
 export const FINANCE_ROLES = [
@@ -103,16 +104,22 @@ function FinanceLedgerContent() {
   })
 
   // Batches Query
-  const { data: batches = [], isLoading: isLoadingBatches } = useQuery({
-    queryKey: SETTLEMENT_BATCHES_KEY,
-    queryFn: listSettlementBatches,
+  const [batchPage, setBatchPage] = useState(1)
+  const { data: batchResult, isLoading: isLoadingBatches } = useQuery({
+    queryKey: [...SETTLEMENT_BATCHES_KEY, batchPage],
+    queryFn: () => listSettlementBatches(batchPage),
   })
+  const batches = batchResult?.items ?? []
+  const batchTotal = batchResult?.total ?? 0
 
   // Journal Entries Query
-  const { data: entries = [], isLoading: isLoadingEntries } = useQuery({
-    queryKey: JOURNAL_ENTRIES_KEY,
-    queryFn: () => listJournalEntries(),
+  const [entryPage, setEntryPage] = useState(1)
+  const { data: entryResult, isLoading: isLoadingEntries } = useQuery({
+    queryKey: [...JOURNAL_ENTRIES_KEY, entryPage],
+    queryFn: () => listJournalEntries(undefined, entryPage),
   })
+  const entries = entryResult?.items ?? []
+  const entryTotal = entryResult?.total ?? 0
 
   // Accounts Query
   const { data: accounts = [], isLoading: isLoadingAccounts } = useQuery({
@@ -244,7 +251,7 @@ function FinanceLedgerContent() {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-semibold text-ink">
-              {overview?.totalBatches ?? batches.length}
+              {overview?.totalBatches ?? batchTotal}
             </span>
             <span className="text-xs text-ink-2">
               ({overview?.reconciledBatches ?? 0} reconciled, {overview?.pendingBatches ?? 0} pending)
@@ -303,7 +310,7 @@ function FinanceLedgerContent() {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-sm font-semibold text-emerald-700">∑ Debit = ∑ Credit</span>
-            <span className="text-xs text-ink-2">({entries.length} entries verified)</span>
+            <span className="text-xs text-ink-2">({entryTotal} entries verified)</span>
           </div>
         </div>
       </div>
@@ -337,7 +344,7 @@ function FinanceLedgerContent() {
                 : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
-            Settlement Batches ({batches.length})
+            Settlement Batches ({batchTotal})
           </button>
 
           <button
@@ -349,7 +356,7 @@ function FinanceLedgerContent() {
                 : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
-            General Ledger ({entries.length})
+            General Ledger ({entryTotal})
           </button>
 
           <button
@@ -571,6 +578,7 @@ function FinanceLedgerContent() {
               </table>
             </div>
           </div>
+          <Pager page={batchPage} pageCount={batchResult?.pageCount ?? 1} onPageChange={setBatchPage} />
         </div>
       )}
 
@@ -689,6 +697,7 @@ function FinanceLedgerContent() {
               </table>
             </div>
           </div>
+          <Pager page={entryPage} pageCount={entryResult?.pageCount ?? 1} onPageChange={setEntryPage} />
         </div>
       )}
 

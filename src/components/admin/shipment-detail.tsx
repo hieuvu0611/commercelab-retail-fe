@@ -219,6 +219,12 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             'Prepaid Online'
           )}
         </dd>
+        {data.dueAt && (
+          <>
+            <dt className="text-ink-2">Due</dt>
+            <dd>{formatDateTime(data.dueAt)}</dd>
+          </>
+        )}
         {data.handedOverAt && (
           <>
             <dt className="text-ink-2">Handed over</dt>

@@ -146,7 +146,9 @@ export function toAdminProduct(raw: Raw): Product {
 export const toAdminSummary = (raw: Raw): AdminProductSummary =>
   raw as unknown as AdminProductSummary
 
-const isoDate = (value: string) => value.slice(0, ISO_DATE_LENGTH)
+const BUSINESS_OFFSET_MS = 7 * 60 * 60 * 1000
+const isoDate = (value: string) =>
+  new Date(Date.parse(value) + BUSINESS_OFFSET_MS).toISOString().slice(0, ISO_DATE_LENGTH)
 
 export function toPriceRow(raw: Raw): SkuPriceRow {
   const row = raw as unknown as SkuPriceRow

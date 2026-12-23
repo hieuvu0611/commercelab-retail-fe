@@ -1,9 +1,11 @@
 const PREFIX = 'MFA_CHALLENGE'
 const SEPARATOR = ':'
+const PASSWORD_STATE = 'P'
 
 export interface MfaChallenge {
   token: string
   enrolled: boolean
+  kind?: 'PASSWORD'
 }
 
 export type MfaProof = { code: string } | { recoveryCode: string }
@@ -15,11 +17,14 @@ export class MfaRequiredError extends Error {
   }
 }
 
-export function encodeMfaChallenge({ token, enrolled }: MfaChallenge): string {
-  return [PREFIX, enrolled ? '1' : '0', token].join(SEPARATOR)
+export function encodeMfaChallenge({ token, enrolled, kind }: MfaChallenge): string {
+  const state = kind === 'PASSWORD' ? PASSWORD_STATE : enrolled ? '1' : '0'
+  return [PREFIX, state, token].join(SEPARATOR)
 }
 
 export function decodeMfaChallenge(error: string | null | undefined): MfaChallenge | null {
-  const [prefix, enrolled, token] = (error ?? '').split(SEPARATOR)
-  return prefix === PREFIX && token ? { token, enrolled: enrolled === '1' } : null
+  const [prefix, state, token] = (error ?? '').split(SEPARATOR)
+  if (prefix !== PREFIX || !token) return null
+  if (state === PASSWORD_STATE) return { token, enrolled: false, kind: 'PASSWORD' }
+  return { token, enrolled: state === '1' }
 }

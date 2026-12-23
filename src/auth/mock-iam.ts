@@ -1,3 +1,4 @@
+import { MfaRequiredError } from './mfa-challenge'
 import {
   IamError,
   type IamClient,
@@ -29,6 +30,7 @@ export interface MockUser extends SessionUser {
   isActive: boolean
   /** The source of truth for roles and warehouseScopes (see applyGrants). */
   grants: MockGrant[]
+  mustChangePassword?: boolean
 }
 
 const WAREHOUSE_ROLES = new Set(['WAREHOUSE_STAFF', 'WAREHOUSE_MGR'])
@@ -196,8 +198,37 @@ export function mockUpdateProfile(
 }
 
 function publicUser(user: MockUser): SessionUser {
-  const { password: _password, isActive: _isActive, grants: _grants, ...rest } = user
+  const {
+    password: _password,
+    isActive: _isActive,
+    grants: _grants,
+    mustChangePassword: _mustChangePassword,
+    ...rest
+  } = user
   return rest
+}
+
+const INITIAL_PASSWORD_TOKEN = 'mock-initial-'
+
+export function mockInitialPassword(
+  state: MockState,
+  challengeToken: string,
+  newPassword: string
+): void {
+  const user = state.users.get(challengeToken.replace(INITIAL_PASSWORD_TOKEN, ''))
+  if (!user?.mustChangePassword || !user.isActive)
+    throw new IamError(401, 'PASSWORD_CHALLENGE_EXPIRED')
+  if (newPassword.length < 10 || newPassword === user.password) {
+    throw new IamError(422, 'VALIDATION_FAILED', {
+      newPassword: [
+        newPassword.length < 10
+          ? 'Password must be at least 10 characters'
+          : 'New password must differ from the temporary password',
+      ],
+    })
+  }
+  user.password = newPassword
+  user.mustChangePassword = false
 }
 
 export function mockLogin(
@@ -215,6 +246,13 @@ export function mockLogin(
     throw new IamError(401, 'INVALID_CREDENTIALS')
   }
   state.failures.delete(normalized)
+  if (user.mustChangePassword) {
+    throw new MfaRequiredError({
+      token: `${INITIAL_PASSWORD_TOKEN}${user.id}`,
+      enrolled: false,
+      kind: 'PASSWORD',
+    })
+  }
   const access = signAccess(user.id, nowMs)
   return {
     user: publicUser(user),

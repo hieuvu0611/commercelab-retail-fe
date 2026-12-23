@@ -94,6 +94,20 @@ describe('ProductEditor', () => {
     expect(screen.getByRole('tab', { name: 'Categories' })).toHaveFocus()
   })
 
+  it('clears the primary category when none is chosen', async () => {
+    const user = userEvent.setup()
+    const categorised = { ...draft, primaryCategoryId: 'cat-bags', categoryIds: ['cat-bags'] }
+    api.getAdminProduct.mockResolvedValue(categorised)
+    api.patchAdminProduct.mockResolvedValue(categorised)
+    renderEditor()
+    await user.click(await screen.findByRole('tab', { name: 'Categories' }))
+    await screen.findByRole('option', { name: /Choose a category/ })
+    await user.selectOptions(screen.getByLabelText('Primary category'), '')
+    await user.click(screen.getByRole('button', { name: /Save/ }))
+    await waitFor(() => expect(api.patchAdminProduct).toHaveBeenCalled())
+    expect(api.patchAdminProduct.mock.calls[0][1]).toMatchObject({ primaryCategoryId: '' })
+  })
+
   it('shows every publish problem inline on the Status tab', async () => {
     const user = userEvent.setup()
     api.getAdminProduct.mockResolvedValue({ ...draft, status: 'IN_REVIEW' })

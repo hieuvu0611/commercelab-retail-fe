@@ -115,7 +115,7 @@ describe('Module 2 Multi-Warehouse & Multi-Parcel', () => {
     expect(received.status).toBe('RECEIVED_WITH_DISCREPANCY')
     expect(received.exceptionCaseId).toBeTruthy()
 
-    const list = await listTransfers()
+    const { items: list } = await listTransfers()
     expect(list.some((t) => t.transferId === created.transferId)).toBe(true)
   })
 })

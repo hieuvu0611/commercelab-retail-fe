@@ -9,10 +9,12 @@ import { ApiError } from '@/services/api/api-error'
 import {
   CreateStaffFormSchema,
   DeactivateFormSchema,
+  ResetPasswordFormSchema,
   RolesFormSchema,
   type CreateStaffFormInput,
   type CreateStaffFormOutput,
   type DeactivateFormInput,
+  type ResetPasswordFormInput,
   type RolesFormInput,
 } from '@/validations/admin'
 import { RolePicker, type GrantValue } from './role-picker'
@@ -37,6 +39,10 @@ export function adminFailureMessage(error: unknown): string {
       return "You can't change your own access. Ask another administrator."
     if (error.code === 'NO_APPROVER_AVAILABLE')
       return 'Nobody else can approve this yet. Grant the access administrator or operations manager role first.'
+    if (error.code === 'ACCOUNT_INACTIVE')
+      return 'This account is deactivated. Reactivate it instead.'
+    if (error.code === 'ACCOUNT_ALREADY_ACTIVE') return 'This account is already active.'
+    if (error.code === 'NOT_STAFF_ACCOUNT') return 'Only staff accounts can be changed this way.'
     if (error.status === 403) return 'You do not have permission to do this.'
     if (error.status === 404) return 'This user no longer exists. Reload the list.'
     if (error.status === 429) return 'Too many attempts. Wait a few minutes and try again.'
@@ -363,6 +369,71 @@ export function ResetMfaPanel({
         <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
           {isSubmitting ? 'Resetting…' : 'Reset verification'}
+        </button>
+      </form>
+    </Panel>
+  )
+}
+
+export function ResetPasswordPanel({
+  user,
+  reactivate,
+  onSubmit,
+  onCancel,
+}: {
+  user: AdminUser
+  reactivate: boolean
+  onSubmit: (values: ResetPasswordFormInput) => Promise<void>
+  onCancel: () => void
+}) {
+  const [formError, setFormError] = useState<string>()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetPasswordFormInput>({
+    resolver: zodResolver(ResetPasswordFormSchema),
+    defaultValues: { password: '', reason: '' },
+  })
+  const action = reactivate ? 'Reactivate' : 'Reset password'
+
+  async function submit(values: ResetPasswordFormInput) {
+    setFormError(undefined)
+    try {
+      await onSubmit(values)
+    } catch (error) {
+      if (placeServerErrors<ResetPasswordFormInput>(error, ['password', 'reason'], setError)) return
+      setFormError(adminFailureMessage(error))
+    }
+  }
+
+  return (
+    <Panel
+      title={reactivate ? `Reactivate ${user.fullName}` : `Reset password for ${user.fullName}`}
+      onCancel={onCancel}
+    >
+      <p className="mt-2 text-sm text-ink-2">
+        {user.email} signs in with this temporary password and must choose a new one before anything
+        else opens. This is recorded in the audit log.
+      </p>
+      <form
+        noValidate
+        onSubmit={handleSubmit(submit)}
+        className="mt-4 flex flex-col gap-5"
+        aria-busy={isSubmitting}
+      >
+        <FormAlert message={formError} />
+        <TextField
+          label="Temporary password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
+          {isSubmitting ? 'Saving…' : action}
         </button>
       </form>
     </Panel>

@@ -6,11 +6,14 @@ import { useSession } from 'next-auth/react'
 import { AlertTriangle, CheckCircle, Clock, UserCheck, ShieldCheck } from 'lucide-react'
 import { FormAlert } from '@/components/auth/form-alert'
 import {
+  addCaseNote,
   assignExceptionCase,
   CASES_KEY,
   listExceptionCases,
   resolveExceptionCase,
 } from '@/cases/cases-api'
+import { isHttpUrl } from '@/cases/evidence'
+import { useI18n } from '@/i18n'
 import { cn } from '@/utils/tw-merge'
 import type { ExceptionCase } from '@/cases/types'
 import { StaffOnly } from './staff-only'
@@ -225,7 +228,10 @@ function ExceptionCasesAdminView() {
                         <span className="font-mono text-muted">{new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         <strong className="text-ink">{t.actor}:</strong>
                         <span>{t.action}</span>
-                        {t.evidenceUrl && (
+                        {t.evidenceUrl && !isHttpUrl(t.evidenceUrl) && (
+                          <span className="font-mono text-[11px]">{t.evidenceUrl}</span>
+                        )}
+                        {t.evidenceUrl && isHttpUrl(t.evidenceUrl) && (
                           <a
                             href={t.evidenceUrl}
                             target="_blank"
@@ -239,6 +245,8 @@ function ExceptionCasesAdminView() {
                     ))}
                   </ul>
                 </div>
+
+                {c.status !== 'RESOLVED_WITH_EVIDENCE' && <CaseNoteForm caseId={c.caseId} />}
 
                 {/* Action buttons */}
                 <div className="flex items-center justify-end gap-3 pt-2 border-t border-rule">
@@ -397,5 +405,55 @@ function ExceptionCasesAdminView() {
         </div>
       )}
     </div>
+  )
+}
+
+function CaseNoteForm({ caseId }: { caseId: string }) {
+  const { t } = useI18n()
+  const queryClient = useQueryClient()
+  const [note, setNote] = useState('')
+  const [evidenceUrl, setEvidenceUrl] = useState('')
+  const addNote = useMutation({
+    mutationFn: () => addCaseNote(caseId, note.trim(), evidenceUrl.trim() || undefined),
+    onSuccess: () => {
+      setNote('')
+      setEvidenceUrl('')
+      void queryClient.invalidateQueries({ queryKey: CASES_KEY })
+    },
+  })
+
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3 border-t border-rule pt-3 text-xs"
+      onSubmit={(event) => {
+        event.preventDefault()
+        addNote.mutate()
+      }}
+    >
+      <label className="flex min-w-[14rem] flex-1 flex-col gap-1 font-semibold text-ink-2">
+        {t('cases.note.label')}
+        <input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          className="rounded-control border border-rule bg-paper-2 p-2 text-sm font-normal text-ink"
+        />
+      </label>
+      <label className="flex min-w-[14rem] flex-1 flex-col gap-1 font-semibold text-ink-2">
+        {t('cases.note.evidenceLink')}
+        <input
+          value={evidenceUrl}
+          onChange={(event) => setEvidenceUrl(event.target.value)}
+          className="rounded-control border border-rule bg-paper-2 p-2 text-sm font-normal text-ink"
+        />
+      </label>
+      <button type="submit" disabled={addNote.isPending || !note.trim()} className="btn btn-secondary text-xs">
+        {t('cases.note.save')}
+      </button>
+      {addNote.isError && (
+        <div className="w-full">
+          <FormAlert message={addNote.error.message} />
+        </div>
+      )}
+    </form>
   )
 }

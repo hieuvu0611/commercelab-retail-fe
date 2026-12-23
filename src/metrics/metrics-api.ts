@@ -10,7 +10,7 @@ export interface ManagementMetricsData {
     netCollectionVnd: number
     availableInventoryUnits: number
     reservedInventoryUnits: number
-    onTimeDeliveryRate: number
+    onTimeDeliveryRate: number | null
   }
   caseAging: {
     totalOpenCases: number

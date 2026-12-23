@@ -1,4 +1,5 @@
 import { formatVnd } from '@/catalog/money'
+import { en, type MessageKey } from '@/i18n/dictionaries/en'
 import { ApiError } from '@/services/api/api-error'
 import type { Order, OrderStatus } from '@/types/order'
 
@@ -151,6 +152,7 @@ export function describePayment(order: Order): PaymentView {
 
 export interface PlaceOrderProblem {
   message: string
+  messageKey?: MessageKey
   /**
    * retry: send the same request with the same key; new-quote: the quote has to be priced again;
    * cart: the cart has to change.
@@ -161,6 +163,8 @@ export interface PlaceOrderProblem {
 /** How a refused or failed place-order call is explained and what the customer can do next. */
 export function placeOrderProblem(error: unknown): PlaceOrderProblem {
   const code = error instanceof ApiError ? error.code : ''
+  if (code === 'ORDER_ADMISSION_LIMIT')
+    return { kind: 'retry', message: en['checkout.busy'], messageKey: 'checkout.busy' }
   if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_NOT_FOUND')
     return {
       kind: 'new-quote',

@@ -20,6 +20,7 @@ import { ORDERS_KEY, listOrders, placeOrder } from '@/orders/order-api'
 import { ACTIVE_PROMOTIONS_KEY, listActivePromotions } from '@/vouchers/promotions-api'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { Address, Quote } from '@/types/checkout'
 import { AddressPicker } from './address-picker'
@@ -47,6 +48,7 @@ function problemFrom(error: unknown): QuoteProblem {
 export function CheckoutView() {
   const queryClient = useQueryClient()
   const router = useRouter()
+  const { t } = useI18n()
   const { cart, isLoading: isCartLoading, isSignedIn } = useCart()
   // Wait for the session: a request sent before the access token is known would be a 401 and end the session.
   const addresses = useQuery({
@@ -393,7 +395,13 @@ export function CheckoutView() {
             >
               You accepted this quote. Nothing is charged until you pay on the next page.
             </p>
-            {orderProblem && <FormAlert message={orderProblem.message} />}
+            {orderProblem && (
+              <FormAlert
+                message={
+                  orderProblem.messageKey ? t(orderProblem.messageKey) : orderProblem.message
+                }
+              />
+            )}
             {orderProblem?.kind === 'new-quote' ? (
               <button
                 type="button"

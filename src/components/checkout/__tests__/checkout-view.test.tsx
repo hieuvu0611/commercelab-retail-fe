@@ -353,3 +353,29 @@ describe('CheckoutView', () => {
     expect(mockCreateQuote).not.toHaveBeenCalled()
   })
 })
+
+describe('order admission', () => {
+  it('says the shop is busy and retries with the same key', async () => {
+    const user = userEvent.setup()
+    mockPlaceOrder
+      .mockRejectedValueOnce(
+        new ApiError({
+          kind: 'http',
+          status: 429,
+          code: 'ORDER_ADMISSION_LIMIT',
+          message: 'busy',
+        })
+      )
+      .mockResolvedValueOnce({ orderId: 'O-001' })
+    renderView()
+    await user.click(await screen.findByRole('button', { name: 'Accept quote' }))
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The shop is very busy. Please try again in a moment.'
+    )
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/checkout/payment/O-001'))
+    expect(mockPlaceOrder.mock.calls[0][1]).toBe(mockPlaceOrder.mock.calls[1][1])
+  })
+})

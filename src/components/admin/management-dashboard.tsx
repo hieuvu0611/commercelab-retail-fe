@@ -189,7 +189,9 @@ function ManagementDashboardView() {
                 </span>
               </div>
               <div className="text-2xl font-bold tracking-tight text-ink">
-                {metrics.overview.onTimeDeliveryRate}%
+                {metrics.overview.onTimeDeliveryRate === null
+                  ? t('admin.dashboard.kpi.noParcelsDue')
+                  : `${metrics.overview.onTimeDeliveryRate}%`}
               </div>
               <p className="text-[11px] text-muted">
                 {t('admin.dashboard.kpi.warehouseDeliveryNote')}

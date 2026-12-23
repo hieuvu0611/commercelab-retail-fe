@@ -226,7 +226,7 @@ export function handleBackofficeReturnsMock(
   const payRefund = method === 'POST' && path.match(/^\/admin\/exceptional-refunds\/([^/]+)\/pay$/)
   const isListReturns = method === 'GET' && path === '/admin/returns'
   const isReturnDetail = method === 'GET' && path.match(/^\/admin\/returns\/([^/]+)$/)
-  const isReturnAction = method === 'POST' && path.match(/^\/admin\/returns\/([^/]+)\/(receive|qc|decision|refund|request-approval|reject|exchange)$/)
+  const isReturnAction = method === 'POST' && path.match(/^\/admin\/returns\/([^/]+)\/(approve|receive|qc|decision|refund|request-approval|reject|exchange)$/)
   const isListApprovals = method === 'GET' && path === '/admin/approvals'
   const isDecideApproval = method === 'POST' && path.match(/^\/admin\/approvals\/([^/]+)\/decide$/)
 
@@ -304,6 +304,16 @@ export function handleBackofficeReturnsMock(
       request.body !== null && typeof request.body === 'object'
         ? (request.body as Record<string, unknown>)
         : {}
+
+    if (action === 'approve') {
+      if (item.status !== 'REQUESTED') {
+        return failure(409, 'CONFLICT', 'Only a requested return can be approved')
+      }
+      item.status = 'APPROVED'
+      item.updatedAt = at
+      item.history.push({ at, type: 'APPROVED', actor: caller.name })
+      return ok(backofficeView(item), 'Return request approved')
+    }
 
     // 3a. Receive
     if (action === 'receive') {
@@ -462,6 +472,7 @@ export function handleBackofficeReturnsMock(
       const note = typeof body.note === 'string' ? body.note : 'Rejected by staff'
       item.status = 'REJECTED'
       item.rejectionNote = note
+      item.refund = null
       item.updatedAt = at
       item.history.push({ at, type: 'REJECTED', actor: caller.name })
       return ok(backofficeView(item), 'Return rejected successfully')

@@ -19,6 +19,12 @@ const MOVEMENT_LABELS: Record<MovementType, string> = {
   RETURN_RECEIVE: 'Return received',
   QC_PASS: 'Passed quality check',
   ADJUST: 'Adjustment',
+  PO_RECEIVE_GOOD: 'Purchase received',
+  PO_RECEIVE_DAMAGED: 'Received damaged',
+  SUPPLIER_RETURN: 'Returned to supplier',
+  TRANSFER_OUT: 'Transferred out',
+  TRANSFER_IN_GOOD: 'Transferred in',
+  TRANSFER_IN_DAMAGED: 'Transferred in damaged',
 }
 
 export const movementLabel = (type: MovementType): string => MOVEMENT_LABELS[type]

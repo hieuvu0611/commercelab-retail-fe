@@ -14,6 +14,7 @@ import { safeCallbackUrl } from '@/utils/safe-redirect'
 import { LoginFormSchema, type LoginFormInput } from '@/validations/auth'
 import { FormAlert } from './form-alert'
 import { MfaStep } from './mfa-step'
+import { NewPasswordStep } from './new-password-step'
 import { decodeMfaChallenge, type MfaChallenge, type MfaProof } from '@/auth/mfa-challenge'
 
 const ERROR_MESSAGE_KEYS: Record<string, MessageKey> = {
@@ -116,15 +117,27 @@ export function LoginForm({
     router.refresh()
   }
 
+  function restart(message?: string) {
+    setChallenge(undefined)
+    setNotice(message)
+  }
+
+  if (challenge?.kind === 'PASSWORD')
+    return (
+      <NewPasswordStep
+        token={challenge.token}
+        onDone={() => restart(t('newPassword.done'))}
+        onExpired={() => restart(t('newPassword.expired'))}
+        onRestart={() => restart()}
+      />
+    )
+
   if (challenge)
     return (
       <MfaStep
         challenge={challenge}
         onVerify={onVerify}
-        onRestart={(message) => {
-          setChallenge(undefined)
-          setNotice(message)
-        }}
+        onRestart={restart}
       />
     )
 

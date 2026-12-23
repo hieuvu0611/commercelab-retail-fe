@@ -6,6 +6,7 @@ import {
   slugify,
   toListItem,
   toPriceHistory,
+  toPriceRow,
   toProductDetail,
   toUploadUrl,
 } from '../adapters'
@@ -124,6 +125,14 @@ describe('catalogue adapters', () => {
       history: [{ unitPriceVnd: 1, effectiveFrom: '2026-12-01T00:00:00Z', effectiveTo: null }],
     })
     expect(history).toEqual([{ unitPriceVnd: 1, effectiveFrom: '2026-12-01', effectiveTo: null }])
+  })
+
+  it('shows the business date (UTC+7) of a scheduled price, in the list and in the history', () => {
+    const at = '2026-12-29T17:00:00Z'
+    expect(toPriceRow({ effectiveFrom: at }).effectiveFrom).toBe('2026-12-30')
+    expect(
+      toPriceHistory({ history: [{ unitPriceVnd: 1, effectiveFrom: at, effectiveTo: at }] })
+    ).toEqual([{ unitPriceVnd: 1, effectiveFrom: '2026-12-30', effectiveTo: '2026-12-30' }])
   })
 
   it('sends a start date only when it is in the future', () => {

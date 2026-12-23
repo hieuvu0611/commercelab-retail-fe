@@ -343,3 +343,18 @@ describe('http IAM client: delete account', () => {
     })
   })
 })
+
+describe('a temporary password', () => {
+  it('raises a password challenge instead of a session', async () => {
+    const fetchImpl = jest
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        jsonResponse(200, { data: { passwordChangeRequired: true, challengeToken: 'challenge-1' } })
+      )
+    const client = createHttpIamClient({ baseUrl: BASE, fetchImpl, now: () => 0 })
+
+    await expect(client.login('wh@commercelab.vn', 'a-temporary-password')).rejects.toMatchObject({
+      challenge: { token: 'challenge-1', kind: 'PASSWORD' },
+    })
+  })
+})

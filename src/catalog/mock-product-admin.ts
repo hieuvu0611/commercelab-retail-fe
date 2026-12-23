@@ -130,7 +130,7 @@ export function patchProduct(
       ...new Set([...(body.categoryIds ?? current.categoryIds), ...(primary ? [primary] : [])]),
     ]
     if (ids.some((categoryId) => !known.has(categoryId))) invalid('categoryIds', 'Unknown category')
-    change.primaryCategoryId = primary
+    change.primaryCategoryId = primary || null
     change.categoryIds = ids
   }
   if (body.variantAxes !== undefined) {

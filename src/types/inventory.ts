@@ -40,6 +40,12 @@ export const MOVEMENT_TYPES = [
   'RETURN_RECEIVE',
   'QC_PASS',
   'ADJUST',
+  'PO_RECEIVE_GOOD',
+  'PO_RECEIVE_DAMAGED',
+  'SUPPLIER_RETURN',
+  'TRANSFER_OUT',
+  'TRANSFER_IN_GOOD',
+  'TRANSFER_IN_DAMAGED',
 ] as const
 export type MovementType = (typeof MOVEMENT_TYPES)[number]
 

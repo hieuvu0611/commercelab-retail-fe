@@ -47,6 +47,15 @@ export async function receiveBackofficeReturn(rmaId: string): Promise<Backoffice
   return toBackofficeReturnDetail(data)
 }
 
+export async function approveBackofficeReturn(rmaId: string): Promise<BackofficeReturnDetail> {
+  const { data } = await backofficeApi.post<unknown>(
+    `/backoffice/returns/${encodeURIComponent(rmaId)}/approve`,
+    {},
+    quiet
+  )
+  return toBackofficeReturnDetail(data)
+}
+
 export interface QcInspectionResult {
   skuId: string
   passedQuantity: number

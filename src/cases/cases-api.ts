@@ -1,4 +1,5 @@
 import { backofficeApi } from '@/services/api/clients'
+import { isHttpUrl } from './evidence'
 import type { ExceptionCase } from './types'
 
 export const CASES_KEY = ['exception-cases'] as const
@@ -113,6 +114,27 @@ export async function assignExceptionCase(caseId: string, ownerId: string): Prom
   const { data } = await backofficeApi.post<ExceptionCase>(
     `/backoffice/exception-cases/${encodeURIComponent(caseId)}/assign`,
     { ownerId },
+    quiet
+  )
+  return data!
+}
+
+export async function addCaseNote(
+  caseId: string,
+  note: string,
+  evidenceUrl?: string
+): Promise<ExceptionCase> {
+  if (isMockMode()) {
+    const item = getMockCases().get(caseId)
+    if (!item) throw new Error(`Case ${caseId} not found`)
+    if (evidenceUrl && !isHttpUrl(evidenceUrl)) throw new Error('evidenceUrl must be an http or https link')
+    item.timeline.push({ at: new Date().toISOString(), actor: 'staff-lead', action: note, evidenceUrl })
+    return item
+  }
+
+  const { data } = await backofficeApi.post<ExceptionCase>(
+    `/backoffice/exception-cases/${encodeURIComponent(caseId)}/timeline`,
+    { action: note, evidenceUrl },
     quiet
   )
   return data!

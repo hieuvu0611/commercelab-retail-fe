@@ -80,6 +80,7 @@ jest.mock('@/cases/cases-api', () => ({
     status: 'ASSIGNED_IN_PROGRESS',
     ownerId: 'finance-an',
   }),
+  addCaseNote: jest.fn().mockResolvedValue({ caseId: 'CASE-001' }),
   resolveExceptionCase: jest.fn().mockResolvedValue({
     caseId: 'CASE-001',
     status: 'RESOLVED_WITH_EVIDENCE',
@@ -93,7 +94,7 @@ function renderWithClient(ui: React.ReactElement) {
   return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
-import { assignExceptionCase, listExceptionCases, resolveExceptionCase } from '@/cases/cases-api'
+import { addCaseNote, assignExceptionCase, listExceptionCases, resolveExceptionCase } from '@/cases/cases-api'
 import { listApprovals, payExceptionalRefund } from '@/returns/backoffice-returns-api'
 
 describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
@@ -255,6 +256,39 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       expect(await screen.findByText('CASE-002')).toBeInTheDocument()
       expect(screen.getAllByText(/^Next action due /)).toHaveLength(2)
       expect(screen.getAllByText('Action overdue')).toHaveLength(1)
+    })
+
+    it('adds a note with an evidence link to an open case', async () => {
+      renderWithClient(<ExceptionCasesAdmin />)
+
+      fireEvent.change(await screen.findByLabelText('Add note'), { target: { value: 'called the carrier' } })
+      fireEvent.change(screen.getByLabelText('Evidence link'), { target: { value: 'https://files.example/a.pdf' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
+
+      await waitFor(() =>
+        expect(addCaseNote).toHaveBeenCalledWith('CASE-001', 'called the carrier', 'https://files.example/a.pdf')
+      )
+    })
+
+    it('links only http evidence and shows anything else as text', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      const at = new Date().toISOString()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        {
+          ...first,
+          status: 'RESOLVED_WITH_EVIDENCE',
+          timeline: [
+            { at, actor: 'a', action: 'x', evidenceUrl: 'javascript:alert(1)' },
+            { at, actor: 'b', action: 'y', evidenceUrl: 'https://files.example/a.pdf' },
+          ],
+        },
+      ])
+      renderWithClient(<ExceptionCasesAdmin />)
+
+      expect(await screen.findByText('javascript:alert(1)')).not.toHaveAttribute('href')
+      expect(screen.getAllByRole('link')).toHaveLength(1)
+      expect(screen.getByRole('link')).toHaveAttribute('href', 'https://files.example/a.pdf')
+      expect(screen.queryByLabelText('Add note')).not.toBeInTheDocument()
     })
 
     it('shows the server message in the resolve dialog when resolving fails', async () => {

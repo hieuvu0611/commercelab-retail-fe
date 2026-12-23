@@ -401,3 +401,108 @@ describe('UsersAdmin actions', () => {
     expect(postMock).not.toHaveBeenCalled()
   })
 })
+
+describe('UsersAdmin passwords', () => {
+  async function openAndSubmit(button: string, submit: string) {
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: button }))
+    await user.type(screen.getByLabelText('Temporary password'), 'a-temporary-password')
+    await user.type(screen.getByLabelText('Reason'), 'locked out')
+    await user.click(screen.getByRole('button', { name: submit }))
+  }
+
+  it('offers reset on active staff and reactivate on deactivated staff only', async () => {
+    getMock.mockResolvedValue(
+      listResponse([
+        ...USERS,
+        {
+          id: 'user-lan',
+          email: 'lan@example.com',
+          fullName: 'Lan',
+          isActive: true,
+          roles: [{ role: 'CUSTOMER' }],
+        },
+      ])
+    )
+    renderAdmin()
+
+    await screen.findByRole('button', { name: 'Reset password for Warehouse HCM' })
+    expect(screen.getByRole('button', { name: 'Reactivate Former Staff' })).toBeInTheDocument()
+    for (const name of [
+      'Reactivate Warehouse HCM',
+      'Reset password for Former Staff',
+      'Reset password for Lan',
+      'Reset password for Access Administrator',
+      'Reactivate Access Administrator',
+    ]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it.each([
+    [
+      'Reset password for Warehouse HCM',
+      'Reset password',
+      '/admin/users/staff-wh/password-reset',
+      'Password was reset.',
+    ],
+    [
+      'Reactivate Former Staff',
+      'Reactivate',
+      '/admin/users/staff-old/reactivate',
+      'The account was reactivated.',
+    ],
+  ])('%s sends the temporary password and reason', async (button, submit, path, notice) => {
+    renderAdmin()
+
+    await openAndSubmit(button, submit)
+
+    expect(await screen.findByRole('status')).toHaveTextContent(notice)
+    expect(postMock).toHaveBeenCalledWith(
+      path,
+      { password: 'a-temporary-password', reason: 'locked out' },
+      { skipUnauthorizedHandler: true }
+    )
+  })
+
+  it('says the reset is waiting for approval', async () => {
+    postMock.mockResolvedValue({ data: { pendingRequestId: 'rgr-1' } })
+    renderAdmin()
+
+    await openAndSubmit('Reset password for Warehouse HCM', 'Reset password')
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Waiting for approval: another access administrator or an operations manager must approve the reset.'
+    )
+  })
+
+  it('shows field errors for a short password and reason without calling the server', async () => {
+    renderAdmin()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Reset password for Warehouse HCM' })
+    )
+    await user.type(screen.getByLabelText('Temporary password'), 'short')
+    await user.type(screen.getByLabelText('Reason'), 'no')
+    await user.click(screen.getByRole('button', { name: 'Reset password' }))
+
+    expect(
+      await screen.findByText('The temporary password must be at least 10 characters')
+    ).toBeInTheDocument()
+    expect(screen.getByText('Give a reason of at least 3 characters')).toBeInTheDocument()
+    expect(postMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['ACCOUNT_INACTIVE', 'This account is deactivated. Reactivate it instead.'],
+    ['ACCOUNT_ALREADY_ACTIVE', 'This account is already active.'],
+    ['NOT_STAFF_ACCOUNT', 'Only staff accounts can be changed this way.'],
+  ])('explains %s', async (code, message) => {
+    postMock.mockRejectedValue(new ApiError({ kind: 'http', status: 409, code, message: code }))
+    renderAdmin()
+
+    await openAndSubmit('Reset password for Warehouse HCM', 'Reset password')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+})

@@ -68,6 +68,16 @@ describe('audit log screen', () => {
     expect(requestedParams()).toEqual({ source: 'IAM', page: 1, limit: 25 })
   })
 
+  it('offers the history of exception cases as a source', async () => {
+    search = 'source=CASES'
+    answer([ENTRY])
+    renderPage()
+
+    await screen.findByText('LOGIN_SUCCESS')
+    expect(screen.getByRole('option', { name: 'Exception cases' })).toHaveValue('CASES')
+    expect(screen.getByLabelText('Source')).toHaveValue('CASES')
+  })
+
   it('sends the filters of the URL, including the whole of the last day', async () => {
     search =
       'source=APPROVAL&actorId=lead&event=APPROVAL_APPROVED&from=2026-12-01&to=2026-12-02&page=2'

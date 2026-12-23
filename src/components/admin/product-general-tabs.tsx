@@ -99,7 +99,7 @@ export function CategoriesTab({
       () =>
         patchAdminProduct(product.id, {
           version: product.version,
-          primaryCategoryId: primary || null,
+          primaryCategoryId: primary,
           categoryIds: [...selected].filter((id) => id !== primary),
         }),
       'Categories saved.'

@@ -174,5 +174,6 @@ export function toStaffOrderDetail(raw: unknown): StaffOrderDetail {
     customerId: text(order.customerId),
     warehouseId: text(order.warehouseId),
     shipTo: toShipTo(raw),
+    ...(text(order.cancelReason) && { cancelReason: text(order.cancelReason) }),
   }
 }

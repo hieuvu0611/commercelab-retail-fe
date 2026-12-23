@@ -13,6 +13,7 @@ const api = {
   requestRefundApproval: jest.fn(),
   decideApproval: jest.fn(),
   rejectBackofficeReturn: jest.fn(),
+  approveBackofficeReturn: jest.fn(),
   createExchangeOrder: jest.fn(),
   decideReturnRefund: jest.fn(),
 }
@@ -30,6 +31,7 @@ jest.mock('@/returns/backoffice-returns-api', () => ({
   requestRefundApproval: (...args: unknown[]) => api.requestRefundApproval(...args),
   decideApproval: (...args: unknown[]) => api.decideApproval(...args),
   rejectBackofficeReturn: (...args: unknown[]) => api.rejectBackofficeReturn(...args),
+  approveBackofficeReturn: (...args: unknown[]) => api.approveBackofficeReturn(...args),
   createExchangeOrder: (...args: unknown[]) => api.createExchangeOrder(...args),
   decideReturnRefund: (...args: unknown[]) => api.decideReturnRefund(...args),
 }))
@@ -109,6 +111,22 @@ describe('ReturnDetailAdmin', () => {
     await waitFor(() => {
       expect(api.receiveBackofficeReturn).toHaveBeenCalledWith('RMA-001')
     })
+  })
+
+  it('approves a requested return once', async () => {
+    const user = userEvent.setup()
+    api.getBackofficeReturn.mockResolvedValueOnce(mockDetail).mockResolvedValue({ ...mockDetail, status: 'APPROVED' })
+    api.approveBackofficeReturn.mockResolvedValue({ ...mockDetail, status: 'APPROVED' })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ReturnDetailAdmin rmaId="RMA-001" />
+      </QueryClientProvider>
+    )
+    await user.click(await screen.findByRole('button', { name: 'Approve return' }))
+
+    expect(api.approveBackofficeReturn).toHaveBeenCalledWith('RMA-001')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve return' })).not.toBeInTheDocument())
   })
 
   it('allows submitting QC inspection when status is RECEIVED', async () => {
