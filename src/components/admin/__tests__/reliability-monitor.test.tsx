@@ -1,11 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ReliabilityMonitor } from '../reliability-monitor'
 
 const mockGet = jest.fn()
+const mockRunner = jest.fn()
+const mockStart = jest.fn()
 jest.mock('@/reliability/reliability-api', () => ({
   reliabilityKey: ['reliability'],
+  runnerKey: ['reliability', 'runner'],
   getReliability: () => mockGet(),
+  getRunner: () => mockRunner(),
+  startRun: (scenarioId: string) => mockStart(scenarioId),
 }))
 
 function renderMonitor() {
@@ -16,6 +22,8 @@ function renderMonitor() {
     </QueryClientProvider>
   )
 }
+
+beforeEach(() => mockRunner.mockResolvedValue({ enabled: true, online: false, capabilities: [] }))
 
 it('shows measured checks and marks scenarios without a run as not run', async () => {
   mockGet.mockResolvedValue([
@@ -30,7 +38,9 @@ it('shows measured checks and marks scenarios without a run as not run', async (
           progress: 100,
           target: 'http://lab',
           startedAt: '2026-12-23T10:00:00Z',
-          checks: [{ name: 'zeroFailedRequests', expected: '0 failed', actual: '7', passed: false }],
+          checks: [
+            { name: 'zeroFailedRequests', expected: '0 failed', actual: '7', passed: false },
+          ],
         },
       ],
     },
@@ -42,4 +52,22 @@ it('shows measured checks and marks scenarios without a run as not run', async (
   expect(screen.getByText('zeroFailedRequests')).toBeInTheDocument()
   expect(screen.getAllByText('Failed').length).toBeGreaterThan(0)
   expect(screen.getByText('Not run')).toBeInTheDocument()
+})
+
+it('starts a run only for scenarios the connected runner supports', async () => {
+  mockRunner.mockResolvedValue({ enabled: true, online: true, capabilities: ['spike'] })
+  mockStart.mockResolvedValue(undefined)
+  mockGet.mockResolvedValue([
+    { id: 'spike', category: 'LOAD', critical: true, runs: [] },
+    { id: 'zero-downtime-deploy', category: 'DEPLOYMENT', critical: true, runs: [] },
+  ])
+  renderMonitor()
+
+  const run = await screen.findByRole('button', { name: 'Run Traffic spike' })
+  await waitFor(() => expect(run).toBeEnabled())
+  expect(screen.getByRole('button', { name: 'Run Zero-downtime deploy' })).toBeDisabled()
+  expect(screen.getByText('Needs a Kubernetes environment')).toBeInTheDocument()
+
+  await userEvent.click(run)
+  expect(mockStart).toHaveBeenCalledWith('spike')
 })

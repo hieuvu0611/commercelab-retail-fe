@@ -1,6 +1,6 @@
 import { backofficeApi } from '@/services/api/clients'
 
-export type RunStatus = 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR'
+export type RunStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR'
 export type ScenarioCategory = 'LOAD' | 'CONSISTENCY' | 'DEPLOYMENT' | 'RESILIENCE'
 
 export interface RunCheck {
@@ -36,4 +36,23 @@ export async function getReliability(): Promise<ReliabilityScenario[]> {
     skipUnauthorizedHandler: true,
   })
   return data
+}
+
+export interface RunnerState {
+  enabled: boolean
+  online: boolean
+  capabilities: string[]
+}
+
+export const runnerKey = ['reliability', 'runner'] as const
+
+export async function getRunner(): Promise<RunnerState> {
+  const { data } = await backofficeApi.get<RunnerState>('/backoffice/reliability/runner', {
+    skipUnauthorizedHandler: true,
+  })
+  return data
+}
+
+export async function startRun(scenarioId: string): Promise<void> {
+  await backofficeApi.post('/backoffice/reliability/runs', { scenarioId })
 }

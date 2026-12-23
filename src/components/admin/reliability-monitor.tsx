@@ -1,13 +1,17 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/form-alert'
 import { useI18n, type MessageKey } from '@/i18n'
 import {
   getReliability,
+  getRunner,
   reliabilityKey,
+  runnerKey,
+  startRun,
   type ReliabilityRun,
   type ReliabilityScenario,
+  type RunnerState,
   type RunStatus,
   type ScenarioCategory,
 } from '@/reliability/reliability-api'
@@ -21,6 +25,7 @@ const VERDICT_CLASSES: Record<Verdict, string> = {
   PASSED: 'border-success text-success',
   FAILED: 'border-error text-error',
   ERROR: 'border-error text-error',
+  QUEUED: 'border-ink text-ink',
   RUNNING: 'border-ink text-ink',
   NOT_RUN: 'border-rule-2 text-muted',
 }
@@ -97,7 +102,31 @@ function RunDetail({ run }: { run: ReliabilityRun }) {
   )
 }
 
-function ScenarioCard({ scenario }: { scenario: ReliabilityScenario }) {
+const ACTIVE: Verdict[] = ['QUEUED', 'RUNNING']
+
+function blockedReason(
+  scenario: ReliabilityScenario,
+  runner: RunnerState | undefined,
+  busy: boolean
+): MessageKey | null {
+  if (!runner?.enabled) return 'reliability.blocked.disabled'
+  if (!runner.online) return 'reliability.blocked.offline'
+  if (!runner.capabilities.includes(scenario.id))
+    return scenario.category === 'DEPLOYMENT'
+      ? 'reliability.blocked.kubernetes'
+      : 'reliability.blocked.unsupported'
+  return busy ? 'reliability.blocked.busy' : null
+}
+
+function ScenarioCard({
+  scenario,
+  blocked,
+  onRun,
+}: {
+  scenario: ReliabilityScenario
+  blocked: MessageKey | null
+  onRun: (scenarioId: string) => void
+}) {
   const { t, locale } = useI18n()
   const [latest, ...history] = scenario.runs
   return (
@@ -116,9 +145,21 @@ function ScenarioCard({ scenario }: { scenario: ReliabilityScenario }) {
       <p className="mt-2 text-sm text-ink-2">
         {t(`reliability.scenario.${scenario.id}.description` as MessageKey)}
       </p>
-      <p className="mt-2 break-all font-mono text-xs text-muted">
-        python3 benchmarks/reliability.py {scenario.id}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="font-label min-h-11 rounded border border-ink px-4 text-sm text-ink disabled:cursor-not-allowed disabled:border-rule-2 disabled:text-muted"
+          disabled={blocked !== null}
+          onClick={() => onRun(scenario.id)}
+        >
+          {t('reliability.run')}
+          <span className="sr-only">
+            {' '}
+            {t(`reliability.scenario.${scenario.id}.name` as MessageKey)}
+          </span>
+        </button>
+        {blocked && <span className="text-xs text-muted">{t(blocked)}</span>}
+      </div>
       {latest && <RunDetail run={latest} />}
       {history.length > 0 && (
         <details className="mt-3 text-sm">
@@ -144,6 +185,12 @@ export function ReliabilityMonitor() {
     queryFn: getReliability,
     refetchInterval: POLL_MS,
   })
+  const runner = useQuery({ queryKey: runnerKey, queryFn: getRunner, refetchInterval: POLL_MS })
+  const client = useQueryClient()
+  const start = useMutation({
+    mutationFn: startRun,
+    onSettled: () => client.invalidateQueries({ queryKey: reliabilityKey }),
+  })
 
   if (scenarios.isError)
     return (
@@ -158,6 +205,8 @@ export function ReliabilityMonitor() {
       </p>
     )
 
+  const busy =
+    start.isPending || scenarios.data.some((scenario) => ACTIVE.includes(verdictOf(scenario)))
   const critical = scenarios.data.filter((scenario) => scenario.critical)
   const summary: Array<[MessageKey, number]> = [
     ['reliability.summary.passed', critical.filter((s) => verdictOf(s) === 'PASSED').length],
@@ -170,6 +219,18 @@ export function ReliabilityMonitor() {
 
   return (
     <div className="mt-6 flex flex-col gap-8">
+      {runner.data && (
+        <p role="status" className="text-sm text-ink-2">
+          {t(
+            !runner.data.enabled
+              ? 'reliability.runner.disabled'
+              : runner.data.online
+                ? 'reliability.runner.online'
+                : 'reliability.runner.offline'
+          )}
+        </p>
+      )}
+      {start.isError && <FormAlert message={t('reliability.startError')} />}
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {summary.map(([label, count]) => (
           <div key={label} className="border-t-4 border-ink bg-paper-2 px-4 py-3">
@@ -189,7 +250,12 @@ export function ReliabilityMonitor() {
             {scenarios.data
               .filter((scenario) => scenario.category === category)
               .map((scenario) => (
-                <ScenarioCard key={scenario.id} scenario={scenario} />
+                <ScenarioCard
+                  key={scenario.id}
+                  scenario={scenario}
+                  blocked={blockedReason(scenario, runner.data, busy)}
+                  onRun={start.mutate}
+                />
               ))}
           </ul>
         </section>
