@@ -2,13 +2,15 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { CheckCircle2, XCircle, ShieldAlert } from 'lucide-react'
 import { FormAlert } from '@/components/auth/form-alert'
-import { decideApproval, listApprovals, STAFF_APPROVALS_KEY } from '@/returns/backoffice-returns-api'
+import { decideApproval, listApprovals, payExceptionalRefund, STAFF_APPROVALS_KEY } from '@/returns/backoffice-returns-api'
 import { formatVnd } from '@/catalog/money'
 import { cn } from '@/utils/tw-merge'
 import type { ApprovalRecord } from '@/types/returns'
+import { REFUND_PAY_ROLES } from './exceptional-refund-panel'
 import { StaffOnly } from './staff-only'
 
 export const APPROVAL_ROLES = [
@@ -26,6 +28,17 @@ export const APPROVAL_ROLES = [
   'ADMIN',
 ] as const
 
+const REQUEST_TYPE_LABELS: Record<string, string> = {
+  RETURN_REFUND: 'Return refund',
+  EXCEPTION_REFUND: 'Exceptional refund',
+}
+
+function referenceHref(approval: ApprovalRecord): string | undefined {
+  if (approval.requestType === 'RETURN_REFUND') return `/admin/returns/${encodeURIComponent(approval.referenceId || approval.rmaId)}`
+  if (approval.orderId) return `/admin/orders/${encodeURIComponent(approval.orderId)}`
+  return undefined
+}
+
 export function ApprovalsAdmin() {
   return (
     <StaffOnly role={APPROVAL_ROLES} what="review and manage approval requests">
@@ -38,8 +51,9 @@ function ApprovalsAdminView() {
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
+  const canPay = REFUND_PAY_ROLES.some((role) => session?.user?.roles?.includes(role))
 
-  const [tab, setTab] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING')
+  const [tab, setTab] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED'>('PENDING')
   const [selectedApproval, setSelectedApproval] = useState<ApprovalRecord | null>(null)
   const [decisionAction, setDecisionAction] = useState<'APPROVE' | 'REJECT'>('APPROVE')
   const [decisionNote, setDecisionNote] = useState('')
@@ -62,6 +76,13 @@ function ApprovalsAdminView() {
       const msg = err instanceof Error ? err.message : 'Thao tác thất bại'
       setFeedback(`Lỗi xử lý phê duyệt: ${msg}`)
     },
+  })
+
+  const payMutation = useMutation({
+    mutationFn: (refundId: string) => payExceptionalRefund(refundId),
+    onSuccess: () => setFeedback('Exceptional refund paid.'),
+    onError: (err: Error) => setFeedback(err.message),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: STAFF_APPROVALS_KEY }),
   })
 
   return (
@@ -91,7 +112,7 @@ function ApprovalsAdminView() {
 
       {/* Tabs */}
       <div className="flex border-b border-rule gap-6">
-        {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((t) => (
+        {(['PENDING', 'APPROVED', 'EXECUTED', 'REJECTED', 'ALL'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -105,6 +126,7 @@ function ApprovalsAdminView() {
           >
             {t === 'PENDING' && 'Chờ duyệt'}
             {t === 'APPROVED' && 'Đã duyệt'}
+            {t === 'EXECUTED' && 'Executed'}
             {t === 'REJECTED' && 'Đã từ chối'}
             {t === 'ALL' && 'Tất cả'}
           </button>
@@ -137,14 +159,14 @@ function ApprovalsAdminView() {
                       className={cn(
                         'rounded-xs px-2 py-0.5 text-xs font-bold uppercase',
                         app.status === 'PENDING' && 'bg-warn-soft text-warn',
-                        app.status === 'APPROVED' && 'bg-ok-soft text-ok',
+                        (app.status === 'APPROVED' || app.status === 'EXECUTED') && 'bg-ok-soft text-ok',
                         app.status === 'REJECTED' && 'bg-paper-2 text-ink-2'
                       )}
                     >
                       {app.status}
                     </span>
                     <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
-                      {app.requestType}
+                      {REQUEST_TYPE_LABELS[app.requestType] ?? app.requestType}
                     </span>
                   </div>
 
@@ -156,7 +178,13 @@ function ApprovalsAdminView() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-paper-2 p-3 rounded-control">
                   <div>
                     <span className="text-xs text-ink-2 block">Mã tham chiếu:</span>
-                    <span className="font-mono font-medium text-ink">{app.referenceId || app.rmaId}</span>
+                    {referenceHref(app) ? (
+                      <Link href={referenceHref(app)!} className="font-mono font-medium text-ink underline">
+                        {app.referenceId || app.rmaId}
+                      </Link>
+                    ) : (
+                      <span className="font-mono font-medium text-ink">{app.referenceId || app.rmaId}</span>
+                    )}
                   </div>
                   <div>
                     <span className="text-xs text-ink-2 block">Số tiền / Số lượng:</span>
@@ -185,6 +213,19 @@ function ApprovalsAdminView() {
                     <span>
                       <strong>Quy định P10 (Maker ≠ Checker):</strong> Bạn là người tạo yêu cầu này. Nghiêm cấm tự phê duyệt. Bắt buộc quản lý khác kiểm tra và ký duyệt.
                     </span>
+                  </div>
+                )}
+
+                {canPay && app.requestType === 'EXCEPTION_REFUND' && app.status === 'APPROVED' && (
+                  <div className="flex justify-end pt-2 border-t border-rule">
+                    <button
+                      type="button"
+                      disabled={payMutation.isPending}
+                      onClick={() => payMutation.mutate(app.referenceId || app.rmaId)}
+                      className="btn btn-primary text-xs px-4 py-1.5"
+                    >
+                      Pay refund
+                    </button>
                   </div>
                 )}
 
@@ -229,6 +270,9 @@ function ApprovalsAdminView() {
         <div
           role="dialog"
           aria-labelledby="decision-dialog-title"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setSelectedApproval(null)
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
         >
           <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-2xl space-y-4">
@@ -247,6 +291,7 @@ function ApprovalsAdminView() {
               </label>
               <textarea
                 id="decision-note"
+                autoFocus
                 rows={3}
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}

@@ -44,6 +44,11 @@ jest.mock('@/returns/backoffice-returns-api', () => ({
     id: 'APP-002',
     status: 'APPROVED',
   }),
+  payExceptionalRefund: jest.fn().mockResolvedValue({ refundId: 'EXR-9', status: 'PAID' }),
+}))
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }))
 
 // Mock cases api
@@ -89,6 +94,7 @@ function renderWithClient(ui: React.ReactElement) {
 }
 
 import { assignExceptionCase, listExceptionCases, resolveExceptionCase } from '@/cases/cases-api'
+import { listApprovals, payExceptionalRefund } from '@/returns/backoffice-returns-api'
 
 describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
   beforeEach(() => {
@@ -145,6 +151,61 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       const approveButtons = screen.getAllByRole('button', { name: /Phê duyệt/i })
       // APP-002 is the second card
       expect(approveButtons[1]).not.toBeDisabled()
+    })
+  })
+
+  describe('ApprovalsAdmin queue', () => {
+    const record = (overrides: Record<string, unknown>) => ({
+      id: 'APP-9', requestType: 'EXCEPTION_REFUND', referenceId: 'EXR-9', orderId: 'O-9', amountVnd: 100000,
+      makerUserId: 'cskh', status: 'APPROVED', reason: 'r', createdAt: new Date().toISOString(), ...overrides,
+    })
+
+    it('names the refund types and links each row to its order or return', async () => {
+      ;(listApprovals as jest.Mock).mockResolvedValueOnce([
+        record({ status: 'PENDING' }),
+        record({ id: 'APP-8', requestType: 'RETURN_REFUND', referenceId: 'RET-8', orderId: undefined, status: 'EXECUTED' }),
+      ])
+      renderWithClient(<ApprovalsAdmin />)
+
+      expect(await screen.findByText('Exceptional refund')).toBeInTheDocument()
+      expect(screen.getByText('Return refund')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'EXR-9' })).toHaveAttribute('href', '/admin/orders/O-9')
+      expect(screen.getByRole('link', { name: 'RET-8' })).toHaveAttribute('href', '/admin/returns/RET-8')
+    })
+
+    it('has a tab for executed approvals', async () => {
+      renderWithClient(<ApprovalsAdmin />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Executed' }))
+
+      await waitFor(() => expect(listApprovals).toHaveBeenLastCalledWith({ status: 'EXECUTED' }))
+    })
+
+    it('closes the decision dialog on Escape', async () => {
+      renderWithClient(<ApprovalsAdmin />)
+      await screen.findByText('APP-002')
+      fireEvent.click(screen.getAllByRole('button', { name: /Phê duyệt/i })[1])
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('lets finance pay an approved exceptional refund', async () => {
+      sessionState = { data: { user: { name: 'f', id: 'f', roles: ['FINANCE'] } }, status: 'authenticated' }
+      ;(listApprovals as jest.Mock).mockResolvedValueOnce([record({})])
+      renderWithClient(<ApprovalsAdmin />)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Pay refund' }))
+
+      await waitFor(() => expect(payExceptionalRefund).toHaveBeenCalledWith('EXR-9'))
+    })
+
+    it('does not offer payment to an approver without a finance role', async () => {
+      sessionState = { data: { user: { name: 'l', id: 'l', roles: ['SUPPORT_LEAD'] } }, status: 'authenticated' }
+      ;(listApprovals as jest.Mock).mockResolvedValueOnce([record({})])
+      renderWithClient(<ApprovalsAdmin />)
+
+      expect(await screen.findByText('APP-9')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Pay refund' })).not.toBeInTheDocument()
     })
   })
 

@@ -2,6 +2,7 @@ import {
   RETURN_REASONS,
   RETURN_STATUSES,
   type ApprovalRecord,
+  type ExceptionalRefund,
   type BackofficeReturnDetail,
   type ReturnCase,
   type ReturnLine,
@@ -103,6 +104,25 @@ export function toBackofficeReturnDetail(raw: unknown): BackofficeReturnDetail {
   }
 }
 
+const APPROVAL_STATUSES: readonly ApprovalRecord['status'][] = ['PENDING', 'APPROVED', 'REJECTED', 'EXECUTED']
+
+function toApprovalStatus(raw: unknown): ApprovalRecord['status'] {
+  return APPROVAL_STATUSES.find((status) => status === raw) ?? 'PENDING'
+}
+
+export function toExceptionalRefund(raw: unknown): ExceptionalRefund {
+  const item = asRaw(raw)
+  return {
+    refundId: text(item.refundId),
+    orderId: text(item.orderId),
+    amountVnd: whole(item.amountVnd),
+    reason: text(item.reason),
+    status: item.status === 'PAID' ? 'PAID' : item.status === 'PAYING' ? 'PAYING' : 'REQUESTED',
+    approvalStatus: toApprovalStatus(item.approvalStatus),
+    createdAt: text(item.createdAt),
+  }
+}
+
 export function toApprovalRecord(raw: unknown): ApprovalRecord {
   const item = asRaw(raw)
   return {
@@ -113,7 +133,8 @@ export function toApprovalRecord(raw: unknown): ApprovalRecord {
     makerUserId: text(item.makerUserId),
     requestType: text(item.requestType),
     amountVnd: whole(item.amountVnd),
-    status: item.status === 'APPROVED' ? 'APPROVED' : item.status === 'REJECTED' ? 'REJECTED' : 'PENDING',
+    status: toApprovalStatus(item.status),
+    ...(item.orderId ? { orderId: text(item.orderId) } : {}),
     reason: text(item.reason),
     checkerUserId: item.checkerUserId ? text(item.checkerUserId) : undefined,
     checkerRole: item.checkerRole ? text(item.checkerRole) : undefined,

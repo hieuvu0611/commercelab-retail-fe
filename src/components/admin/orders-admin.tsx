@@ -19,6 +19,7 @@ import { listOrderShipments } from '@/fulfillment/shipments-api'
 import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
 import { ORDER_STATUSES, type OrderStatus, type PaymentStatus, type StaffOrderDetail } from '@/types/order'
 import type { ShipmentRow } from '@/types/fulfillment'
+import { ExceptionalRefundPanel } from './exceptional-refund-panel'
 import { StaffCancelDialog } from './staff-cancel-dialog'
 import { StaffOnly } from './staff-only'
 
@@ -340,6 +341,8 @@ function OrderDetail({ orderId }: { orderId: string }) {
       )}
 
       <OrderActions order={data} parcels={shipments.data ?? []} />
+
+      {!isExchange && <ExceptionalRefundPanel orderId={data.orderId} />}
 
       {data.shipTo && (
         <section aria-labelledby="ship-heading">

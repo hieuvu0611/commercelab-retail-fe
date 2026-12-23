@@ -59,12 +59,11 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
   })
 
   const rma = rmaQuery.data
-  const pendingApproval = approvalsQuery.data?.find(
-    (a) => a.rmaId === rmaId && a.status === 'PENDING'
+  const refundApprovals = approvalsQuery.data?.filter(
+    (a) => a.requestType === 'RETURN_REFUND' && a.rmaId === rmaId && a.amountVnd === rma?.refund?.amountVnd
   )
-  const approvedRecord = approvalsQuery.data?.find(
-    (a) => a.rmaId === rmaId && a.status === 'APPROVED'
-  )
+  const pendingApproval = refundApprovals?.find((a) => a.status === 'PENDING')
+  const approvedRecord = refundApprovals?.find((a) => a.status === 'APPROVED')
 
   const invalidate = (msg?: string) => {
     setProblem(undefined)
