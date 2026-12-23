@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApprovalsAdmin } from '../approvals-admin'
 import { ExceptionCasesAdmin } from '../exception-cases-admin'
@@ -88,7 +88,7 @@ function renderWithClient(ui: React.ReactElement) {
   return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
-import { assignExceptionCase } from '@/cases/cases-api'
+import { assignExceptionCase, listExceptionCases, resolveExceptionCase } from '@/cases/cases-api'
 
 describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
   beforeEach(() => {
@@ -181,6 +181,37 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
         expect(assignExceptionCase).toHaveBeenCalledWith('CASE-001', 'ops-checker-9')
         expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Assign permission denied')
       })
+    })
+
+    it('shows the next action deadline and flags it once it has passed', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        { ...first, isActionOverdue: true },
+        { ...first, caseId: 'CASE-002', isActionOverdue: false },
+      ])
+      renderWithClient(<ExceptionCasesAdmin />)
+
+      expect(await screen.findByText('CASE-002')).toBeInTheDocument()
+      expect(screen.getAllByText(/^Next action due /)).toHaveLength(2)
+      expect(screen.getAllByText('Action overdue')).toHaveLength(1)
+    })
+
+    it('shows the server message in the resolve dialog when resolving fails', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        { ...first, status: 'ASSIGNED_IN_PROGRESS', ownerId: 'staff-user' },
+      ])
+      ;(resolveExceptionCase as jest.Mock).mockRejectedValueOnce(
+        new Error('The warehouse case could not be closed. Try again shortly')
+      )
+      renderWithClient(<ExceptionCasesAdmin />)
+
+      fireEvent.click(await screen.findByRole('button', { name: /Giải quyết vụ việc/i }))
+      const dialog = screen.getByRole('dialog')
+      fireEvent.change(within(dialog).getByLabelText(/Kết luận/i), { target: { value: 'checked' } })
+      fireEvent.click(within(dialog).getByRole('button', { name: /Xác nhận giải quyết/i }))
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('The warehouse case could not be closed')
     })
   })
 })
