@@ -61,7 +61,14 @@ function show(screenElement: ReactElement) {
 
 const pages = () => within(screen.getByRole('navigation', { name: 'Pages' }))
 
+const mockModeBefore = process.env.NEXT_PUBLIC_MOCK_MODE
+
+afterAll(() => {
+  process.env.NEXT_PUBLIC_MOCK_MODE = mockModeBefore
+})
+
 beforeEach(() => {
+  process.env.NEXT_PUBLIC_MOCK_MODE = 'false'
   jest.spyOn(storefrontApi, 'get').mockImplementation((async (url: string, config?: { params?: { page?: number } }) =>
     pageOf(url, config?.params?.page ?? 1)) as never)
 })
