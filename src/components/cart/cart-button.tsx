@@ -16,14 +16,14 @@ export function CartButton() {
         cart.itemCount > 0 ? t('header.cartWithCount', { count: cart.itemCount }) : t('header.cart')
       }
       onClick={openDrawer}
-      className="font-label inline-flex h-11 items-center gap-2 px-3 text-sm text-ink transition-colors duration-150 hover:bg-paper-2 active:bg-paper-3"
+      className="font-label relative inline-flex h-11 items-center gap-2 px-3 text-sm text-ink transition-colors duration-150 hover:bg-paper-2 active:bg-paper-3"
     >
       <ShoppingBag aria-hidden className="size-5" />
-      <span>{t('header.cart')}</span>
+      <span className="sr-only sm:not-sr-only">{t('header.cart')}</span>
       {cart.itemCount > 0 && (
         <span
           aria-hidden
-          className="inline-flex min-w-5 items-center justify-center bg-ink px-1 text-xs text-paper"
+          className="absolute right-0 top-0 inline-flex min-w-5 items-center justify-center bg-ink px-1 text-xs text-paper sm:static"
         >
           {cart.itemCount}
         </span>
