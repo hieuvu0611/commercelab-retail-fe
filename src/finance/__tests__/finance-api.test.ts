@@ -1,5 +1,8 @@
 import { storefrontApi } from '@/services/api/clients'
 import {
+  approveResolution,
+  proposeResolution,
+  rejectResolution,
   getReconciliationOverview,
   listAccounts,
   listJournalEntries,
@@ -47,5 +50,21 @@ describe('finance-api paginated response unwrapping', () => {
       openDiscrepancies: 0,
       totalDiscrepancyVnd: 0,
     })
+  })
+
+  it('calls the propose, approve and reject endpoints of a case', async () => {
+    const post = jest.spyOn(storefrontApi, 'post').mockResolvedValue({ data: {} } as never)
+    const payload = { causeCategory: 'OTHER', resolutionNotes: 'n', evidenceReference: 'e' } as const
+
+    await proposeResolution('case 1', payload)
+    await approveResolution('case 1')
+    await rejectResolution('case 1', 'why')
+
+    const base = '/admin/ledger/discrepancies/case%201'
+    expect(post.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+      [`${base}/propose`, payload],
+      [`${base}/approve`, {}],
+      [`${base}/reject`, { notes: 'why' }],
+    ])
   })
 })

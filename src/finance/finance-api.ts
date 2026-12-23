@@ -5,9 +5,10 @@ import type {
   LedgerAccount,
   ReconciliationCase,
   ReconciliationOverview,
-  ResolveDiscrepancyRequest,
+  ProposeResolutionRequest,
   SettlementBatch,
   SettlementLine,
+  SettlementSource,
 } from '@/types/finance'
 
 const quiet = { skipUnauthorizedHandler: true } as const
@@ -85,6 +86,7 @@ export async function listSettlementLines(batchId: string): Promise<SettlementLi
 }
 
 export async function importSettlementCsv(payload: {
+  source: SettlementSource
   s3Key?: string
   content: string
 }): Promise<{ batch: SettlementBatch; alreadyImported: boolean; linesCount: number }> {
@@ -125,13 +127,36 @@ export async function getDiscrepancyCase(caseId: string): Promise<Reconciliation
   return data!
 }
 
-export async function resolveDiscrepancyCase(
+const caseActionPath = (caseId: string, action: 'propose' | 'approve' | 'reject') =>
+  `/admin/ledger/discrepancies/${encodeURIComponent(caseId)}/${action}`
+
+export async function proposeResolution(
   caseId: string,
-  payload: ResolveDiscrepancyRequest
+  payload: ProposeResolutionRequest
+): Promise<ReconciliationCase> {
+  const { data } = await storefrontApi.post<ReconciliationCase>(
+    caseActionPath(caseId, 'propose'),
+    payload,
+    quiet
+  )
+  return data!
+}
+
+export async function approveResolution(
+  caseId: string
 ): Promise<{ case: ReconciliationCase; journalEntry: JournalEntry }> {
   const { data } = await storefrontApi.post<{
     case: ReconciliationCase
     journalEntry: JournalEntry
-  }>(`/admin/ledger/discrepancies/${encodeURIComponent(caseId)}/resolve`, payload, quiet)
+  }>(caseActionPath(caseId, 'approve'), {}, quiet)
+  return data!
+}
+
+export async function rejectResolution(caseId: string, notes: string): Promise<ReconciliationCase> {
+  const { data } = await storefrontApi.post<ReconciliationCase>(
+    caseActionPath(caseId, 'reject'),
+    { notes },
+    quiet
+  )
   return data!
 }
