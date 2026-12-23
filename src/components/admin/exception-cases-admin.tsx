@@ -176,6 +176,12 @@ function ExceptionCasesAdminView() {
                     <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
                       {c.category}
                     </span>
+                    {c.isActionOverdue && (
+                      <span className="flex items-center gap-1 rounded-xs bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">
+                        <AlertTriangle className="size-3.5" />
+                        <span>Action overdue</span>
+                      </span>
+                    )}
                   </div>
 
                   {/* SLA Badge */}
@@ -205,6 +211,9 @@ function ExceptionCasesAdminView() {
                     <span className="text-xs text-muted">Mở lúc: {new Date(c.createdAt).toLocaleString()}</span>
                   </div>
                   <p className="font-medium text-ink">{c.summary}</p>
+                  {c.status !== 'RESOLVED_WITH_EVIDENCE' && (
+                    <p className="text-xs text-ink-2">Next action due {new Date(c.nextActionDeadline).toLocaleString()}</p>
+                  )}
                 </div>
 
                 {/* Timeline */}

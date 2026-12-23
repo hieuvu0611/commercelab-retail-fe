@@ -5,6 +5,11 @@ export type CaseCategory =
   | 'SETTLEMENT_MISMATCH'
   | 'RECEIVING_SHORTAGE'
   | 'CANCEL_ARBITRATION'
+  | 'PAYMENT_AMOUNT_MISMATCH'
+  | 'DELIVERY_FAILED'
+  | 'PARTIAL_DELIVERY'
+  | 'STOCKTAKE_SHORTAGE'
+  | 'REFUND_STUCK'
 
 export type CaseStatus =
   | 'OPEN_UNASSIGNED'
@@ -33,4 +38,5 @@ export interface ExceptionCase {
   updatedAt: string
   timeline: TimelineEntry[]
   isSlaOverdue?: boolean
+  isActionOverdue?: boolean
 }
