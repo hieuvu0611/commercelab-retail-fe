@@ -100,7 +100,7 @@ function SuppliersView() {
       ) : (
         <div className="overflow-x-auto rounded-card border border-rule bg-paper">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Supplier Name</th>
@@ -167,7 +167,7 @@ function SuppliersView() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="e.g. EVEREST"
-                  className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink uppercase"
+                  className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
                 />
               </div>
 

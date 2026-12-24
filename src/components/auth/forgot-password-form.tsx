@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+    <section className="max-w-[28rem] border-t border-rule pt-6">
       <h1 className="text-3xl">{t('auth.forgotPasswordHeading')}</h1>
       {sent ? (
         <p role="status" className="mt-6">

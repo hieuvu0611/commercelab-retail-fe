@@ -227,7 +227,7 @@ function TransfersPanel() {
         ) : (
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-rule bg-paper-2 text-xs uppercase text-ink-2">
+              <tr className="border-b border-rule bg-paper-2 text-xs text-ink-2">
                 <th className="px-4 py-3">Transfer ID</th>
                 <th className="px-4 py-3">Route</th>
                 <th className="px-4 py-3">Items</th>

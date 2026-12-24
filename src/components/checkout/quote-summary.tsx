@@ -8,7 +8,7 @@ import type { Quote } from '@/types/checkout'
 export function QuoteSummary({ quote, secondsLeft }: { quote: Quote; secondsLeft: number }) {
   const isExpired = secondsLeft === 0
   return (
-    <section aria-labelledby="quote-heading" className="border-t-4 border-ink bg-paper-2 px-5 py-5">
+    <section aria-labelledby="quote-heading" className="border-t border-rule bg-paper-2 px-5 py-5">
       <h2 id="quote-heading" className="text-xl">
         Your quote
       </h2>

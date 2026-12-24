@@ -41,7 +41,7 @@ function MfaCodeForm({ onVerify, onRestart }: MfaStepProps) {
   }
 
   return (
-    <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+    <section className="max-w-[28rem] border-t border-rule pt-6">
       <h1 className="text-3xl">{t('mfa.heading')}</h1>
       <p className="mt-2 text-ink-2">{t(useRecovery ? 'mfa.recoveryPrompt' : 'mfa.codePrompt')}</p>
       <form onSubmit={submit} className="mt-6 flex flex-col gap-5" aria-busy={verify.isPending}>
@@ -106,7 +106,7 @@ function MfaEnrolment({ challenge, onRestart }: MfaStepProps) {
 
   if (activate.data)
     return (
-      <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+      <section className="max-w-[28rem] border-t border-rule pt-6">
         <h1 className="text-3xl">{t('mfa.recoveryHeading')}</h1>
         <p className="mt-2 text-ink-2">{t('mfa.recoveryNotice')}</p>
         <ul className="font-label mt-4 grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -125,7 +125,7 @@ function MfaEnrolment({ challenge, onRestart }: MfaStepProps) {
     )
 
   return (
-    <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+    <section className="max-w-[28rem] border-t border-rule pt-6">
       <h1 className="text-3xl">{t('mfa.setupHeading')}</h1>
       <p className="mt-2 text-ink-2">{t('mfa.setupPrompt')}</p>
       {enrolment.isError && (

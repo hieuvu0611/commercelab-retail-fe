@@ -114,7 +114,7 @@ function PurchasingOrdersList() {
       ) : (
         <div className="overflow-x-auto rounded-card border border-rule bg-paper">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
                 <th className="px-4 py-3">PO Number</th>
                 <th className="px-4 py-3">Supplier</th>

@@ -26,7 +26,7 @@ export function AdminSidebar({ id, onNavigate }: AdminSidebarProps) {
   })).filter((group) => group.links.length > 0)
 
   return (
-    <nav id={id} aria-label={t('admin.shell.backoffice')} className="flex flex-col gap-6 px-3 py-6">
+    <nav id={id} aria-label={t('admin.shell.backoffice')} className="flex flex-col gap-5 px-3 py-5 shell:sticky shell:top-14 shell:max-h-[calc(100dvh-3.5rem)] shell:overflow-y-auto">
       {groups.map((group) => (
         <div key={group.label}>
           <p className="font-label px-3 pb-1 text-xs text-muted">
@@ -42,10 +42,10 @@ export function AdminSidebar({ id, onNavigate }: AdminSidebarProps) {
                     onClick={onNavigate}
                     aria-current={isCurrent ? 'page' : undefined}
                     className={cn(
-                      'font-label flex h-9 items-center border-l-2 px-3 text-sm no-underline transition-colors duration-150',
+                      'font-label rounded-control flex h-10 items-center px-3 text-sm no-underline transition-colors duration-150',
                       isCurrent
-                        ? 'border-accent bg-paper text-ink'
-                        : 'border-transparent text-ink-2 hover:bg-paper-3 hover:text-ink'
+                        ? 'bg-accent text-accent-ink'
+                        : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                     )}
                   >
                     {link.labelKey ? t(link.labelKey) : link.label}

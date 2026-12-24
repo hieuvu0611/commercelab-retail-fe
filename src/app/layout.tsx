@@ -1,22 +1,14 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
-import { Bricolage_Grotesque, Source_Serif_4 } from 'next/font/google'
+import { Be_Vietnam_Pro } from 'next/font/google'
 import './globals.css'
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, isLocale } from '@/i18n/types'
 import { Providers } from './providers'
 
-const bricolage = Bricolage_Grotesque({
-  variable: '--font-bricolage',
+const sans = Be_Vietnam_Pro({
+  variable: '--font-sans-vn',
   subsets: ['latin', 'vietnamese'],
-  axes: ['opsz', 'wdth'],
-  display: 'swap',
-})
-
-const sourceSerif = Source_Serif_4({
-  variable: '--font-source-serif',
-  subsets: ['latin', 'vietnamese'],
-  axes: ['opsz'],
-  style: ['normal', 'italic'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 })
 
@@ -37,7 +29,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale ?? DEFAULT_LOCALE}
-      className={`${bricolage.variable} ${sourceSerif.variable}`}
+      className={sans.variable}
     >
       <body>
         <Providers locale={locale}>{children}</Providers>

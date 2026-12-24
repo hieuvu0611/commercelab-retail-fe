@@ -163,7 +163,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
                 <th className="px-4 py-3">SKU</th>
                 <th className="px-4 py-3 text-right">Ordered</th>

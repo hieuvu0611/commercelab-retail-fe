@@ -92,7 +92,7 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
                   <div className="flex items-start justify-between gap-2">
                     <span
                       className={cn(
-                        'inline-block rounded-xs px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                        'inline-block rounded-xs px-1.5 py-0.5 text-[10px] font-bold',
                         item.category.includes('STOP') || item.category.includes('EXCEPTION')
                           ? 'bg-warn-soft text-warn'
                           : 'bg-paper-2 text-ink-2'

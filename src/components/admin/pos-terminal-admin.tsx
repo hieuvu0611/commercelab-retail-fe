@@ -294,7 +294,7 @@ function PosTerminalWorkspace() {
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="font-label text-xs uppercase tracking-wide text-muted">
+              <p className="font-label text-xs text-muted">
                 POS Sale Recorded
               </p>
               <h2 id="pos-receipt-heading" className="mt-1 text-2xl text-ink">

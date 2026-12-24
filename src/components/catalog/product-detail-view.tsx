@@ -52,7 +52,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   return (
     <div className="grid gap-8 md:grid-cols-2 md:gap-12">
       <div>
-        <div className="aspect-square bg-paper-2">
+        <div className="rounded-card bg-paper-2 aspect-square overflow-hidden">
           {image && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -71,7 +71,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                   aria-label={`Show image ${index + 1}`}
                   aria-current={index === imageIndex}
                   onClick={() => setImageIndex(index)}
-                  className="size-16 overflow-hidden border border-rule-2 aria-[current=true]:border-ink aria-[current=true]:border-2"
+                  className="rounded-control size-16 overflow-hidden border border-rule-2 aria-[current=true]:border-ink aria-[current=true]:border-2"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={entry.url} alt="" className="size-full object-cover" />
@@ -119,7 +119,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                       onClick={() =>
                         setSelection(selectOption(product.skus, selection, axis, value))
                       }
-                      className="font-label min-h-11 min-w-11 border border-rule-2 px-4 text-sm text-ink hover:border-ink disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:opacity-50 aria-checked:border-2 aria-checked:border-ink"
+                      className="rounded-control font-label min-h-11 min-w-11 border border-rule-2 px-4 text-sm text-ink hover:border-ink disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:opacity-50 aria-checked:border-2 aria-checked:border-ink"
                     >
                       {value}
                     </button>

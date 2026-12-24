@@ -85,7 +85,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           <AdminSidebar id={SIDEBAR_ID} onNavigate={() => setIsMenuOpen(false)} />
         </div>
-        <main id={MAIN_CONTENT_ID} className="min-w-0 px-4 py-8 shell:px-10">
+        <main id={MAIN_CONTENT_ID} className="min-w-0 px-4 py-6 shell:px-8">
           {children}
         </main>
       </div>

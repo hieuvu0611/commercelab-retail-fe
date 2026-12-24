@@ -37,7 +37,7 @@ export function SiteFooter() {
   const { t } = useI18n()
 
   return (
-    <footer className="mt-24 border-t-4 border-ink">
+    <footer className="mt-24 border-t border-rule">
       <div className="shell-container grid gap-10 py-12 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
           <Wordmark href={STOREFRONT_ROUTES.home} />

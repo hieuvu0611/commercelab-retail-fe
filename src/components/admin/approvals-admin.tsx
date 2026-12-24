@@ -159,7 +159,7 @@ function ApprovalsAdminView() {
                     <span className="font-mono text-sm font-bold text-ink">{app.id}</span>
                     <span
                       className={cn(
-                        'rounded-xs px-2 py-0.5 text-xs font-bold uppercase',
+                        'rounded-xs px-2 py-0.5 text-xs font-bold',
                         app.status === 'PENDING' && 'bg-warn-soft text-warn',
                         (app.status === 'APPROVED' || app.status === 'EXECUTED') && 'bg-ok-soft text-ok',
                         app.status === 'REJECTED' && 'bg-paper-2 text-ink-2'

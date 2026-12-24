@@ -35,9 +35,9 @@ export function InventoryNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`rounded-button px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              className={`rounded-control font-label flex min-h-10 items-center px-3.5 text-sm no-underline transition-colors duration-150 ${
                 isActive
-                  ? 'bg-accent text-white shadow-sm'
+                  ? 'bg-accent text-accent-ink'
                   : 'bg-paper-2 text-ink-2 hover:bg-paper-3 hover:text-ink'
               }`}
             >

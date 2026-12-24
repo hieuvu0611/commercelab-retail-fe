@@ -22,8 +22,8 @@ export default async function Home() {
   return (
     <>
       <Hero shopHref={categories[0] ? categoryHref(categories[0].path) : '/search'} />
-      <FeaturedCategories categories={categories} />
       <NewProductsRail products={products} />
+      <FeaturedCategories categories={categories} />
     </>
   )
 }

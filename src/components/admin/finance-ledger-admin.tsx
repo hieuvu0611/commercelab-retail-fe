@@ -239,7 +239,7 @@ function FinanceLedgerContent() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Settlement Batches</span>
+            <span className="text-xs font-medium">Settlement Batches</span>
             <FileSpreadsheet className="h-4 w-4 text-ink-2" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -254,7 +254,7 @@ function FinanceLedgerContent() {
 
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Reconciled Lines</span>
+            <span className="text-xs font-medium">Reconciled Lines</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -275,7 +275,7 @@ function FinanceLedgerContent() {
           }`}
         >
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Open Discrepancies</span>
+            <span className="text-xs font-medium">Open Discrepancies</span>
             <AlertTriangle
               className={`h-4 w-4 ${
                 (overview?.openDiscrepancies ?? 0) > 0 ? 'text-amber-600' : 'text-ink-2'
@@ -298,7 +298,7 @@ function FinanceLedgerContent() {
 
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Double-Entry Balance</span>
+            <span className="text-xs font-medium">Double-Entry Balance</span>
             <Scale className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -395,7 +395,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Case ID</th>
                     <th className="px-4 py-3">Kind</th>
@@ -492,7 +492,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Batch ID</th>
                     <th className="px-4 py-3">Filename / Key</th>
@@ -604,7 +604,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Entry ID</th>
                     <th className="px-4 py-3">Event Type</th>
@@ -700,7 +700,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Code</th>
                     <th className="px-4 py-3">Account Name</th>
@@ -852,7 +852,7 @@ function FinanceLedgerContent() {
 
             <div className="mt-4 flex-1 overflow-y-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase sticky top-0">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 sticky top-0">
                   <tr>
                     <th className="px-3 py-2">#</th>
                     <th className="px-3 py-2">Order ID</th>

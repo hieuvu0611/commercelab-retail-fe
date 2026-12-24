@@ -50,7 +50,7 @@ export function NewPasswordStep({ token, onDone, onExpired, onRestart }: NewPass
   }
 
   return (
-    <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+    <section className="max-w-[28rem] border-t border-rule pt-6">
       <h1 className="text-3xl">{t('newPassword.heading')}</h1>
       <p className="mt-2 text-ink-2">{t('newPassword.prompt')}</p>
       <form
