@@ -9,7 +9,7 @@ import { WAREHOUSES } from '@/configs/roles'
 import { createPurchaseOrder, listSuppliers, PURCHASE_ORDERS_KEY, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { PurchaseOrderLine } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from './purchasing-orders-admin'
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 const SAMPLE_SKUS = [
   { id: 'SKU-BACKPACK-BLK', name: 'Everest Outdoor Backpack 20L - Black', defaultCost: 150_000 },

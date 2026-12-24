@@ -14,7 +14,7 @@ import type { SupplierReturn } from '@/types/procurement'
 import { WAREHOUSES } from '@/configs/roles'
 import { InventoryNav } from './inventory-nav'
 import { StaffOnly } from './staff-only'
-import { WAREHOUSE_OPS_ROLES } from './receiving-admin'
+import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 
 export function SupplierReturnsAdmin() {
   return (

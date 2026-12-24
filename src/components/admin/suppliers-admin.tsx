@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { createSupplier, listSuppliers, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { Supplier } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from './purchasing-orders-admin'
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 export function SuppliersAdmin() {
   return (

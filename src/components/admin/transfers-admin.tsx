@@ -1,5 +1,6 @@
 'use client'
 
+import { WAREHOUSE_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
@@ -19,8 +20,6 @@ import { ApiError } from '@/services/api/api-error'
 import { FormAlert } from '@/components/auth/form-alert'
 import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
-
-const WAREHOUSE_ROLES = ['WAREHOUSE_MGR', 'WAREHOUSE_STAFF'] as const
 
 const STATUS_STYLE: Record<string, string> = {
   DRAFT: 'bg-paper-2 text-ink-2',

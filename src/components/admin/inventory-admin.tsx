@@ -1,5 +1,6 @@
 'use client'
 
+import { WAREHOUSE_ROLES } from '@/configs/admin-access'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { useState } from 'react'
@@ -13,7 +14,6 @@ import { StaffOnly } from './staff-only'
 
 const PAGE_SIZE = 15
 const QUERY_KEY = ['admin-inventory']
-const WAREHOUSE_ROLES = ['WAREHOUSE_MGR', 'WAREHOUSE_STAFF'] as const
 const MANAGER_ROLE = 'WAREHOUSE_MGR'
 
 type Panel = { kind: 'opening' } | { kind: 'history'; row: InventoryRow }

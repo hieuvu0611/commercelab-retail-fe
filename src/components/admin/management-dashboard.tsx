@@ -1,5 +1,6 @@
 'use client'
 
+import { METRICS_ROLES } from '@/configs/admin-access'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -20,20 +21,6 @@ import { fetchManagementMetrics, METRICS_KEY } from '@/metrics/metrics-api'
 import { formatVnd } from '@/catalog/money'
 import { cn } from '@/utils/tw-merge'
 import { StaffOnly } from './staff-only'
-
-export const METRICS_ROLES = [
-  'SUPPORT_LEAD',
-  'WAREHOUSE_MGR',
-  'WAREHOUSE_STAFF',
-  'FINANCE',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'PRODUCT_STAFF',
-  'MARKETING',
-  'PROCUREMENT',
-  'DELIVERY_COORD',
-  'ADMIN',
-] as const
 
 export function ManagementDashboard() {
   return (

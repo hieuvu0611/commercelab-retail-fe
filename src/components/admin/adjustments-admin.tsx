@@ -1,5 +1,6 @@
 'use client'
 
+import { ADJUSTMENT_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { useState } from 'react'
@@ -12,14 +13,6 @@ import {
 import type { StockAdjustment } from '@/types/procurement'
 import { InventoryNav } from './inventory-nav'
 import { StaffOnly } from './staff-only'
-
-export const ADJUSTMENT_ROLES = [
-  'WAREHOUSE_MGR',
-  'SUPPLY_CHAIN_MGR',
-  'OPS_MGR',
-  'FINANCE_MGR',
-  'ADMIN',
-] as const
 
 const FIRST_APPROVAL_LABEL = { OPS_MGR: 'Operations', FINANCE_MGR: 'Finance' } as const
 

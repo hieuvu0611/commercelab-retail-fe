@@ -13,7 +13,7 @@ import type { Stocktake } from '@/types/procurement'
 import { WAREHOUSES } from '@/configs/roles'
 import { InventoryNav } from './inventory-nav'
 import { StaffOnly } from './staff-only'
-import { WAREHOUSE_OPS_ROLES } from './receiving-admin'
+import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 
 interface CountInput {
   skuId: string

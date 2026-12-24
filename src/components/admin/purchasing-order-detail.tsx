@@ -8,7 +8,7 @@ import { formatVnd } from '@/catalog/money'
 import { approvePurchaseOrder, getPurchaseOrder, purchaseOrderKey, rejectPurchaseOrder, PURCHASE_ORDERS_KEY } from '@/procurement/procurement-api'
 import type { POStatus } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from './purchasing-orders-admin'
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 const STATUS_LABELS: Record<POStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Draft', color: 'bg-paper-3 text-ink-2' },

@@ -1,5 +1,6 @@
 'use client'
 
+import { MARKETING_ROLES } from '@/configs/admin-access'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
@@ -15,8 +16,6 @@ import {
   type PromotionCampaignInput,
   type PromoStatus,
 } from '@/vouchers/promotions-api'
-
-const MARKETING_ROLES = ['MARKETING', 'OPS_MGR', 'SUPER_ADMIN'] as const
 
 function toDateTimeLocalInput(iso?: string | null): string {
   if (!iso) return ''

@@ -23,7 +23,7 @@ import {
 import { returnProblem, returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
 import { ReturnDecisionPanel } from './return-decision-panel'
 import { ReturnExchangePanel } from './return-exchange-panel'
-import { RETURN_STAFF_ROLES } from './returns-admin'
+import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
 import { StaffOnly } from './staff-only'
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })

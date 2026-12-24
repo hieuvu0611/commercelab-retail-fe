@@ -1,5 +1,6 @@
 'use client'
 
+import { EXCEPTION_CASE_ROLES } from '@/configs/admin-access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
@@ -18,22 +19,6 @@ import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import type { CaseStatus, ExceptionCase } from '@/cases/types'
 import { StaffOnly } from './staff-only'
-
-export const EXCEPTION_CASE_ROLES = [
-  'CSKH',
-  'CSKH_LEAD',
-  'SUPPORT_AGENT',
-  'SUPPORT_STAFF',
-  'SUPPORT_LEAD',
-  'WAREHOUSE_STAFF',
-  'WAREHOUSE_MGR',
-  'DELIVERY_COORD',
-  'FINANCE',
-  'FINANCE_STAFF',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'ADMIN',
-] as const
 
 const TAB_KEYS = {
   ALL: 'cases.tab.ALL',

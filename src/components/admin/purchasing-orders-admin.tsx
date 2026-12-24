@@ -1,5 +1,6 @@
 'use client'
 
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -8,16 +9,6 @@ import { WAREHOUSES } from '@/configs/roles'
 import { listPurchaseOrders, PURCHASE_ORDERS_KEY } from '@/procurement/procurement-api'
 import type { POStatus, PurchaseOrder } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-
-export const PROCUREMENT_ROLES = [
-  'PROCUREMENT_MGR',
-  'WAREHOUSE_MGR',
-  'WAREHOUSE_STAFF',
-  'OPS_DIRECTOR',
-  'OPS_MGR',
-  'FINANCE_MGR',
-  'ADMIN',
-] as const
 
 const STATUS_LABELS: Record<POStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Draft', color: 'bg-paper-3 text-ink-2' },

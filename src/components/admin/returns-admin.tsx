@@ -1,5 +1,6 @@
 'use client'
 
+import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -10,19 +11,6 @@ import { listBackofficeReturns, STAFF_RETURNS_KEY } from '@/returns/backoffice-r
 import { returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
 import { RETURN_STATUSES, type ReturnReasonCode, type ReturnStatus } from '@/types/returns'
 import { StaffOnly } from './staff-only'
-
-export const RETURN_STAFF_ROLES = [
-  'SUPPORT_AGENT',
-  'SUPPORT_LEAD',
-  'SUPPORT_STAFF',
-  'WAREHOUSE_STAFF',
-  'WAREHOUSE_MGR',
-  'FINANCE',
-  'FINANCE_STAFF',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'ADMIN',
-] as const
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 

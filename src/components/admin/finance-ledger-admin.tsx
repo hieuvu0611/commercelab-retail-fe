@@ -1,5 +1,6 @@
 'use client'
 
+import { FINANCE_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -36,14 +37,6 @@ import type { ReconciliationCase, SettlementBatch, SettlementSource } from '@/ty
 import { FinanceCaseDialog, type CaseAction } from './finance-case-dialog'
 import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
-
-export const FINANCE_ROLES = [
-  'FINANCE',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'OPS_DIRECTOR',
-  'ADMIN',
-] as const
 
 const SC11_SAMPLE_CSV = `transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at
 TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00
