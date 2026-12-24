@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import { storefrontApi } from '@/services/api/clients'
 import {
@@ -14,6 +15,7 @@ import {
   type ProfileFormInput,
   type ProfileFormOutput,
 } from '@/validations/account'
+import { fieldMessage } from '@/components/commons/field-message'
 
 interface Profile {
   id: string
@@ -24,20 +26,21 @@ interface Profile {
 
 const PROFILE_KEY = ['profile'] as const
 
-function failureMessage(error: unknown): string {
+function failureMessageKey(error: unknown): MessageKey {
   if (
     error instanceof ApiError &&
     (error.status === 503 || error.kind === 'network' || error.kind === 'timeout')
   ) {
-    return 'Your details are temporarily unavailable. Please try again shortly.'
+    return 'my.profile.unavailable'
   }
-  return 'We could not save your details. Please try again.'
+  return 'my.profile.saveError'
 }
 
 export function ProfileForm() {
   const { data: session, status, update } = useSession()
+  const { t } = useI18n()
   const queryClient = useQueryClient()
-  const [formError, setFormError] = useState<string>()
+  const [formError, setFormError] = useState<MessageKey>()
   const [saved, setSaved] = useState(false)
 
   const profile = useQuery({
@@ -80,17 +83,17 @@ export function ProfileForm() {
         if (phone) setError('phone', { message: phone })
         if (fullName || phone) return
       }
-      setFormError(failureMessage(error))
+      setFormError(failureMessageKey(error))
     }
   }
 
   if (profile.isError) {
-    return <FormAlert message="We could not load your details. Please reload the page." />
+    return <FormAlert message={t('my.profile.loadError')} />
   }
   if (!profile.data) {
     return (
       <p role="status" className="mt-8 text-ink-2">
-        Loading your details…
+        {t('my.profile.loading')}
       </p>
     )
   }
@@ -102,38 +105,38 @@ export function ProfileForm() {
       className="mt-8 flex max-w-[28rem] flex-col gap-5"
       aria-busy={isSubmitting}
     >
-      <FormAlert message={formError} />
+      <FormAlert message={formError && t(formError)} />
       {saved && (
         <p
           role="status"
           className="border-l-4 border-success bg-paper-2 px-4 py-3 text-sm text-ink"
         >
-          Your details were saved.
+          {t('my.profile.saved')}
         </p>
       )}
       <TextField
-        label="Email"
+        label={t('my.profile.email')}
         type="email"
         value={profile.data.email}
         readOnly
-        hint="Your email is your sign-in name and cannot be changed."
+        hint={t('my.profile.emailHint')}
       />
       <TextField
-        label="Full name"
+        label={t('my.profile.name')}
         autoComplete="name"
-        error={errors.fullName?.message}
+        error={fieldMessage(t, errors.fullName, { too_small: 'my.validation.fullName', too_big: 'my.validation.nameMax' })}
         {...register('fullName')}
       />
       <TextField
-        label="Phone (optional)"
+        label={t('my.profile.phone')}
         type="tel"
         autoComplete="tel"
-        hint="International format, for example +84901234567."
-        error={errors.phone?.message}
+        hint={t('my.address.phoneHint')}
+        error={fieldMessage(t, errors.phone, { custom: 'my.validation.phone' })}
         {...register('phone')}
       />
       <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-        {isSubmitting ? 'Saving…' : 'Save changes'}
+        {isSubmitting ? t('my.common.saving') : t('my.profile.save')}
       </button>
     </form>
   )

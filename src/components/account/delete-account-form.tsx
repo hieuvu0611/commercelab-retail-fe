@@ -7,30 +7,31 @@ import { useForm } from 'react-hook-form'
 import { isStaff } from '@/auth/guard'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey } from '@/i18n'
 import {
   DeleteAccountFormSchema,
   type DeleteAccountFormInput,
   type DeleteAccountFormOutput,
 } from '@/validations/account'
+import { fieldMessage } from '@/components/commons/field-message'
 
 interface ServerAnswer {
   code?: string
   fieldErrors?: Record<string, string[]>
 }
 
-const MESSAGES: Record<string, string> = {
-  STAFF_ACCOUNT_CANNOT_SELF_DELETE:
-    'Staff accounts cannot be self-deleted. Ask an access administrator to deactivate your account.',
-  TOO_MANY_ATTEMPTS: 'Too many failed attempts. Wait a few minutes and try again.',
-  SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
-  SERVICE_UNAVAILABLE:
-    'Deleting your account is temporarily unavailable. Please try again shortly.',
+const MESSAGE_KEYS: Record<string, MessageKey> = {
+  STAFF_ACCOUNT_CANNOT_SELF_DELETE: 'my.delete.staffServer',
+  TOO_MANY_ATTEMPTS: 'my.password.tooMany',
+  SESSION_EXPIRED: 'my.password.sessionExpired',
+  SERVICE_UNAVAILABLE: 'my.delete.unavailable',
 }
-const FALLBACK = 'We could not delete your account. Please try again.'
+const FALLBACK_KEY: MessageKey = 'my.delete.fallback'
 
 export function DeleteAccountForm() {
   const { data: session } = useSession()
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const [formError, setFormError] = useState<MessageKey>()
   const [deleted, setDeleted] = useState(false)
   const {
     register,
@@ -46,14 +47,13 @@ export function DeleteAccountForm() {
     return (
       <section aria-labelledby="delete-account-heading" className="max-w-[28rem]">
         <h2 id="delete-account-heading" className="text-xl text-ink">
-          Delete account
+          {t('my.delete.title')}
         </h2>
         <p
           role="status"
           className="mt-4 border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink"
         >
-          Staff accounts cannot be self-deleted. Contact an access administrator to deactivate your
-          account.
+          {t('my.delete.staffNotice')}
         </p>
       </section>
     )
@@ -77,14 +77,15 @@ export function DeleteAccountForm() {
 
     if (!response?.ok) {
       if (answer.code === 'INVALID_CURRENT_PASSWORD') {
-        setError('currentPassword', { message: 'The current password is not correct.' })
+        setError('currentPassword', { message: t('my.password.wrongCurrent') })
       } else if (answer.fieldErrors?.confirmation?.[0]) {
         setError('confirmation', { message: answer.fieldErrors.confirmation[0] })
       } else if (answer.fieldErrors?.currentPassword?.[0]) {
         setError('currentPassword', { message: answer.fieldErrors.currentPassword[0] })
       } else {
         setFormError(
-          MESSAGES[answer.code ?? ''] ?? (response ? FALLBACK : MESSAGES.SERVICE_UNAVAILABLE)
+          MESSAGE_KEYS[answer.code ?? ''] ??
+            (response ? FALLBACK_KEY : MESSAGE_KEYS.SERVICE_UNAVAILABLE)
         )
       }
       return
@@ -100,20 +101,18 @@ export function DeleteAccountForm() {
   return (
     <section aria-labelledby="delete-account-heading" className="max-w-[28rem]">
       <h2 id="delete-account-heading" className="text-xl text-ink">
-        Delete account
+        {t('my.delete.title')}
       </h2>
       <div className="mt-4 border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink-2">
-        <p className="font-label text-ink">This action is permanent and cannot be undone.</p>
+        <p className="font-label text-ink">{t('my.delete.permanent')}</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
-            Your name, email address, phone number, and saved addresses will be anonymized and you
-            will no longer be able to sign in.
+            {t('my.delete.anonymized')}
           </li>
           <li>
-            Your order history and financial ledger records are retained for 10 years without your
-            personal contact details to meet accounting and legal obligations.
+            {t('my.delete.retained')}
           </li>
-          <li>You will be signed out of all devices immediately.</li>
+          <li>{t('my.delete.signedOut')}</li>
         </ul>
       </div>
       <form
@@ -122,30 +121,29 @@ export function DeleteAccountForm() {
         className="mt-5 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
+        <FormAlert message={formError && t(formError)} />
         {deleted && (
           <p
             role="status"
             className="border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink"
           >
-            Your account was deleted and anonymized, but we could not finish signing out
-            automatically. Reload or close this tab.
+            {t('my.delete.stillSignedIn')}
           </p>
         )}
         <TextField
-          label="Current password"
+          label={t('my.password.current')}
           type="password"
           autoComplete="current-password"
-          error={errors.currentPassword?.message}
+          error={fieldMessage(t, errors.currentPassword, { too_small: 'my.validation.currentPassword' })}
           {...register('currentPassword')}
         />
         <TextField
-          label="Type DELETE to confirm"
+          label={t('my.delete.confirmLabel')}
           type="text"
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          error={errors.confirmation?.message}
+          error={fieldMessage(t, errors.confirmation, { custom: 'my.validation.confirmDelete' })}
           {...register('confirmation')}
         />
         <button
@@ -153,7 +151,7 @@ export function DeleteAccountForm() {
           disabled={isSubmitting || deleted}
           className="btn btn-primary self-start bg-error text-white"
         >
-          {isSubmitting ? 'Deleting…' : 'Delete account'}
+          {isSubmitting ? t('my.delete.deleting') : t('my.delete.title')}
         </button>
       </form>
     </section>

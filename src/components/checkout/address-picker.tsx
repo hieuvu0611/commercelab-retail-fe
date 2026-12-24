@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { createAddress } from '@/addresses/address-api'
 import { formatAddressLine } from '@/addresses/adapters'
 import { AddressForm } from '@/components/account/address-form'
+import { useI18n } from '@/i18n'
 import { MAX_ADDRESSES, type Address, type AddressInput } from '@/types/checkout'
 
 /** Choose the delivery address of the order, or save a new one without leaving checkout. */
@@ -19,6 +20,7 @@ export function AddressPicker({
   onSelect: (id: string) => void
   onCreated: (address: Address) => void
 }) {
+  const { t } = useI18n()
   const [isAdding, setIsAdding] = useState(false)
   const showForm = isAdding || addresses.length === 0
 
@@ -31,11 +33,11 @@ export function AddressPicker({
   return (
     <section aria-labelledby="address-heading">
       <h2 id="address-heading" className="text-xl">
-        Delivery address
+        {t('shop.address.heading')}
       </h2>
       {addresses.length > 0 && (
         <fieldset className="mt-3 flex flex-col gap-2">
-          <legend className="sr-only">Choose a delivery address</legend>
+          <legend className="sr-only">{t('shop.address.choose')}</legend>
           {addresses.map((address) => (
             <label
               key={address.id}
@@ -53,7 +55,7 @@ export function AddressPicker({
                   {address.recipient}
                   {address.isDefault && (
                     <span className="ml-2 border border-rule-2 px-1.5 text-xs font-normal">
-                      Default
+                      {t('shop.address.default')}
                     </span>
                   )}
                 </span>
@@ -67,11 +69,11 @@ export function AddressPicker({
       {showForm ? (
         <div className="mt-4">
           <h3 className="font-label text-ink">
-            {addresses.length === 0 ? 'Add a delivery address' : 'New address'}
+            {t(addresses.length === 0 ? 'shop.address.addHeading' : 'shop.address.newHeading')}
           </h3>
           <div className="mt-3">
             <AddressForm
-              submitLabel="Save and use this address"
+              submitLabel={t('shop.address.save')}
               onSubmit={save}
               onCancel={addresses.length > 0 ? () => setIsAdding(false) : undefined}
             />
@@ -85,11 +87,11 @@ export function AddressPicker({
               onClick={() => setIsAdding(true)}
               className="font-label min-h-11 underline"
             >
-              Add a new address
+              {t('shop.address.add')}
             </button>
           )}
           <Link href="/account/addresses" className="font-label min-h-11 py-3 text-sm underline">
-            Manage addresses
+            {t('shop.address.manage')}
           </Link>
         </div>
       )}

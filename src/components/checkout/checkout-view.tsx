@@ -11,7 +11,6 @@ import {
   describeQuoteChange,
   isQuoteExpired,
   secondsLeft,
-  voucherMessage,
 } from '@/checkout/quote-state'
 import { useNow } from '@/checkout/use-now'
 import { forgetKey, keyForQuote } from '@/orders/idempotency'
@@ -20,28 +19,33 @@ import { ORDERS_KEY, listOrders, placeOrder } from '@/orders/order-api'
 import { ACTIVE_PROMOTIONS_KEY, listActivePromotions } from '@/vouchers/promotions-api'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
-import { useI18n } from '@/i18n'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { Address, Quote } from '@/types/checkout'
 import { AddressPicker } from './address-picker'
 import { QuoteSummary } from './quote-summary'
-import { VoucherBox } from './voucher-box'
+import { VoucherBox, voucherMessageKey } from './voucher-box'
+
+interface QuoteNotice {
+  isExpired: boolean
+  change: { key: MessageKey; from: number; to: number } | null
+}
 
 interface QuoteProblem {
-  message: string
+  messageKey: MessageKey
   /** The customer has to fix the cart rather than retry. */
   needsCart: boolean
 }
 
 function problemFrom(error: unknown): QuoteProblem {
   const code = error instanceof ApiError ? error.code : ''
-  if (code === 'CART_EMPTY') return { message: 'Your cart is empty.', needsCart: true }
+  if (code === 'CART_EMPTY') return { messageKey: 'shop.checkout.cartEmpty', needsCart: true }
   if (code === 'SKU_NOT_ORDERABLE')
     return {
-      message: 'An item in your cart can no longer be ordered. Please review your cart.',
+      messageKey: 'shop.checkout.itemNotOrderable',
       needsCart: true,
     }
-  return { message: 'We could not price your order. Please try again.', needsCart: false }
+  return { messageKey: 'shop.checkout.priceFailed', needsCart: false }
 }
 
 /** Checkout review: address, voucher and a five-minute quote that has to be accepted again when anything changes. */
@@ -60,12 +64,12 @@ export function CheckoutView() {
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [voucher, setVoucher] = useState<string | null>(null)
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([])
-  const [voucherRefusal, setVoucherRefusal] = useState<string>()
+  const [voucherRefusal, setVoucherRefusal] = useState<MessageKey>()
   const [quote, setQuote] = useState<Quote | null>(null)
   const [problem, setProblem] = useState<QuoteProblem | null>(null)
   const [isPricing, setIsPricing] = useState(false)
   const [acceptedId, setAcceptedId] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<QuoteNotice | null>(null)
   const [isPlacing, setIsPlacing] = useState(false)
   const [orderProblem, setOrderProblem] = useState<PlaceOrderProblem | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<'PREPAID' | 'COD'>('PREPAID')
@@ -130,13 +134,21 @@ export function CheckoutView() {
       })
       if (mine !== ticket.current) return
       const { quote: previous, acceptedId: accepted } = latest.current
-      const change = previous ? describeQuoteChange(previous, next) : null
+      const change =
+        previous && describeQuoteChange(previous, next)
+          ? {
+              key:
+                previous.totalPayableVnd === next.totalPayableVnd
+                  ? ('shop.checkout.linesChanged' as const)
+                  : ('shop.checkout.totalChanged' as const),
+              from: previous.totalPayableVnd,
+              to: next.totalPayableVnd,
+            }
+          : null
       if (previous && isQuoteExpired(previous, Date.now())) {
-        setNotice(
-          `Your quote expired and was refreshed. ${change ?? 'Nothing else changed.'} Please accept it again.`
-        )
+        setNotice({ isExpired: true, change })
       } else if (previous && accepted === previous.quoteId && change) {
-        setNotice(`${change} Please accept it again.`)
+        setNotice({ isExpired: false, change })
       } else {
         setNotice(null)
       }
@@ -147,12 +159,12 @@ export function CheckoutView() {
       const code = error instanceof ApiError ? error.code : ''
       setQuote(null)
       if (code.startsWith('VOUCHER_')) {
-        setVoucherRefusal(voucherMessage(code))
+        setVoucherRefusal(voucherMessageKey(code))
         setVoucher(null)
       } else if (code === 'ADDRESS_NOT_FOUND') {
         void queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY })
         setProblem({
-          message: 'That address is no longer available. Choose another one.',
+          messageKey: 'shop.checkout.addressGone',
           needsCart: false,
         })
       } else {
@@ -185,27 +197,38 @@ export function CheckoutView() {
   if (isCartLoading || addresses.isPending)
     return (
       <p role="status" className="mt-8 text-ink-2">
-        Loading checkout…
+        {t('shop.checkout.loading')}
       </p>
     )
   if (isEmpty)
     return (
       <div className="mt-6 max-w-[40rem] border-t border-rule-2 bg-paper-2 px-6 py-8">
-        <p className="font-label text-lg text-ink">Your cart is empty</p>
-        <p className="mt-2 text-ink-2">Add something to your cart before checking out.</p>
+        <p className="font-label text-lg text-ink">{t('shop.cart.emptyTitle')}</p>
+        <p className="mt-2 text-ink-2">{t('shop.checkout.emptyHint')}</p>
         <Link href="/" className="btn btn-primary mt-4">
-          Continue shopping
+          {t('shop.cart.continue')}
         </Link>
       </div>
     )
   if (addresses.isError)
     return (
       <div className="mt-6">
-        <FormAlert message="We could not load your addresses. Please reload the page." />
+        <FormAlert message={t('shop.checkout.addressLoadFailed')} />
       </div>
     )
 
   const isAccepted = quote !== null && acceptedId === quote.quoteId && !isExpired
+  const changeText =
+    notice?.change &&
+    t(notice.change.key, {
+      from: formatVnd(notice.change.from),
+      to: formatVnd(notice.change.to),
+    })
+  const noticeText =
+    notice &&
+    t(notice.isExpired ? 'shop.checkout.expiredRefreshed' : 'shop.checkout.acceptAgain', {
+      change: changeText ?? t('shop.checkout.nothingChanged'),
+    })
 
   return (
     <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -221,7 +244,7 @@ export function CheckoutView() {
         />
         <VoucherBox
           applied={voucher}
-          externalMessage={voucherRefusal}
+          externalMessage={voucherRefusal && t(voucherRefusal)}
           onApply={(code) => {
             setVoucherRefusal(undefined)
             setVoucher(code)
@@ -237,7 +260,7 @@ export function CheckoutView() {
             className="flex flex-col gap-2 rounded border border-rule-2 bg-paper-2 p-4 text-sm"
           >
             <h2 id="promo-campaigns-heading" className="font-label text-base text-ink">
-              Promotion campaigns
+              {t('shop.checkout.campaigns')}
             </h2>
             <ul className="flex flex-col gap-2">
               {activePromotions.data.map((camp) => {
@@ -264,11 +287,15 @@ export function CheckoutView() {
                         </span>
                         <p className="text-xs text-muted">
                           {camp.discountType === 'PERCENT'
-                            ? `${camp.discountValue}% off`
-                            : `${formatVnd(camp.discountValue)} off`}
-                          {camp.minOrderVnd > 0 ? ` · Min ${formatVnd(camp.minOrderVnd)}` : ''}
-                          {camp.autoApply ? ' · Auto-applied' : ''}
-                          {camp.stackable ? ' · Stackable' : ' · Exclusive'}
+                            ? t('shop.checkout.percentOff', { value: camp.discountValue })
+                            : t('shop.checkout.amountOff', {
+                                amount: formatVnd(camp.discountValue),
+                              })}
+                          {camp.minOrderVnd > 0
+                            ? ` · ${t('shop.checkout.minOrder', { amount: formatVnd(camp.minOrderVnd) })}`
+                            : ''}
+                          {camp.autoApply ? ` · ${t('shop.checkout.autoApplied')}` : ''}
+                          {` · ${t(camp.stackable ? 'shop.checkout.stackable' : 'shop.checkout.exclusive')}`}
                         </p>
                       </div>
                     </label>
@@ -315,7 +342,7 @@ export function CheckoutView() {
               )}
               {codVelocityExceeded && (
                 <p className="mt-1 text-xs text-error font-medium" role="alert">
-                  You already have {activeCodCount} active COD orders in transit (max 2 allowed). Please choose prepaid payment.
+                  {t('shop.checkout.codVelocity', { count: activeCodCount })}
                 </p>
               )}
             </div>
@@ -323,24 +350,24 @@ export function CheckoutView() {
         </fieldset>
         <p className="text-sm text-muted">
           <Link href="/cart" className="underline">
-            Edit your cart
+            {t('shop.checkout.editCart')}
           </Link>
-          . Nothing is reserved until you place the order. Items from WH-HCM-01 and WH-HN-01 may arrive in up to 2 separate parcels at no extra shipping fee.
+          {t('shop.checkout.reserveNote')}
         </p>
       </div>
 
       <div className="flex flex-col gap-4" aria-busy={isPricing}>
-        {notice && (
+        {noticeText && (
           <p role="alert" className="border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink">
-            {notice}
+            {noticeText}
           </p>
         )}
         {problem && (
           <div>
-            <FormAlert message={problem.message} />
+            <FormAlert message={t(problem.messageKey)} />
             {problem.needsCart ? (
               <Link href="/cart" className="btn btn-secondary mt-3">
-                Back to cart
+                {t('shop.checkout.backToCart')}
               </Link>
             ) : (
               addressId && (
@@ -349,14 +376,14 @@ export function CheckoutView() {
                   onClick={() => void requestQuote()}
                   className="btn btn-secondary mt-3"
                 >
-                  Try again
+                  {t('shop.tryAgain')}
                 </button>
               )
             )}
           </div>
         )}
         {!addressId && !problem && (
-          <p className="text-ink-2">Add a delivery address to see your quote.</p>
+          <p className="text-ink-2">{t('shop.checkout.needAddress')}</p>
         )}
         {quote && <QuoteSummary quote={quote} secondsLeft={remaining} />}
         {quote && isExpired && (
@@ -365,7 +392,7 @@ export function CheckoutView() {
               role="alert"
               className="border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink"
             >
-              This quote has expired. Prices and stock may have changed, so we need a new quote.
+              {t('shop.checkout.expiredNotice')}
             </p>
             <button
               type="button"
@@ -373,7 +400,7 @@ export function CheckoutView() {
               onClick={() => void requestQuote()}
               className="btn btn-primary mt-3 w-full"
             >
-              {isPricing ? 'Getting a new quote…' : 'Get a new quote'}
+              {t(isPricing ? 'shop.checkout.gettingQuote' : 'shop.checkout.getQuote')}
             </button>
           </div>
         )}
@@ -384,7 +411,7 @@ export function CheckoutView() {
             onClick={() => setAcceptedId(quote.quoteId)}
             className="btn btn-primary w-full"
           >
-            Accept quote
+            {t('shop.checkout.acceptQuote')}
           </button>
         )}
         {isAccepted && quote && (
@@ -412,11 +439,11 @@ export function CheckoutView() {
                 }}
                 className="btn btn-primary w-full"
               >
-                Get a new quote
+                {t('shop.checkout.getQuote')}
               </button>
             ) : orderProblem?.kind === 'cart' ? (
               <Link href="/cart" className="btn btn-secondary">
-                Back to cart
+                {t('shop.checkout.backToCart')}
               </Link>
             ) : (
               <button
@@ -425,7 +452,13 @@ export function CheckoutView() {
                 onClick={() => void submitOrder(quote)}
                 className="btn btn-primary w-full"
               >
-                {isPlacing ? 'Placing your order…' : orderProblem ? 'Try again' : 'Place order'}
+                {t(
+                  isPlacing
+                    ? 'shop.checkout.placing'
+                    : orderProblem
+                      ? 'shop.tryAgain'
+                      : 'shop.checkout.placeOrder'
+                )}
               </button>
             )}
           </div>

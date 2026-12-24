@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useI18n } from '@/i18n'
 
 const FOCUSABLE = 'button:not([disabled]), select:not([disabled]), textarea:not([disabled])'
 
@@ -12,7 +13,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   isBusy = false,
   onConfirm,
   onCancel,
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -77,10 +79,10 @@ export function ConfirmDialog({
         <div className="mt-3 text-ink-2">{children}</div>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button ref={cancelRef} type="button" onClick={onCancel} className="btn btn-secondary">
-            {cancelLabel}
+            {cancelLabel ?? t('shop.dialog.cancel')}
           </button>
           <button type="button" disabled={isBusy} onClick={onConfirm} className="btn btn-primary">
-            {isBusy ? 'Working…' : confirmLabel}
+            {isBusy ? t('shop.dialog.working') : confirmLabel}
           </button>
         </div>
       </div>

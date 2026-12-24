@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useCart } from '@/cart/cart-context'
 import { AvailabilityBadge } from './availability-badge'
 import { formatVnd } from '@/catalog/money'
+import { useI18n } from '@/i18n'
 import {
   defaultSelection,
   isOptionAvailable,
@@ -19,7 +20,8 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   const [selection, setSelection] = useState(() => defaultSelection(product.skus))
   const [imageIndex, setImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(MIN_QUANTITY)
-  const [cartNotice, setCartNotice] = useState<string>()
+  const [cartNotice, setCartNotice] = useState<{ quantity: number; name: string }>()
+  const { t } = useI18n()
   const { addItem, openDrawer, error: cartError } = useCart()
   const sku = resolveSku(product.skus, product.variantAxes, selection)
   const image = product.images[imageIndex]
@@ -41,7 +43,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
       unitPriceVnd: sku.unitPriceVnd,
     })
     if (!isAdded) return
-    setCartNotice(`Added ${quantity} × ${product.name} to your cart.`)
+    setCartNotice({ quantity, name: product.name })
     openDrawer()
   }
 
@@ -63,12 +65,12 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
           )}
         </div>
         {product.images.length > 1 && (
-          <ul aria-label="Product images" className="mt-3 flex gap-2">
+          <ul aria-label={t('shop.product.images')} className="mt-3 flex gap-2">
             {product.images.map((entry, index) => (
               <li key={entry.id}>
                 <button
                   type="button"
-                  aria-label={`Show image ${index + 1}`}
+                  aria-label={t('shop.product.showImage', { number: index + 1 })}
                   aria-current={index === imageIndex}
                   onClick={() => setImageIndex(index)}
                   className="rounded-control size-16 overflow-hidden border border-rule-2 aria-[current=true]:border-ink aria-[current=true]:border-2"
@@ -88,12 +90,12 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
         <p className="mt-3 max-w-[60ch] text-ink-2">{product.description}</p>
 
         <p className="font-label mt-6 text-2xl text-ink" aria-live="polite">
-          {sku ? formatVnd(sku.unitPriceVnd) : 'Choose a combination'}
-          {sku && <span className="ml-2 text-sm font-normal text-muted">incl. VAT</span>}
+          {sku ? formatVnd(sku.unitPriceVnd) : t('shop.product.chooseCombination')}
+          {sku && <span className="ml-2 text-sm font-normal text-muted">{t('shop.product.inclVat')}</span>}
         </p>
         <div className="mt-1" aria-live="polite">
           {availability === 'unknown' ? (
-            <p className="text-sm text-muted">Availability is confirmed at checkout.</p>
+            <p className="text-sm text-muted">{t('shop.product.availabilityUnknown')}</p>
           ) : (
             <AvailabilityBadge state={availability} />
           )}
@@ -133,12 +135,12 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
         <div className="mt-6 flex flex-wrap items-end gap-4">
           <div>
             <label htmlFor="quantity" className="font-label block text-sm text-ink">
-              Quantity
+              {t('shop.product.quantity')}
             </label>
             <div className="mt-1 flex">
               <button
                 type="button"
-                aria-label="Decrease quantity"
+                aria-label={t('shop.product.decrease')}
                 disabled={quantity <= MIN_QUANTITY}
                 onClick={() => setQuantity(clamp(quantity - 1))}
                 className="btn btn-secondary px-3"
@@ -156,7 +158,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               />
               <button
                 type="button"
-                aria-label="Increase quantity"
+                aria-label={t('shop.product.increase')}
                 disabled={quantity >= MAX_QUANTITY}
                 onClick={() => setQuantity(clamp(quantity + 1))}
                 className="btn btn-secondary px-3"
@@ -172,13 +174,11 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
             aria-describedby="cart-note"
             onClick={() => void addToCart()}
           >
-            Add to cart
+            {t('shop.product.addToCart')}
           </button>
         </div>
         <p id="cart-note" className="mt-2 text-sm text-muted">
-          {isOut
-            ? 'This variant is out of stock.'
-            : 'Adding to your cart does not reserve the item.'}
+          {t(isOut ? 'shop.product.variantOut' : 'shop.product.noReserve')}
         </p>
         {cartError && (
           <p role="alert" className="mt-2 text-sm text-error">
@@ -187,14 +187,14 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
         )}
         {cartNotice && !isOut && (
           <p role="status" className="mt-2 text-sm text-ink">
-            {cartNotice}
+            {t('shop.product.added', cartNotice)}
           </p>
         )}
         {sku && <p className="mt-4 text-sm text-muted">SKU {sku.skuId}</p>}
 
-        <h2 className="mt-10 text-xl">Specifications</h2>
+        <h2 className="mt-10 text-xl">{t('shop.product.specifications')}</h2>
         <table className="mt-3 w-full max-w-[32rem] border-collapse text-left text-sm">
-          <caption className="sr-only">Specifications</caption>
+          <caption className="sr-only">{t('shop.product.specifications')}</caption>
           <tbody>
             {Object.entries(product.specs).map(([name, value]) => (
               <tr key={name} className="border-b border-rule">

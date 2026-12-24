@@ -33,10 +33,10 @@ export async function getStaffOrder(orderId: string): Promise<StaffOrderDetail> 
 }
 
 export const STAFF_CANCEL_REASONS = [
-  { code: 'CUSTOMER_REQUEST', label: 'Customer asked to cancel' },
-  { code: 'CUSTOMER_REFUSED', label: 'Customer refused or absent' },
-  { code: 'SELLER_FAULT', label: 'Seller fault' },
-  { code: 'STOCK_SHORTAGE', label: 'Stock shortage' },
+  { code: 'CUSTOMER_REQUEST' },
+  { code: 'CUSTOMER_REFUSED' },
+  { code: 'SELLER_FAULT' },
+  { code: 'STOCK_SHORTAGE' },
 ] as const
 export type StaffCancelReason = (typeof STAFF_CANCEL_REASONS)[number]['code']
 

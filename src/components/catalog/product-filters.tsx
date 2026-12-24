@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/i18n'
 import type { ProductListParams } from '@/types/catalog'
 
 interface ProductFiltersProps {
@@ -14,6 +15,8 @@ const inputClass =
   'h-11 w-full min-w-0 border border-rule-2 bg-paper px-3 text-ink focus-visible:border-ink'
 
 export function ProductFilters({ state, facets, onChange, onClear }: ProductFiltersProps) {
+  const { t } = useI18n()
+
   function toggle(axis: string, value: string) {
     const current = state.attrs?.[axis] ?? []
     const next = current.includes(value)
@@ -48,30 +51,30 @@ export function ProductFilters({ state, facets, onChange, onClear }: ProductFilt
         className="flex flex-col gap-2"
       >
         <fieldset className="flex flex-col gap-2">
-          <legend className="font-label mb-2 text-ink">Price (VND, incl. VAT)</legend>
+          <legend className="font-label mb-2 text-ink">{t('shop.filters.price')}</legend>
           <label className="text-sm text-ink-2">
-            <span className="sr-only">Minimum price</span>
+            <span className="sr-only">{t('shop.filters.minPrice')}</span>
             <input
               name="minPrice"
               inputMode="numeric"
-              placeholder="From"
+              placeholder={t('shop.filters.from')}
               defaultValue={state.minPrice ?? ''}
               className={inputClass}
             />
           </label>
           <label className="text-sm text-ink-2">
-            <span className="sr-only">Maximum price</span>
+            <span className="sr-only">{t('shop.filters.maxPrice')}</span>
             <input
               name="maxPrice"
               inputMode="numeric"
-              placeholder="To"
+              placeholder={t('shop.filters.to')}
               defaultValue={state.maxPrice ?? ''}
               className={inputClass}
             />
           </label>
         </fieldset>
         <button type="submit" className="btn btn-secondary">
-          Apply price
+          {t('shop.filters.applyPrice')}
         </button>
       </form>
 
@@ -97,7 +100,7 @@ export function ProductFilters({ state, facets, onChange, onClear }: ProductFilt
         onClick={onClear}
         className="font-label min-h-11 text-left text-ink underline"
       >
-        Clear all filters
+        {t('shop.filters.clear')}
       </button>
     </div>
   )

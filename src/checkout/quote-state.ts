@@ -31,15 +31,3 @@ export function describeQuoteChange(previous: Quote, next: Quote): string | null
   }
   return 'The quote changed. Please review the lines before accepting.'
 }
-
-const VOUCHER_MESSAGES: Record<string, string> = {
-  VOUCHER_NOT_FOUND: 'We do not recognise this voucher code.',
-  VOUCHER_NOT_ACTIVE: 'This voucher is not active.',
-  VOUCHER_NOT_STARTED: 'This voucher is not valid yet.',
-  VOUCHER_EXPIRED: 'This voucher has expired.',
-  VOUCHER_EXHAUSTED: 'This voucher has been fully used.',
-  VOUCHER_LIMIT_REACHED: 'You have already used this voucher the allowed number of times.',
-}
-
-export const voucherMessage = (reason: string): string =>
-  VOUCHER_MESSAGES[reason] ?? 'This voucher cannot be used.'

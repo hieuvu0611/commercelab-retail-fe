@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { clampQuantity } from '@/cart/quantity'
+import { useI18n } from '@/i18n'
 import { MAX_QUANTITY, MIN_QUANTITY } from '@/types/cart'
 
 /** Minus, number and plus controls for a cart line; typed values are applied on blur or Enter. */
@@ -17,6 +18,7 @@ export function QuantityStepper({
   disabled?: boolean
   onChange: (quantity: number) => void
 }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(String(value))
   useEffect(() => setDraft(String(value)), [value])
 
@@ -27,10 +29,10 @@ export function QuantityStepper({
   }
 
   return (
-    <div className="flex" role="group" aria-label={`Quantity of ${label}`}>
+    <div className="flex" role="group" aria-label={t('shop.cart.quantityOf', { name: label })}>
       <button
         type="button"
-        aria-label={`Decrease quantity of ${label}`}
+        aria-label={t('shop.cart.decreaseOf', { name: label })}
         disabled={disabled || value <= MIN_QUANTITY}
         onClick={() => onChange(value - 1)}
         className="btn btn-secondary px-3"
@@ -39,7 +41,7 @@ export function QuantityStepper({
       </button>
       <input
         inputMode="numeric"
-        aria-label={`Quantity of ${label}`}
+        aria-label={t('shop.cart.quantityOf', { name: label })}
         value={draft}
         disabled={disabled}
         onChange={(event) => setDraft(event.target.value)}
@@ -49,7 +51,7 @@ export function QuantityStepper({
       />
       <button
         type="button"
-        aria-label={`Increase quantity of ${label}`}
+        aria-label={t('shop.cart.increaseOf', { name: label })}
         disabled={disabled || value >= MAX_QUANTITY}
         onClick={() => onChange(value + 1)}
         className="btn btn-secondary px-3"

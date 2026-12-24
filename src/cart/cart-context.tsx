@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useI18n, type MessageKey, type TranslationParams } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { Cart, GuestCartLine } from '@/types/cart'
 import { deleteCartItem, getCart, mergeGuestCart, putCartItem } from './cart-api'
@@ -56,15 +57,19 @@ export function useCart(): CartContextValue {
   return value
 }
 
-function failureMessage(error: unknown): string {
+type Message = { key: MessageKey; params?: TranslationParams } | { text: string }
+
+function failureMessage(error: unknown): Message {
   if (
     error instanceof ApiError &&
     (error.code === 'SKU_NOT_FOUND' || error.code === 'SKU_NOT_ORDERABLE')
   )
-    return 'This item is no longer available.'
-  if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0)
-    return Object.values(error.fieldErrors)[0]?.[0] ?? 'We could not update your cart.'
-  return 'We could not update your cart. Please try again.'
+    return { key: 'shop.cart.itemGone' }
+  if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
+    const text = Object.values(error.fieldErrors)[0]?.[0]
+    return text === undefined ? { key: 'shop.cart.updateFailed' } : { text }
+  }
+  return { key: 'shop.cart.updateRetry' }
 }
 
 /** Runs `task` under a cross-tab lock when the browser has one, so two tabs never merge the same guest cart. */
@@ -79,12 +84,13 @@ async function withMergeLock(task: () => Promise<void>): Promise<void> {
 export function CartProvider({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession()
   const queryClient = useQueryClient()
+  const { t } = useI18n()
   const userId = session?.user?.id
   const isSignedIn =
     status === 'authenticated' && Boolean(session?.accessToken) && !session?.error && !!userId
   const [guestLines, setGuestLines] = useState<GuestCartLine[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<Message | null>(null)
+  const [notice, setNotice] = useState<Message | null>(null)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const mergedFor = useRef<string | null>(null)
 
@@ -120,16 +126,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setGuestLines([])
         setNotice(
           skipped.length > 0
-            ? `${skipped.length} item${skipped.length === 1 ? '' : 's'} from your earlier cart ${
-                skipped.length === 1 ? 'is' : 'are'
-              } no longer available and was left out.`
-            : 'The items you added before signing in are now in your cart.'
+            ? {
+                key: skipped.length === 1 ? 'shop.cart.skippedOne' : 'shop.cart.skippedMany',
+                params: { count: skipped.length },
+              }
+            : { key: 'shop.cart.merged' }
         )
         await queryClient.invalidateQueries({ queryKey: ['cart'] })
       } catch {
-        setNotice(
-          'We could not move the items you added before signing in. They are still saved on this device.'
-        )
+        setNotice({ key: 'shop.cart.mergeFailed' })
       }
     })
   }, [isSignedIn, userId, queryClient])
@@ -198,13 +203,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [isSignedIn, changeGuest, refresh]
   )
 
+  const toText = useCallback(
+    (message: Message | null) =>
+      message && ('key' in message ? t(message.key, message.params) : message.text),
+    [t]
+  )
+
   const value = useMemo<CartContextValue>(
     () => ({
       cart,
       isSignedIn,
       isLoading: isSignedIn && accountCart.isPending,
-      error: error ?? (accountCart.isError ? 'We could not load your cart. Please reload.' : null),
-      notice,
+      error: toText(error ?? (accountCart.isError ? { key: 'shop.cart.loadFailed' } : null)),
+      notice: toText(notice),
       dismissNotice: () => setNotice(null),
       addItem,
       setQuantity,
@@ -224,6 +235,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuantity,
       removeItem,
       isDrawerOpen,
+      toText,
     ]
   )
 

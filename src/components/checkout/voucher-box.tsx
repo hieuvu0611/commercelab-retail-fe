@@ -2,10 +2,22 @@
 
 import { useState } from 'react'
 import { checkVoucher } from '@/checkout/checkout-api'
-import { voucherMessage } from '@/checkout/quote-state'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey, type TranslationParams } from '@/i18n'
 
-type Feedback = { kind: 'ok' | 'error'; text: string }
+type Feedback = { kind: 'ok' | 'error'; key: MessageKey; params?: TranslationParams }
+
+const VOUCHER_MESSAGE_KEYS: Record<string, MessageKey> = {
+  VOUCHER_NOT_FOUND: 'shop.voucher.notFound',
+  VOUCHER_NOT_ACTIVE: 'shop.voucher.notActive',
+  VOUCHER_NOT_STARTED: 'shop.voucher.notStarted',
+  VOUCHER_EXPIRED: 'shop.voucher.expired',
+  VOUCHER_EXHAUSTED: 'shop.voucher.exhausted',
+  VOUCHER_LIMIT_REACHED: 'shop.voucher.limitReached',
+}
+
+export const voucherMessageKey = (reason: string): MessageKey =>
+  VOUCHER_MESSAGE_KEYS[reason] ?? 'shop.voucher.unusable'
 
 /** One voucher per order. Checking a code reserves nothing; the quote applies it. */
 export function VoucherBox({
@@ -20,6 +32,7 @@ export function VoucherBox({
   /** A refusal that came back with the quote (the code stopped being valid meanwhile). */
   externalMessage?: string
 }) {
+  const { t } = useI18n()
   const [code, setCode] = useState('')
   const [isChecking, setIsChecking] = useState(false)
   const [feedback, setFeedback] = useState<Feedback>()
@@ -28,7 +41,7 @@ export function VoucherBox({
     event.preventDefault()
     const trimmed = code.trim()
     if (!trimmed) {
-      setFeedback({ kind: 'error', text: 'Enter a voucher code.' })
+      setFeedback({ kind: 'error', key: 'shop.voucher.enter' })
       return
     }
     setIsChecking(true)
@@ -40,25 +53,29 @@ export function VoucherBox({
         setCode('')
         setFeedback({
           kind: 'ok',
-          text: `${result.code} applies: ${result.discountPct}% off the goods. Nothing is reserved until you order.`,
+          key: 'shop.voucher.applies',
+          params: { code: result.code, percent: result.discountPct },
         })
       } else {
-        setFeedback({ kind: 'error', text: voucherMessage(result.reason) })
+        setFeedback({ kind: 'error', key: voucherMessageKey(result.reason) })
       }
     } catch {
-      setFeedback({ kind: 'error', text: 'We could not check this voucher. Please try again.' })
+      setFeedback({ kind: 'error', key: 'shop.voucher.checkFailed' })
     } finally {
       setIsChecking(false)
     }
   }
 
-  const message =
-    feedback ?? (externalMessage ? { kind: 'error' as const, text: externalMessage } : undefined)
+  const message = feedback
+    ? { kind: feedback.kind, text: t(feedback.key, feedback.params) }
+    : externalMessage
+      ? { kind: 'error' as const, text: externalMessage }
+      : undefined
 
   return (
     <section aria-labelledby="voucher-heading">
       <h2 id="voucher-heading" className="text-xl">
-        Voucher
+        {t('shop.voucher.heading')}
       </h2>
       {applied ? (
         <p className="mt-3 flex flex-wrap items-center gap-3 text-ink">
@@ -68,14 +85,14 @@ export function VoucherBox({
             onClick={onRemove}
             className="font-label min-h-11 text-sm underline"
           >
-            Remove voucher
+            {t('shop.voucher.remove')}
           </button>
         </p>
       ) : (
         <form onSubmit={apply} noValidate className="mt-3 flex max-w-[28rem] items-end gap-2">
           <div className="flex-1">
             <TextField
-              label="Voucher code"
+              label={t('shop.voucher.code')}
               value={code}
               autoComplete="off"
               onChange={(event) => setCode(event.target.value)}
@@ -83,7 +100,7 @@ export function VoucherBox({
             />
           </div>
           <button type="submit" disabled={isChecking} className="btn btn-secondary">
-            {isChecking ? 'Checking…' : 'Apply'}
+            {t(isChecking ? 'shop.voucher.checking' : 'shop.voucher.apply')}
           </button>
         </form>
       )}

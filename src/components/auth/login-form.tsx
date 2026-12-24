@@ -10,6 +10,7 @@ import { TextField } from '@/components/forms/text-field'
 import { isStaff } from '@/auth/guard'
 import { STOREFRONT_ROUTES } from '@/configs/navigation'
 import { useI18n, type MessageKey } from '@/i18n'
+import { fieldMessage } from '@/components/commons/field-message'
 import { safeCallbackUrl } from '@/utils/safe-redirect'
 import { LoginFormSchema, type LoginFormInput } from '@/validations/auth'
 import { FormAlert } from './form-alert'
@@ -154,14 +155,14 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           inputMode="email"
-          error={errors.email?.message}
+          error={fieldMessage(t, errors.email, { too_small: 'auth.validation.enterEmail', invalid_format: 'auth.validation.email' })}
           {...register('email')}
         />
         <TextField
           label={t('auth.password')}
           type="password"
           autoComplete="current-password"
-          error={errors.password?.message}
+          error={fieldMessage(t, errors.password, { too_small: 'auth.validation.enterPassword' })}
           {...register('password')}
         />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">

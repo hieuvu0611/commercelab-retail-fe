@@ -6,24 +6,26 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ChangePasswordFormSchema, type ChangePasswordFormInput } from '@/validations/account'
+import { fieldMessage } from '@/components/commons/field-message'
 
 interface ServerAnswer {
   code?: string
   fieldErrors?: Record<string, string[]>
 }
 
-const MESSAGES: Record<string, string> = {
-  TOO_MANY_ATTEMPTS: 'Too many failed attempts. Wait a few minutes and try again.',
-  SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
-  SERVICE_UNAVAILABLE:
-    'Changing your password is temporarily unavailable. Please try again shortly.',
+const MESSAGE_KEYS: Record<string, MessageKey> = {
+  TOO_MANY_ATTEMPTS: 'my.password.tooMany',
+  SESSION_EXPIRED: 'my.password.sessionExpired',
+  SERVICE_UNAVAILABLE: 'my.password.unavailable',
 }
-const FALLBACK = 'We could not change your password. Please try again.'
+const FALLBACK_KEY: MessageKey = 'my.password.fallback'
 
 export function ChangePasswordForm() {
   const { data: session } = useSession()
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const [formError, setFormError] = useState<MessageKey>()
   const [done, setDone] = useState(false)
   const {
     register,
@@ -54,12 +56,13 @@ export function ChangePasswordForm() {
 
     if (!response?.ok) {
       if (answer.code === 'INVALID_CURRENT_PASSWORD') {
-        setError('currentPassword', { message: 'The current password is not correct.' })
+        setError('currentPassword', { message: t('my.password.wrongCurrent') })
       } else if (answer.fieldErrors?.newPassword?.[0]) {
         setError('newPassword', { message: answer.fieldErrors.newPassword[0] })
       } else {
         setFormError(
-          MESSAGES[answer.code ?? ''] ?? (response ? FALLBACK : MESSAGES.SERVICE_UNAVAILABLE)
+          MESSAGE_KEYS[answer.code ?? ''] ??
+            (response ? FALLBACK_KEY : MESSAGE_KEYS.SERVICE_UNAVAILABLE)
         )
       }
       return
@@ -73,9 +76,7 @@ export function ChangePasswordForm() {
       : undefined
     reset()
     if (!result || result.error || !result.ok) {
-      setFormError(
-        'Your password was changed, but we could not keep you signed in. Please sign in again.'
-      )
+      setFormError('my.password.signInAgain')
       return
     }
     setDone(true)
@@ -88,40 +89,40 @@ export function ChangePasswordForm() {
       className="mt-8 flex max-w-[28rem] flex-col gap-5"
       aria-busy={isSubmitting}
     >
-      <p className="text-ink-2">Changing your password signs you out of every other device.</p>
-      <FormAlert message={formError} />
+      <p className="text-ink-2">{t('my.password.intro')}</p>
+      <FormAlert message={formError && t(formError)} />
       {done && (
         <p
           role="status"
           className="border-l-4 border-success bg-paper-2 px-4 py-3 text-sm text-ink"
         >
-          Your password was changed. Other devices were signed out.
+          {t('my.password.done')}
         </p>
       )}
       <TextField
-        label="Current password"
+        label={t('my.password.current')}
         type="password"
         autoComplete="current-password"
-        error={errors.currentPassword?.message}
+        error={fieldMessage(t, errors.currentPassword, { too_small: 'my.validation.currentPassword' })}
         {...register('currentPassword')}
       />
       <TextField
-        label="New password"
+        label={t('my.password.new')}
         type="password"
         autoComplete="new-password"
-        hint="At least 10 characters."
-        error={errors.newPassword?.message}
+        hint={t('my.password.hint')}
+        error={fieldMessage(t, errors.newPassword, { too_small: 'my.validation.passwordMin', too_big: 'my.validation.passwordMax', custom: 'my.validation.passwordSame' })}
         {...register('newPassword')}
       />
       <TextField
-        label="Repeat new password"
+        label={t('my.password.repeat')}
         type="password"
         autoComplete="new-password"
-        error={errors.confirmPassword?.message}
+        error={fieldMessage(t, errors.confirmPassword, { too_small: 'my.validation.repeatNew', custom: 'my.validation.passwordMismatch' })}
         {...register('confirmPassword')}
       />
       <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-        {isSubmitting ? 'Changing…' : 'Change password'}
+        {isSubmitting ? t('my.password.changing') : t('my.password.change')}
       </button>
     </form>
   )

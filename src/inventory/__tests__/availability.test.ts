@@ -5,7 +5,7 @@ import {
   toMovement,
   summarizeAvailability,
 } from '../adapters'
-import { availabilityLabel, stateFromAvailable } from '../availability'
+import { stateFromAvailable } from '../availability'
 
 describe('availability adapters', () => {
   it('accepts the three states in any case and maps everything else to unknown', () => {
@@ -62,13 +62,6 @@ describe('availability adapters', () => {
     expect(stateFromAvailable(1)).toBe('LOW')
     expect(stateFromAvailable(3)).toBe('LOW')
     expect(stateFromAvailable(4)).toBe('IN_STOCK')
-  })
-
-  it('labels states for customers without counts', () => {
-    expect(availabilityLabel('IN_STOCK')).toBe('In stock')
-    expect(availabilityLabel('LOW')).toBe('Low stock')
-    expect(availabilityLabel('OUT')).toBe('Out of stock')
-    expect(availabilityLabel('unknown')).toBeNull()
   })
 })
 

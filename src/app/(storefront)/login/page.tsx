@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { LoginForm } from '@/components/auth/login-form'
+import { AccountLoginForm } from '@/components/account/account-login-form'
 import { STOREFRONT_ROUTES } from '@/configs/navigation'
 import { safeCallbackUrl } from '@/utils/safe-redirect'
 
@@ -18,15 +18,11 @@ export default async function LoginPage({
     target === '/'
       ? STOREFRONT_ROUTES.register
       : `${STOREFRONT_ROUTES.register}?callbackUrl=${encodeURIComponent(target)}`
-  const statusMessage =
-    deleted === '1'
-      ? 'Your account was deleted and your personal data has been anonymized.'
-      : undefined
   return (
-    <LoginForm
+    <AccountLoginForm
       callbackUrl={target}
       registerHref={registerHref}
-      statusMessage={statusMessage}
+      isDeleted={deleted === '1'}
     />
   )
 }

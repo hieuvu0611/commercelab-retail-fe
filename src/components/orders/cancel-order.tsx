@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { ConfirmDialog } from '@/components/commons/confirm-dialog'
 import { trackingKey } from '@/fulfillment/tracking-api'
+import { useI18n } from '@/i18n'
 import { keyForCancel } from '@/orders/idempotency'
 import { ORDERS_KEY, cancelOrder, orderDetailKey } from '@/orders/order-api'
 import { cancelProblem } from '@/orders/order-state'
@@ -16,6 +17,7 @@ import { CANCEL_REASONS, type CancelReasonCode } from '@/types/cancellation'
  * confirm button is disabled while the request runs, so a double click or a retry cancels (and refunds) once.
  */
 export function CancelOrder({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
   const [reason, setReason] = useState<CancelReasonCode | ''>('')
@@ -43,7 +45,7 @@ export function CancelOrder({ orderId }: { orderId: string }) {
       void queryClient.invalidateQueries({ queryKey: trackingKey(orderId) })
     },
     onError: (error) => {
-      setProblem(cancelProblem(error))
+      setProblem(cancelProblem(error, t))
       setIsOpen(false)
       void queryClient.invalidateQueries({ queryKey: orderDetailKey(orderId) })
     },
@@ -51,7 +53,7 @@ export function CancelOrder({ orderId }: { orderId: string }) {
 
   const confirm = () => {
     if (cancel.isPending) return
-    if (!reason) return setHint('Choose a reason before cancelling.')
+    if (!reason) return setHint(t('my.cancel.chooseFirst'))
     cancel.mutate(reason)
   }
 
@@ -66,26 +68,25 @@ export function CancelOrder({ orderId }: { orderId: string }) {
           setIsOpen(true)
         }}
       >
-        Cancel order
+        {t('my.cancel.button')}
       </button>
       <div className="mt-3 max-w-[40rem]">
         <FormAlert message={problem} />
       </div>
       {isOpen && (
         <ConfirmDialog
-          title={`Cancel order ${orderId}?`}
-          confirmLabel="Yes, cancel order"
-          cancelLabel="Keep order"
+          title={t('my.cancel.title', { id: orderId })}
+          confirmLabel={t('my.cancel.confirm')}
+          cancelLabel={t('my.cancel.keep')}
           isBusy={cancel.isPending}
           onConfirm={confirm}
           onCancel={() => setIsOpen(false)}
         >
           <p>
-            If your parcel is already being packed we first ask the warehouse to stop it, and the
-            order stays open until they confirm. Money you paid is refunded.
+            {t('my.cancel.explain')}
           </p>
           <label htmlFor="cancel-reason" className="font-label mt-4 block text-sm text-ink">
-            Reason
+            {t('my.cancel.reason')}
           </label>
           <select
             id="cancel-reason"
@@ -96,10 +97,10 @@ export function CancelOrder({ orderId }: { orderId: string }) {
             }}
             className="mt-1 h-11 w-full rounded-control border border-rule-2 bg-paper px-3 text-ink"
           >
-            <option value="">Choose a reason</option>
+            <option value="">{t('my.cancel.choose')}</option>
             {CANCEL_REASONS.map((entry) => (
               <option key={entry.code} value={entry.code}>
-                {entry.label}
+                {t(`my.cancelReason.${entry.code}`)}
               </option>
             ))}
           </select>

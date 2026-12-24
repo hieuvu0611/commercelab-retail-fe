@@ -33,11 +33,10 @@ const LEFT_WAREHOUSE = new Set([
   'PARTIALLY_DELIVERED',
 ])
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-
 /** One order with its frozen commercial snapshot. `isNew` shows the confirmation message right after paying. */
 export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: boolean }) {
   const { t } = useI18n()
+  const dateFormat = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })
   const [returnParcel, setReturnParcel] = useState<number | null>(null)
   const order = useQuery({
     queryKey: orderDetailKey(orderId),
@@ -56,13 +55,13 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
   if (order.isError)
     return (
       <div className="mt-6">
-        <FormAlert message="We could not load this order. Please reload the page." />
+        <FormAlert message={t('my.detail.loadError')} />
       </div>
     )
   if (!order.data)
     return (
       <p role="status" className="mt-6 text-ink-2">
-        Loading your order…
+        {t('my.detail.loading')}
       </p>
     )
 
@@ -71,7 +70,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
   const isExchange = data.paymentMethod === 'EXCHANGE'
   const isConfirmed = isPaidStatus(data.status)
   const needsPayment = (data.status === 'RESERVED' || data.status === 'UNKNOWN_HOLD') && !isCOD
-  const payment = describePayment(data)
+  const payment = describePayment(data, t)
   // A refused request (parcel handed over first) is not stored: the order is back in fulfilment, and the tracking shows why.
   const isRefused =
     data.cancellation?.status === 'REFUSED' ||
@@ -114,14 +113,14 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
     <div className="mt-6 flex max-w-[48rem] flex-col gap-8">
       {isNew && isConfirmed && (
         <section className="border-t-4 border-success bg-paper-2 px-5 py-5">
-          <h2 className="text-xl">Thank you for your order</h2>
-          <p className="mt-2 text-ink-2">Your order {data.orderId} is confirmed.</p>
+          <h2 className="text-xl">{t('my.detail.thanks')}</h2>
+          <p className="mt-2 text-ink-2">{t('my.detail.confirmed', { id: data.orderId })}</p>
         </section>
       )}
 
       <div>
         <div className="flex items-center gap-3">
-          <h2 className="text-2xl">Order {data.orderId}</h2>
+          <h2 className="text-2xl">{t('my.orders.order', { id: data.orderId })}</h2>
           {isCOD && (
             <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
               COD
@@ -134,32 +133,37 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
           )}
         </div>
         <p className="mt-1 text-sm text-muted">
-          Placed {dateFormat.format(new Date(data.createdAt))}
+          {t('my.detail.placed', { date: dateFormat.format(new Date(data.createdAt)) })}
         </p>
         <div className="mt-2 flex items-center gap-3">
-          <p className="font-label text-ink">{orderStatusLabel(data.status)}</p>
+          <p className="font-label text-ink">{orderStatusLabel(data.status, t)}</p>
           {isCOD && data.paymentStatus === 'COD_PENDING' && (
             <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
-              Cash on Delivery (Prepare {formatVnd(data.totalPayableVnd)})
+              {t('my.detail.codPrepare', { amount: formatVnd(data.totalPayableVnd) })}
             </span>
           )}
           {isCOD && data.paymentStatus === 'COLLECTED' && (
             <span className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5">
-              Paid in cash ({formatVnd(data.capturedAmountVnd ?? data.totalPayableVnd)})
+              {t('my.detail.paidCash', {
+                amount: formatVnd(data.capturedAmountVnd ?? data.totalPayableVnd),
+              })}
             </span>
           )}
         </div>
         {!isConfirmed && <p className="mt-1 text-ink-2">{payment.body}</p>}
         {isRefused && (
           <p className="mt-3 max-w-[40rem] border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink">
-            Your cancellation request was refused: the parcel was already handed to the carrier, so
-            the order could not be cancelled. After it is delivered you can request a return.
+            {t('my.detail.cancelRefused')}
           </p>
         )}
         {data.status === 'CANCELLED' && data.refund && (
           <p className="mt-2 text-ink-2">
-            Your refund of {formatVnd(data.refund.amountVnd)}{' '}
-            {data.refund.status === 'COMPLETED' ? 'was completed.' : 'is pending.'}
+            {t(
+              data.refund.status === 'COMPLETED'
+                ? 'my.detail.refundCompleted'
+                : 'my.detail.refundPending',
+              { amount: formatVnd(data.refund.amountVnd) }
+            )}
           </p>
         )}
         {canCancelOrder(data.status) && !isExchange && !isRefused && <CancelOrder orderId={data.orderId} />}
@@ -170,7 +174,9 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
             className="btn btn-secondary mt-3 mr-2"
             onClick={() => setReturnParcel(index)}
           >
-            {eligibleReturns.length === 1 ? 'Request return' : `Request return for parcel ${index}`}
+            {eligibleReturns.length === 1
+              ? t('my.detail.requestReturn')
+              : t('my.detail.requestReturnParcel', { index })}
           </button>
         ))}
         {needsPayment && (
@@ -178,7 +184,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
             href={`/checkout/payment/${encodeURIComponent(data.orderId)}`}
             className="btn btn-primary mt-3"
           >
-            Continue to payment
+            {t('my.detail.continuePayment')}
           </Link>
         )}
       </div>
@@ -187,7 +193,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
 
       <OrderReturnsList orderId={data.orderId} />
 
-      <ul aria-label="Items" className="divide-y divide-rule border-y border-rule">
+      <ul aria-label={t('my.detail.items')} className="divide-y divide-rule border-y border-rule">
         {data.lines.map((line) => (
           <li key={line.skuId} className="flex gap-4 py-4">
             <div className="size-16 shrink-0 bg-paper-2">
@@ -198,7 +204,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
             </div>
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-label text-ink">{line.skuName}</p>
-              <p className="text-muted">SKU {line.skuId}</p>
+              <p className="text-muted">{t('my.common.sku', { sku: line.skuId })}</p>
               <p className="flex justify-between text-ink-2">
                 <span>
                   {line.quantity} × {formatVnd(line.unitPriceVnd)}
@@ -207,11 +213,11 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
               </p>
               {line.lineDiscountVnd > 0 && (
                 <p className="flex justify-between text-ink-2">
-                  <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
+                  <span>{isExchange ? t('order.exchange.credit') : t('my.detail.voucherShare')}</span>
                   <span>−{formatVnd(line.lineDiscountVnd)}</span>
                 </p>
               )}
-              <p className="text-muted">You paid {formatVnd(line.allocatedUnitPaidVnd)} per unit</p>
+              <p className="text-muted">{t('my.detail.paidPerUnit', { amount: formatVnd(line.allocatedUnitPaidVnd) })}</p>
             </div>
           </li>
         ))}
@@ -219,23 +225,23 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
 
       <dl className="flex max-w-[24rem] flex-col gap-1 text-sm">
         <div className="flex justify-between">
-          <dt className="text-ink-2">Goods</dt>
+          <dt className="text-ink-2">{t('my.detail.goods')}</dt>
           <dd>{formatVnd(data.subtotalVnd)}</dd>
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
             <dt className="text-ink-2">
-              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+              {isExchange ? t('order.exchange.credit') : t('my.detail.voucher', { code: data.voucherCode ?? '' })}
             </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}
         <div className="flex justify-between">
-          <dt className="text-ink-2">Shipping</dt>
-          <dd>{data.shippingFeeVnd === 0 ? 'Free' : formatVnd(data.shippingFeeVnd)}</dd>
+          <dt className="text-ink-2">{t('my.detail.shipping')}</dt>
+          <dd>{data.shippingFeeVnd === 0 ? t('my.detail.free') : formatVnd(data.shippingFeeVnd)}</dd>
         </div>
         <div className="font-label mt-2 flex justify-between border-t border-rule-2 pt-3 text-lg text-ink">
-          <dt>Total</dt>
+          <dt>{t('my.detail.total')}</dt>
           <dd>{formatVnd(data.totalPayableVnd)}</dd>
         </div>
       </dl>
@@ -243,7 +249,7 @@ export function OrderDetailView({ orderId, isNew }: { orderId: string; isNew: bo
       {data.address && (
         <section aria-labelledby="delivery-heading">
           <h3 id="delivery-heading" className="font-label text-lg text-ink">
-            Delivery address
+            {t('my.detail.address')}
           </h3>
           <address className="mt-1 text-sm not-italic text-ink-2">
             <span className="font-label block text-ink">{data.address.recipient}</span>
