@@ -22,6 +22,8 @@ import { StatusBadge, type StatusTone } from './status-badge'
 const REQUEST_TYPE_KEYS: Partial<Record<string, MessageKey>> = {
   RETURN_REFUND: 'approvals.type.RETURN_REFUND',
   EXCEPTION_REFUND: 'approvals.type.EXCEPTION_REFUND',
+  REFUND: 'approvals.type.REFUND',
+  STOCK_ADJUSTMENT: 'approvals.type.STOCK_ADJUSTMENT',
 }
 
 const TAB_KEYS = {

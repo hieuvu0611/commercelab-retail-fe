@@ -80,6 +80,8 @@ export const en = {
   'approvals.status.APPROVED': 'Approved',
   'approvals.status.EXECUTED': 'Executed',
   'approvals.status.REJECTED': 'Rejected',
+  'approvals.type.REFUND': 'Refund',
+  'approvals.type.STOCK_ADJUSTMENT': 'Stock adjustment',
   'approvals.type.RETURN_REFUND': 'Return refund',
   'approvals.type.EXCEPTION_REFUND': 'Exceptional refund',
   'approvals.loadError': 'We could not load the approvals.',

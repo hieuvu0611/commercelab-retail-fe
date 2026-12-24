@@ -30,7 +30,7 @@ export function InventoryNav() {
 
   return (
     <div className="border-b border-rule pb-1 mb-6">
-      <nav className="flex gap-2 overflow-x-auto p-1" aria-label={t('admin.inv.sectionsLabel')}>
+      <nav className="flex gap-2 overflow-x-auto p-1 md:flex-wrap md:overflow-visible" aria-label={t('admin.inv.sectionsLabel')}>
         {tabs.map((tab) => {
           const isActive = pathname === tab.href
           return (

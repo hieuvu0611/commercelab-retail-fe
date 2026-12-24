@@ -19,7 +19,7 @@ export function CartButton() {
       className="font-label relative inline-flex h-11 items-center gap-2 px-3 text-sm text-ink transition-colors duration-150 hover:bg-paper-2 active:bg-paper-3"
     >
       <ShoppingBag aria-hidden className="size-5" />
-      <span className="sr-only sm:not-sr-only">{t('header.cart')}</span>
+      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{t('header.cart')}</span>
       {cart.itemCount > 0 && (
         <span
           aria-hidden
