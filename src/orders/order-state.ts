@@ -38,8 +38,8 @@ export function describePayment(order: Order): PaymentView {
     if (paymentStatus === 'COLLECTED') {
       return {
         tone: 'success',
-        title: 'Đã thanh toán (Thu tiền mặt)',
-        body: `Đơn hàng ${order.orderId} đã được thanh toán tiền mặt thành công khi nhận hàng.`,
+        title: 'Paid in cash',
+        body: `Order ${order.orderId} was paid in cash on delivery.`,
         canSimulate: false,
         isPending: false,
       }
@@ -47,16 +47,16 @@ export function describePayment(order: Order): PaymentView {
     if (paymentStatus === 'COD_CANCELLED') {
       return {
         tone: 'closed',
-        title: 'Đơn hàng đã huỷ',
-        body: `Đơn hàng ${order.orderId} giao không thành công và đã bị huỷ.`,
+        title: 'Order cancelled',
+        body: `Order ${order.orderId} could not be delivered and was cancelled.`,
         canSimulate: false,
         isPending: false,
       }
     }
     return {
       tone: 'success',
-      title: 'Đơn hàng đã ghi nhận (COD)',
-      body: `Đơn hàng ${order.orderId} đã được xác nhận. Quý khách vui lòng chuẩn bị số tiền mặt ${formatVnd(order.totalPayableVnd)} khi nhận hàng.`,
+      title: 'Order placed (cash on delivery)',
+      body: `Order ${order.orderId} is confirmed. Please have ${formatVnd(order.totalPayableVnd)} in cash ready when it arrives.`,
       canSimulate: false,
       isPending: false,
     }

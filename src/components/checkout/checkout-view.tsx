@@ -279,7 +279,7 @@ export function CheckoutView() {
           </section>
         )}
         <fieldset className="flex flex-col gap-3 rounded border border-rule-2 bg-paper-2 p-4">
-          <legend className="font-label text-base text-ink">Payment method / Phương thức thanh toán</legend>
+          <legend className="font-label text-base text-ink">{t('checkout.paymentMethod')}</legend>
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="radio"
@@ -290,8 +290,8 @@ export function CheckoutView() {
               className="mt-1"
             />
             <div>
-              <p className="font-medium text-ink">Prepaid / Thanh toán trực tuyến</p>
-              <p className="text-sm text-ink-2">Online payment via gateway / chuyển khoản hoặc cổng thanh toán.</p>
+              <p className="font-medium text-ink">{t('checkout.prepaid')}</p>
+              <p className="text-sm text-ink-2">{t('checkout.prepaidHint')}</p>
             </div>
           </label>
 
@@ -306,11 +306,11 @@ export function CheckoutView() {
               className="mt-1"
             />
             <div>
-              <p className="font-medium text-ink">Cash on Delivery (COD) / Thanh toán khi nhận hàng</p>
-              <p className="text-sm text-ink-2">Pay cash to carrier upon delivery / Trả tiền mặt cho shipper khi nhận hàng.</p>
+              <p className="font-medium text-ink">{t('checkout.cod')}</p>
+              <p className="text-sm text-ink-2">{t('checkout.codHint')}</p>
               {codCeilingExceeded && (
                 <p className="mt-1 text-xs text-error font-medium" role="alert">
-                  COD is only available for orders with total &le; 2,000,000 VND (COD chỉ áp dụng cho đơn &le; 2.000.000đ).
+                  {t('checkout.codLimit')}
                 </p>
               )}
               {codVelocityExceeded && (
@@ -393,7 +393,7 @@ export function CheckoutView() {
               role="status"
               className="border-l-4 border-success bg-paper-2 px-4 py-3 text-sm text-ink"
             >
-              You accepted this quote. Nothing is charged until you pay on the next page.
+              {t(paymentMethod === 'COD' ? 'checkout.acceptedCod' : 'checkout.acceptedPrepaid')}
             </p>
             {orderProblem && (
               <FormAlert
