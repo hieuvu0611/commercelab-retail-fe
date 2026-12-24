@@ -96,7 +96,7 @@ function PurchasingOrderForm() {
       <div className="flex items-center justify-between border-b border-rule pb-4">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-ink">New Purchase Order</h1>
-          <p className="text-sm text-ink-2">Create a supplier purchase order (PR/PO threshold check P10 applies)</p>
+          <p className="text-sm text-ink-2">Create a supplier purchase order (approval limits apply)</p>
         </div>
         <Link
           href="/admin/purchasing"

@@ -124,14 +124,14 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
           </div>
           <p className="mt-1 text-xs">
             {isHighValue
-              ? 'Authority threshold: Requires Operations Director or Finance Manager approval. Cannot be self-approved under Policy P10.'
-              : 'Authority threshold: Requires Procurement Manager or higher approval. Cannot be self-approved under Policy P10.'}
+              ? 'Authority threshold: Requires Operations Director or Finance Manager approval. Cannot be self-approved by its creator.'
+              : 'Authority threshold: Requires Procurement Manager or higher approval. Cannot be self-approved by its creator.'}
           </p>
         </div>
 
         {po.status === 'PENDING_APPROVAL' && isMaker && (
           <div className="rounded-card border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-            <strong>Policy P10 (Maker ≠ Checker):</strong> You are the creator of this purchase order. Self-approval is strictly forbidden. A different authorized manager must approve it.
+            <strong>A second person must approve:</strong> You are the creator of this purchase order. Self-approval is strictly forbidden. A different authorized manager must approve it.
           </div>
         )}
       </div>
@@ -159,7 +159,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       {/* Lines Table */}
       <div className="rounded-card border border-rule bg-paper">
         <div className="border-b border-rule bg-paper-2 px-4 py-3">
-          <h2 className="font-heading text-base font-semibold text-ink">Order Lines (SC09 Inspection Tracking)</h2>
+          <h2 className="font-heading text-base font-semibold text-ink">Order lines</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -207,7 +207,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
             onClick={() => approveMutation.mutate()}
             className="rounded-button bg-accent px-6 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {approveMutation.isPending ? 'Approving...' : isMaker ? 'Self-Approval Blocked (P10)' : 'Approve Purchase Order'}
+            {approveMutation.isPending ? 'Approving...' : isMaker ? 'Self-Approval Blocked' : 'Approve Purchase Order'}
           </button>
         </div>
       )}

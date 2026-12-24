@@ -161,7 +161,7 @@ function StocktakesAdminView() {
 
       {/* Policy Callout */}
       <div className="rounded-card border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
-        <div className="font-semibold">⚠️ Inventory Protection (Policy I01 & Maker ≠ Checker P10)</div>
+        <div className="font-semibold">⚠️ Inventory Protection</div>
         <div>
           When a stock count reveals a shortage (<code className="rounded bg-amber-100 px-1 py-0.5">counted &lt; system</code>),
           the discrepancy is immediately quarantined to block storefront sales.

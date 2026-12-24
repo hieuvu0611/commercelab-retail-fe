@@ -97,7 +97,7 @@ describe('ManagementDashboard (P11-T08, SC12)', () => {
     await waitFor(() => {
       const banner = screen.getByTestId('sc12-policy-banner')
       expect(banner).toBeInTheDocument()
-      expect(banner).toHaveTextContent('Data Source & SC12 Invariant Policy')
+      expect(banner).toHaveTextContent('Data source')
       expect(banner).toHaveTextContent('Nghiêm cấm dùng số liệu báo cáo để quyết định bán vượt tồn kho')
     })
   })
@@ -126,7 +126,7 @@ describe('ManagementDashboard (P11-T08, SC12)', () => {
       expect(screen.getByRole('button', { name: '7 Ngày' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '30 Ngày' })).toBeInTheDocument()
       expect(screen.getByTestId('sc12-policy-banner')).toHaveTextContent(
-        'Nguồn dữ liệu & Quy tắc Bất biến SC12'
+        'Nguồn dữ liệu'
       )
       expect(screen.getByText(/3 vụ việc đang mở/i)).toBeInTheDocument()
     })

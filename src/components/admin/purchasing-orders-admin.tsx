@@ -43,7 +43,7 @@ function PurchasingOrdersList() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-ink">Purchase Orders</h1>
-          <p className="text-sm text-ink-2">Manage supplier purchase orders and approvals (SC09, P10)</p>
+          <p className="text-sm text-ink-2">Manage supplier purchase orders and approvals</p>
         </div>
         <div className="flex gap-3">
           <Link

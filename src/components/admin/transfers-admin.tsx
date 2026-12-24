@@ -83,7 +83,7 @@ function TransfersPanel() {
     mutationFn: (id: string) => dispatchTransfer(id),
     onSuccess: (trf) => {
       setErrorMsg(null)
-      setNotice(`Transfer ${trf.transferId} dispatched: goods are now IN_TRANSIT and unsellable at both warehouses (SC09).`)
+      setNotice(`Transfer ${trf.transferId} dispatched: goods are now IN_TRANSIT and unsellable at both warehouses.`)
       void refresh()
     },
     onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : 'Failed to dispatch transfer'),
@@ -97,7 +97,7 @@ function TransfersPanel() {
       setReceiving(null)
       if (trf.status === 'RECEIVED_WITH_DISCREPANCY') {
         setNotice(
-          `Transfer ${trf.transferId} received with discrepancy (SC09).${trf.exceptionCaseId ? ` Exception case ${trf.exceptionCaseId} opened.` : ''}`
+          `Transfer ${trf.transferId} received with discrepancy.${trf.exceptionCaseId ? ` Exception case ${trf.exceptionCaseId} opened.` : ''}`
         )
       } else {
         setNotice(`Transfer ${trf.transferId} received cleanly into destination stock.`)
@@ -124,9 +124,9 @@ function TransfersPanel() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-ink">Inter-Warehouse Stock Transfers (SC09)</h2>
+        <h2 className="text-2xl font-bold text-ink">Inter-Warehouse Stock Transfers</h2>
         <p className="mt-1 text-sm text-ink-2">
-          Move goods between <strong>WH-HCM-01</strong> and <strong>WH-HN-01</strong>. Goods in transit cannot be sold at either warehouse, and any shortage or damage on receipt automatically opens an SC09 exception case.
+          Move goods between <strong>WH-HCM-01</strong> and <strong>WH-HN-01</strong>. Goods in transit cannot be sold at either warehouse, and any shortage or damage on receipt automatically opens an exception case.
         </p>
       </div>
 
@@ -232,7 +232,7 @@ function TransfersPanel() {
                 <th className="px-4 py-3">Route</th>
                 <th className="px-4 py-3">Items</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">SC09 Case</th>
+                <th className="px-4 py-3">Case</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -315,7 +315,7 @@ function TransfersPanel() {
               Receive &amp; QC Transfer {receiving.transferId} ({receiving.fromWarehouseId} &rarr; {receiving.toWarehouseId})
             </h3>
             <p className="text-xs text-ink-2">
-              Good + Damaged + Missing must equal dispatched quantity. Any missing or damaged units will open an SC09 exception case instead of altering the count.
+              Good + Damaged + Missing must equal dispatched quantity. Any missing or damaged units will open an exception case instead of altering the count.
             </p>
             <div className="space-y-3">
               {receiving.items.map((it) => {

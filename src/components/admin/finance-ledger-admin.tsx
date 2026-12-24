@@ -199,9 +199,6 @@ function FinanceLedgerContent() {
             <h1 className="font-heading text-2xl font-semibold text-ink">
               Finance & Sổ Cái Kép (Ledger)
             </h1>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-              Phase 10 · B07 / SC11
-            </span>
           </div>
           <p className="mt-1 text-sm text-ink-2">
             Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history (Policy I06).
@@ -320,7 +317,7 @@ function FinanceLedgerContent() {
                 : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
-            Discrepancy Cases (SC11)
+            Discrepancy Cases
             {(overview?.openDiscrepancies ?? 0) > 0 && (
               <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                 {overview?.openDiscrepancies}
@@ -580,7 +577,7 @@ function FinanceLedgerContent() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="rounded-xl border border-line bg-paper-2 p-3 text-xs text-ink-2 max-w-2xl">
-              <span className="font-semibold text-ink">Double-Entry Accounting Invariant (B07, I06, SC11):</span>{' '}
+              <span className="font-semibold text-ink">Double-entry rule:</span>{' '}
               Every transaction maintains strictly equal Total Debits and Total Credits. Collections, refunds, 3PL COD settlements (Account 1310), and gap receivables are fully audited.
             </div>
             <div className="flex items-center gap-2">
@@ -792,7 +789,7 @@ function FinanceLedgerContent() {
                     onClick={() => setCsvContent(SC11_SAMPLE_CSV)}
                     className="text-xs text-blue-600 hover:underline font-medium"
                   >
-                    Load SC11 Sample CSV (660k gross, 650k net, 3.4k gap)
+                    Load sample CSV (660k gross, 650k net, 3.4k gap)
                   </button>
                 </div>
                 <textarea

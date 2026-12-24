@@ -83,7 +83,7 @@ function AdjustmentsAdminView() {
         <div>
           <h1 className="font-heading text-2xl font-bold text-ink">Inventory Adjustments Queue</h1>
           <p className="text-sm text-ink-2 mt-1">
-            Review stock discrepancy adjustments with threshold authority and Maker ≠ Checker compliance (P10).
+            Review stock discrepancy adjustments within your approval limit. Someone else must approve a count you submitted.
           </p>
         </div>
       </div>
@@ -92,7 +92,7 @@ function AdjustmentsAdminView() {
 
       {/* Threshold Guide */}
       <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-        <div className="font-semibold">⚖️ Approval Authority Thresholds (Policy P10)</div>
+        <div className="font-semibold">⚖️ Approval limits</div>
         <ul className="list-disc pl-4 space-y-0.5">
           <li>
             <span className="font-medium">Standard Adjustment (≤ 5 units AND ≤ 2,000,000 VND):</span> Approved by Warehouse Manager or above.
@@ -101,7 +101,7 @@ function AdjustmentsAdminView() {
             <span className="font-medium">High-Impact Adjustment (&gt; 5 units OR &gt; 2,000,000 VND):</span> Requires one Operations Manager and one Finance Manager, two different people.
           </li>
           <li>
-            <span className="font-medium font-bold text-red-700">Maker ≠ Checker Rule:</span> The staff member who submitted the stock count cannot approve their own adjustment.
+            <span className="font-medium font-bold text-red-700">Second person required:</span> The staff member who submitted the stock count cannot approve their own adjustment.
           </li>
         </ul>
       </div>
@@ -251,10 +251,10 @@ function AdjustmentsAdminView() {
                               <button
                                 type="button"
                                 disabled
-                                title="Policy P10: You cannot approve your own count discrepancy"
+                                title="You cannot approve your own count discrepancy"
                                 className="rounded border border-gray-300 bg-gray-100 px-2.5 py-1 text-xs text-gray-500 cursor-not-allowed"
                               >
-                                Self-Approval Blocked (P10)
+                                Self-Approval Blocked
                               </button>
                             ) : (
                               <>

@@ -127,7 +127,7 @@ function ReceivingAdminView() {
       <div>
         <h1 className="font-heading text-2xl font-bold text-ink">Inbound Receiving & QC</h1>
         <p className="text-sm text-ink-2 mt-1">
-          Perform physical count and quality inspection on delivered purchase orders (Scenario SC09, Policy P01).
+          Perform physical count and quality inspection on delivered purchase orders ().
         </p>
       </div>
 
@@ -175,7 +175,7 @@ function ReceivingAdminView() {
                         onClick={() => openInspectionModal(po)}
                         className="rounded-button bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
                       >
-                        Receive & Inspect (SC09)
+                        Receive & Inspect
                       </button>
                     </td>
                   </tr>
@@ -216,9 +216,9 @@ function ReceivingAdminView() {
 
             {/* SC09 & P01 Rule Callout */}
             <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-              <div className="font-semibold">📦 Standard SC09 Receiving Invariant</div>
+              <div className="font-semibold">📦 Receiving rule</div>
               <div>
-                Ordered goods never enter <span className="font-semibold">Available</span> until physically received and inspected (P01).
+                Ordered goods never enter <span className="font-semibold">Available</span> until physically received and inspected.
               </div>
               <div>
                 Delivered count = Passed + Damaged. On completion:

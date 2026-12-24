@@ -237,7 +237,7 @@ export function CheckoutView() {
             className="flex flex-col gap-2 rounded border border-rule-2 bg-paper-2 p-4 text-sm"
           >
             <h2 id="promo-campaigns-heading" className="font-label text-base text-ink">
-              Promotion campaigns (B08)
+              Promotion campaigns
             </h2>
             <ul className="flex flex-col gap-2">
               {activePromotions.data.map((camp) => {
