@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useNotifications } from '@/notifications/use-notifications'
+import { useI18n } from '@/i18n'
 import { cn } from '@/utils/tw-merge'
 
 export function NotificationBell({ recipientId }: { recipientId?: string }) {
+  const { t, locale } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const { items, unreadCount, markAsRead, markAllAsRead } = useNotifications(recipientId)
@@ -37,7 +39,11 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
     <div ref={containerRef} className="relative inline-block text-left">
       <button
         type="button"
-        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+        aria-label={
+          unreadCount > 0
+            ? t('shop.notifications.labelUnread', { count: unreadCount })
+            : t('shop.notifications.label')
+        }
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -57,11 +63,11 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Notification inbox"
+          aria-label={t('shop.notifications.inbox')}
           className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-card border border-rule bg-paper p-4 shadow-xl sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-rule pb-3">
-            <h3 className="font-label text-base font-semibold text-ink">Notifications</h3>
+            <h3 className="font-label text-base font-semibold text-ink">{t('shop.notifications.label')}</h3>
             {unreadCount > 0 && (
               <button
                 type="button"
@@ -69,14 +75,14 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
                 className="inline-flex items-center gap-1 text-xs text-ink-2 hover:text-ink hover:underline"
               >
                 <CheckCheck className="size-3.5" />
-                <span>Mark all read</span>
+                <span>{t('shop.notifications.markAll')}</span>
               </button>
             )}
           </div>
 
           <div className="mt-3 max-h-80 divide-y divide-rule overflow-y-auto">
             {items.length === 0 ? (
-              <div className="py-6 text-center text-sm text-ink-2">No notifications</div>
+              <div className="py-6 text-center text-sm text-ink-2">{t('shop.notifications.none')}</div>
             ) : (
               items.map((item) => (
                 <div
@@ -107,7 +113,7 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
                   <h4 className="mt-1 text-sm text-ink">{item.title}</h4>
                   <p className="mt-0.5 text-xs text-ink-2">{item.message}</p>
                   <time className="mt-1 block text-[10px] text-muted">
-                    {new Date(item.createdAt).toLocaleTimeString([], {
+                    {new Date(item.createdAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : [], {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}

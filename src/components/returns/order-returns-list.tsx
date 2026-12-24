@@ -3,12 +3,13 @@
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { formatVnd } from '@/catalog/money'
+import { useI18n } from '@/i18n'
 import { listOrderReturns, orderReturnsKey } from '@/returns/returns-api'
 import { returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-
 export function OrderReturnsList({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
+  const dateFormat = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })
   const { data: returns, isLoading } = useQuery({
     queryKey: orderReturnsKey(orderId),
     queryFn: () => listOrderReturns(orderId),
@@ -21,7 +22,7 @@ export function OrderReturnsList({ orderId }: { orderId: string }) {
   return (
     <section aria-labelledby="order-returns-heading" className="mt-6 border-t border-rule pt-6">
       <h3 id="order-returns-heading" className="text-xl font-bold text-ink">
-        Returns & Exchanges
+        {t('my.returns.title')}
       </h3>
       <div className="mt-4 flex flex-col gap-4">
         {returns.map((rma) => (
@@ -38,17 +39,17 @@ export function OrderReturnsList({ orderId }: { orderId: string }) {
                   {rma.returnId}
                 </Link>
                 <p className="text-xs text-muted">
-                  Requested {dateFormat.format(new Date(rma.createdAt))}
+                  {t('my.returns.requested', { date: dateFormat.format(new Date(rma.createdAt)) })}
                 </p>
               </div>
               <span className="inline-flex rounded-full bg-paper-2 px-3 py-1 text-xs font-semibold text-ink">
-                {returnStatusLabel(rma.status)}
+                {returnStatusLabel(rma.status, t)}
               </span>
             </div>
 
             <p className="mt-2 text-sm text-ink-2">
-              <span className="font-label text-ink">Reason: </span>
-              {returnReasonLabel(rma.reason)}
+              <span className="font-label text-ink">{t('my.returns.reason')}</span>
+              {returnReasonLabel(rma.reason, t)}
             </p>
 
             <ul className="mt-2 divide-y divide-rule text-sm">
@@ -64,14 +65,16 @@ export function OrderReturnsList({ orderId }: { orderId: string }) {
 
             {rma.refund && (
               <div className="mt-3 flex justify-between border-t border-rule pt-2 text-sm font-label text-ink">
-                <span>Refund ({rma.refund.status}):</span>
+                <span>
+                  {t('my.returns.refund', { status: t(`my.refundStatus.${rma.refund.status}`) })}
+                </span>
                 <span>{formatVnd(rma.refund.amountVnd)}</span>
               </div>
             )}
 
             {rma.rejectionNote && (
               <p className="mt-2 text-xs text-error">
-                Rejection reason: {rma.rejectionNote}
+                {t('my.returns.rejection', { note: rma.rejectionNote })}
               </p>
             )}
 
@@ -80,7 +83,7 @@ export function OrderReturnsList({ orderId }: { orderId: string }) {
                 href={`/account/returns/${encodeURIComponent(rma.returnId)}`}
                 className="text-xs font-label text-ink underline"
               >
-                View RMA Details →
+                {t('my.returns.viewDetails')}
               </Link>
             </div>
           </div>

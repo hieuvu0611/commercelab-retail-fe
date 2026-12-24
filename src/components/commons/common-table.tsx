@@ -14,6 +14,7 @@ import {
   RowSelectionState,
 } from '@tanstack/react-table'
 import classNames from 'classnames'
+import { useI18n } from '@/i18n'
 
 interface TableRow {
   id?: string | number
@@ -98,6 +99,7 @@ export const CommonTable = <T extends TableRow>({
   activeTab,
   onTabChange,
 }: Props<T>) => {
+  const { t } = useI18n()
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const isEmpty = !data || data.length === 0
 
@@ -275,7 +277,7 @@ export const CommonTable = <T extends TableRow>({
                           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                         />
                       </svg>
-                      <span className="text-sm font-medium">No data available</span>
+                      <span className="text-sm font-medium">{t('shop.table.empty')}</span>
                     </div>
                   </td>
                 </tr>
@@ -304,12 +306,13 @@ export const CommonTable = <T extends TableRow>({
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border border-gray-200 rounded-b-lg">
           <div className="flex items-center gap-2 text-gray-600">
             <span>
-              Showing{' '}
+              {t('shop.table.showing')}{' '}
               <span className="font-medium text-gray-900">
                 {startItem}-{endItem}
               </span>{' '}
-              of <span className="font-medium text-gray-900">{totalDocs || data.length}</span>{' '}
-              results
+              {t('shop.table.of')}{' '}
+              <span className="font-medium text-gray-900">{totalDocs || data.length}</span>{' '}
+              {t('shop.table.results')}
             </span>
           </div>
 

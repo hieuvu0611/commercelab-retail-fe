@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { getReturn, returnKey } from '@/returns/returns-api'
 import { returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-
 export function ReturnDetailView({ returnId }: { returnId: string }) {
+  const { t } = useI18n()
+  const dateFormat = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })
   const { data: rma, isLoading, isError } = useQuery({
     queryKey: returnKey(returnId),
     queryFn: () => getReturn(returnId),
@@ -18,7 +19,7 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
   if (isLoading) {
     return (
       <p role="status" className="mt-6 text-ink-2">
-        Loading return details…
+        {t('my.return.loading')}
       </p>
     )
   }
@@ -26,9 +27,9 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
   if (isError || !rma) {
     return (
       <div className="mt-6">
-        <FormAlert message="Unable to load return details. Please try again." />
+        <FormAlert message={t('my.return.loadError')} />
         <Link href="/account/orders" className="btn btn-secondary mt-4 inline-block">
-          Back to Orders
+          {t('my.return.backToOrders')}
         </Link>
       </div>
     )
@@ -38,30 +39,30 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
     <div className="mt-6 flex max-w-[48rem] flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold text-ink">Return {rma.returnId}</h2>
+          <h2 className="text-2xl font-bold text-ink">{t('my.return.title', { id: rma.returnId })}</h2>
           <span className="inline-flex rounded-full bg-paper-2 px-3 py-1 text-sm font-semibold text-ink">
-            {returnStatusLabel(rma.status)}
+            {returnStatusLabel(rma.status, t)}
           </span>
         </div>
         <p className="mt-1 text-sm text-muted">
-          For Order{' '}
+          {t('my.return.forOrder')}{' '}
           <Link
             href={`/account/orders/${encodeURIComponent(rma.orderId)}`}
             className="font-label text-ink underline"
           >
             {rma.orderId}
           </Link>{' '}
-          · Requested on {dateFormat.format(new Date(rma.createdAt))}
+          · {t('my.return.requestedOn', { date: dateFormat.format(new Date(rma.createdAt)) })}
         </p>
         <p className="mt-2 text-sm text-ink-2">
-          <span className="font-label text-ink">Reason: </span>
-          {returnReasonLabel(rma.reason)}
+          <span className="font-label text-ink">{t('my.returns.reason')}</span>
+          {returnReasonLabel(rma.reason, t)}
         </p>
       </div>
 
       {rma.rejectionNote && (
         <div className="border-l-4 border-error bg-paper-2 p-4 text-sm text-ink">
-          <p className="font-bold">Return Request Rejected</p>
+          <p className="font-bold">{t('my.return.rejected')}</p>
           <p className="mt-1">{rma.rejectionNote}</p>
         </div>
       )}
@@ -69,18 +70,18 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
       {/* Items table */}
       <section aria-labelledby="items-heading" className="border-t border-rule pt-4">
         <h3 id="items-heading" className="text-lg font-bold text-ink">
-          Returned Items
+          {t('my.return.items')}
         </h3>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                <th className="py-2 pr-4 font-label">Item</th>
-                <th className="py-2 pr-4 font-label">Requested</th>
-                <th className="py-2 pr-4 font-label">Received</th>
-                <th className="py-2 pr-4 font-label">QC Passed</th>
-                <th className="py-2 pr-4 font-label">QC Failed</th>
-                <th className="py-2 text-right font-label">Unit Paid</th>
+                <th className="py-2 pr-4 font-label">{t('my.return.item')}</th>
+                <th className="py-2 pr-4 font-label">{t('my.return.requested')}</th>
+                <th className="py-2 pr-4 font-label">{t('my.return.received')}</th>
+                <th className="py-2 pr-4 font-label">{t('my.return.passed')}</th>
+                <th className="py-2 pr-4 font-label">{t('my.return.failed')}</th>
+                <th className="py-2 text-right font-label">{t('my.return.unitPaid')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -88,7 +89,7 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
                 <tr key={line.skuId}>
                   <td className="py-3 pr-4">
                     <p className="font-label text-ink">{line.skuName}</p>
-                    <p className="text-xs text-muted">SKU {line.skuId}</p>
+                    <p className="text-xs text-muted">{t('my.common.sku', { sku: line.skuId })}</p>
                   </td>
                   <td className="py-3 pr-4 tabular-nums">{line.quantity}</td>
                   <td className="py-3 pr-4 tabular-nums">{line.receivedQuantity}</td>
@@ -108,26 +109,26 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
       {rma.refund && (
         <section aria-labelledby="refund-heading" className="border-t border-rule pt-4">
           <h3 id="refund-heading" className="text-lg font-bold text-ink">
-            Refund Summary
+            {t('my.return.summary')}
           </h3>
           <dl className="mt-3 flex max-w-[24rem] flex-col gap-1 text-sm">
             <div className="flex justify-between">
-              <dt className="text-ink-2">Goods Refund</dt>
+              <dt className="text-ink-2">{t('my.return.goodsRefund')}</dt>
               <dd className="tabular-nums">{formatVnd(rma.refund.goodsVnd)}</dd>
             </div>
             {rma.refund.shippingVnd > 0 && (
               <div className="flex justify-between">
-                <dt className="text-ink-2">Shipping Refund</dt>
+                <dt className="text-ink-2">{t('my.return.shippingRefund')}</dt>
                 <dd className="tabular-nums">{formatVnd(rma.refund.shippingVnd)}</dd>
               </div>
             )}
             <div className="mt-2 flex justify-between border-t border-rule-2 pt-2 text-base font-bold text-ink">
-              <dt>Total Refund</dt>
+              <dt>{t('my.return.totalRefund')}</dt>
               <dd className="tabular-nums">{formatVnd(rma.refund.amountVnd)}</dd>
             </div>
             <div className="flex justify-between text-xs text-muted">
-              <dt>Status</dt>
-              <dd className="font-semibold text-ink">{rma.refund.status}</dd>
+              <dt>{t('my.return.status')}</dt>
+              <dd className="font-semibold text-ink">{t(`my.refundStatus.${rma.refund.status}`)}</dd>
             </div>
           </dl>
         </section>
@@ -135,12 +136,15 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
 
       {/* Return Instructions / Next Steps */}
       <section className="rounded-card bg-paper-2 p-4 text-sm text-ink-2">
-        <h4 className="font-bold text-ink">Return Process & Instructions</h4>
+        <h4 className="font-bold text-ink">{t('my.return.instructions')}</h4>
         <ul className="mt-2 list-inside list-disc space-y-1">
-          <li>Pack items securely in original packaging if possible.</li>
-          <li>Attach RMA ID <strong>{rma.returnId}</strong> to the package exterior.</li>
-          <li>Our warehouse will scan and inspect the returned goods upon arrival.</li>
-          <li>Refunds will be credited to your original payment method once QC is complete.</li>
+          <li>{t('my.return.step.pack')}</li>
+          <li>
+            {t('my.return.step.attachBefore')} <strong>{rma.returnId}</strong>{' '}
+            {t('my.return.step.attachAfter')}
+          </li>
+          <li>{t('my.return.step.inspect')}</li>
+          <li>{t('my.return.step.refund')}</li>
         </ul>
       </section>
 
@@ -149,7 +153,7 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
           href={`/account/orders/${encodeURIComponent(rma.orderId)}`}
           className="btn btn-secondary inline-block"
         >
-          ← Back to Order {rma.orderId}
+          {t('my.return.backToOrder', { id: rma.orderId })}
         </Link>
       </div>
     </div>

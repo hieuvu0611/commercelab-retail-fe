@@ -4,36 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/form-alert'
 import { getOrderTracking, trackingKey } from '@/fulfillment/tracking-api'
 import { formatVnd } from '@/catalog/money'
-import type { OrderTracking as Tracking, ParcelTracking, TrackingStatus } from '@/types/fulfillment'
+import { useI18n } from '@/i18n'
+import { TRACKING_STATUSES, type OrderTracking as Tracking, type ParcelTracking } from '@/types/fulfillment'
 
 const POLL_MS = 15_000
 
-const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
-
-/** The headline for the latest status and the sentence for an event the service sent without one. */
-const STATUS_TEXT: Record<TrackingStatus, { headline: string; event: string }> = {
-  CONFIRMED: { headline: 'Order confirmed', event: 'Order confirmed' },
-  PENDING_PICK: { headline: 'Order confirmed', event: 'Order confirmed' },
-  PICKING: { headline: 'Being prepared', event: 'We are picking your items' },
-  PACKING: { headline: 'Being packed', event: 'We are packing your order' },
-  PACKED: { headline: 'Packed', event: 'Your order is packed' },
-  HANDED_OVER: { headline: 'Handed to the carrier', event: 'Handed to the carrier' },
-  IN_TRANSIT: { headline: 'On its way', event: 'Your parcel is on its way' },
-  DELIVERED: { headline: 'Delivered', event: 'Delivered' },
-  PARTIALLY_DELIVERED: { headline: 'Partly delivered', event: 'Part of your order was delivered' },
-  PICK_BLOCKED: {
-    headline: 'Being prepared',
-    event: 'We are checking stock for your order',
-  },
-  STOPPED_FOR_CANCEL: { headline: 'Shipment stopped', event: 'Shipment stopped' },
-  DELIVERY_FAILED: { headline: 'Delivery failed', event: 'Delivery attempt failed' },
-  RETURN_TO_SENDER: { headline: 'Returning to sender', event: 'Delivery failed: Returning to warehouse' },
-  RETURNED_TO_WAREHOUSE: { headline: 'Returned to warehouse', event: 'Your parcel is back at our warehouse' },
-}
-
 /** Delivery tracking of a confirmed order: the status, the timeline and, after delivery, how long returns stay open. */
 export function OrderTracking({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
   const tracking = useQuery({
     queryKey: trackingKey(orderId),
     queryFn: () => getOrderTracking(orderId),
@@ -43,19 +21,19 @@ export function OrderTracking({ orderId }: { orderId: string }) {
   return (
     <section aria-labelledby="tracking-heading">
       <h3 id="tracking-heading" className="font-label text-lg text-ink">
-        Delivery tracking
+        {t('my.tracking.title')}
       </h3>
       {tracking.isError ? (
         <div className="mt-2">
-          <FormAlert message="We could not load the tracking for this order. Please reload the page." />
+          <FormAlert message={t('my.tracking.loadError')} />
         </div>
       ) : tracking.data === undefined ? (
         <p role="status" className="mt-2 text-ink-2">
-          Loading tracking…
+          {t('my.tracking.loading')}
         </p>
       ) : tracking.data === null ? (
         <p className="mt-2 text-ink-2">
-          Your order is confirmed. Tracking appears here once the warehouse starts preparing it.
+          {t('my.tracking.notStarted')}
         </p>
       ) : (
         <Timeline tracking={tracking.data} />
@@ -65,23 +43,25 @@ export function OrderTracking({ orderId }: { orderId: string }) {
 }
 
 function Timeline({ tracking }: { tracking: Tracking }) {
+  const { t } = useI18n()
+  const dateTime = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })
   const newestFirst = [...tracking.events].reverse()
 
   return (
     <div className="mt-2">
-      <p className="font-label text-ink">{STATUS_TEXT[tracking.status].headline}</p>
+      <p className="font-label text-ink">{t(`my.headline.${tracking.status}`)}</p>
       {tracking.status === 'DELIVERED' && tracking.returnWindowEndsAt && (
         <ReturnWindow endsAt={tracking.returnWindowEndsAt} />
       )}
       {tracking.quantities.length > 0 && (
         <div className="mt-4 max-w-[34rem] overflow-x-auto">
           <table className="w-full min-w-[22rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Quantities per item</caption>
+            <caption className="sr-only">{t('my.tracking.caption')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                {['Item', 'Ordered', 'Dispatched', 'Delivered', 'Returned'].map((heading) => (
+                {(['item', 'ordered', 'dispatched', 'delivered', 'returned'] as const).map((heading) => (
                   <th key={heading} scope="col" className="font-label py-2 pr-4">
-                    {heading}
+                    {t(`my.tracking.${heading}`)}
                   </th>
                 ))}
               </tr>
@@ -102,7 +82,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
           </table>
         </div>
       )}
-      <ol aria-label="Tracking timeline" className="mt-4 flex flex-col border-l border-rule-2">
+      <ol aria-label={t('my.tracking.timeline')} className="mt-4 flex flex-col border-l border-rule-2">
         {newestFirst.map((event, index) => (
           <li
             key={`${event.time}|${event.status}`}
@@ -113,7 +93,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
               className={`absolute -left-[5px] top-1.5 size-2.5 rounded-full ${index === 0 ? 'bg-ink' : 'bg-rule-2'}`}
             />
             <p className={index === 0 ? 'font-label text-ink' : 'text-ink-2'}>
-              {event.label || STATUS_TEXT[event.status].event}
+              {event.label || t(`my.event.${event.status}`)}
             </p>
             <p className="text-muted">
               <time dateTime={event.time}>{dateTime.format(new Date(event.time))}</time>
@@ -124,7 +104,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
       {tracking.parcels && tracking.parcels.length > 1 && (
         <div className="mt-6 flex flex-col gap-3">
           <h4 className="font-label text-sm text-ink-2">
-            Parcels ({tracking.parcels.length})
+            {t('my.tracking.parcels', { count: tracking.parcels.length })}
           </h4>
           <div className="grid gap-3 md:grid-cols-2">
             {tracking.parcels.map((parcel) => (
@@ -138,20 +118,25 @@ function Timeline({ tracking }: { tracking: Tracking }) {
 }
 
 function ParcelCard({ parcel }: { parcel: ParcelTracking }) {
+  const { t } = useI18n()
   return (
     <div className="rounded border border-rule bg-paper-2 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-label text-ink">
-          Parcel {parcel.parcelIndex} of {parcel.totalParcels} · {parcel.warehouseId}
+          {t('my.tracking.parcel', {
+            index: parcel.parcelIndex,
+            total: parcel.totalParcels,
+            warehouse: parcel.warehouseId,
+          })}
         </span>
         <span className="rounded border border-rule px-2 py-0.5 text-xs text-ink-2">
-          {STATUS_TEXT[parcel.status]?.headline ?? parcel.status}
+          {TRACKING_STATUSES.includes(parcel.status) ? t(`my.headline.${parcel.status}`) : parcel.status}
         </span>
       </div>
-      <p className="mt-1 text-xs text-muted">Shipment {parcel.shipmentId}</p>
+      <p className="mt-1 text-xs text-muted">{t('my.tracking.shipment', { id: parcel.shipmentId })}</p>
       {parcel.paymentMethod === 'COD' && (parcel.codAmountToCollect ?? 0) > 0 && (
         <p className="mt-1 text-xs font-medium text-amber-800">
-          COD on delivery: {formatVnd(parcel.codAmountToCollect ?? 0)}
+          {t('my.tracking.codAmount', { amount: formatVnd(parcel.codAmountToCollect ?? 0) })}
         </p>
       )}
       {parcel.quantities.length > 0 && (
@@ -160,7 +145,7 @@ function ParcelCard({ parcel }: { parcel: ParcelTracking }) {
             <li key={q.skuId} className="flex justify-between py-1">
               <span>{q.skuId}</span>
               <span className="tabular-nums">
-                ×{q.ordered} (delivered {q.delivered})
+                {t('my.tracking.parcelQuantity', { ordered: q.ordered, delivered: q.delivered })}
               </span>
             </li>
           ))}
@@ -171,11 +156,13 @@ function ParcelCard({ parcel }: { parcel: ParcelTracking }) {
 }
 
 function ReturnWindow({ endsAt }: { endsAt: string }) {
+  const { t } = useI18n()
+  const dateOnly = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium' })
   const date = dateOnly.format(new Date(endsAt))
   const isOpen = Date.now() <= Date.parse(endsAt)
   return (
     <p className="mt-2 border-l-4 border-success bg-paper-2 px-4 py-3 text-sm text-ink">
-      {isOpen ? `Returns open until ${date}.` : `The return window closed on ${date}.`}
+      {t(isOpen ? 'my.tracking.returnsOpen' : 'my.tracking.returnsClosed', { date })}
     </p>
   )
 }

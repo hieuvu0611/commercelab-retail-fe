@@ -1,42 +1,39 @@
+import { translate, type I18nContextValue, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import {
   RETURN_REASONS,
+  RETURN_STATUSES,
   type ReturnCaseReason,
   UNDELIVERED_REASON,
   type ReturnStatus,
 } from '@/types/returns'
 
-const STATUS_LABELS: Record<ReturnStatus, string> = {
-  REQUESTED: 'Return requested',
-  APPROVED: 'Approved, awaiting parcel',
-  RECEIVED: 'Parcel received at warehouse',
-  QC_PASSED: 'Inspection passed',
-  QC_FAILED: 'Inspection failed',
-  REFUND_PENDING: 'Refund pending approval',
-  REFUNDED: 'Refunded',
-  REJECTED: 'Return rejected',
+type Translator = I18nContextValue['t']
+
+const english: Translator = (key, params) => translate('en', key, params)
+
+export const returnStatusLabel = (status: ReturnStatus, t: Translator = english): string =>
+  RETURN_STATUSES.includes(status) ? t(`my.returnStatus.${status}`) : status
+
+export const returnReasonLabel = (reason: ReturnCaseReason, t: Translator = english): string =>
+  reason === UNDELIVERED_REASON || RETURN_REASONS.some((r) => r.code === reason)
+    ? t(`my.returnReason.${reason}`)
+    : reason
+
+const PROBLEMS: Record<string, MessageKey> = {
+  ORDER_NOT_DELIVERED: 'my.returnProblem.ORDER_NOT_DELIVERED',
+  RETURN_WINDOW_CLOSED: 'my.returnProblem.RETURN_WINDOW_CLOSED',
+  RETURN_QUANTITY_EXCEEDED: 'my.returnProblem.RETURN_QUANTITY_EXCEEDED',
+  SKU_NOT_IN_ORDER: 'my.returnProblem.SKU_NOT_IN_ORDER',
+  REFUND_CEILING_EXCEEDED: 'my.returnProblem.REFUND_CEILING_EXCEEDED',
+  FORBIDDEN_WAREHOUSE_SCOPE: 'my.returnProblem.FORBIDDEN_WAREHOUSE_SCOPE',
+  MAKER_CHECKER_SELF_APPROVAL: 'my.returnProblem.MAKER_CHECKER_SELF_APPROVAL',
+  INVALID_STATE: 'my.returnProblem.INVALID_STATE',
 }
 
-export const returnStatusLabel = (status: ReturnStatus): string =>
-  STATUS_LABELS[status] ?? status
-
-export const returnReasonLabel = (reason: ReturnCaseReason): string =>
-  reason === UNDELIVERED_REASON
-    ? 'Undelivered units'
-    : (RETURN_REASONS.find((r) => r.code === reason)?.label ?? reason)
-
-const PROBLEMS: Record<string, string> = {
-  ORDER_NOT_DELIVERED: 'Only a delivered order can be returned.',
-  RETURN_WINDOW_CLOSED: 'The 7-day return window for this order has closed.',
-  RETURN_QUANTITY_EXCEEDED: 'The requested quantity exceeds the returnable units.',
-  SKU_NOT_IN_ORDER: 'Selected item is not part of this order.',
-  REFUND_CEILING_EXCEEDED: 'The requested refund exceeds the remaining refund ceiling.',
-  FORBIDDEN_WAREHOUSE_SCOPE: 'This return belongs to a warehouse outside your access.',
-  MAKER_CHECKER_SELF_APPROVAL: 'You cannot approve your own refund request.',
-  INVALID_STATE: 'This return cannot be updated in its current state.',
-}
-
-export function returnProblem(error: unknown): string {
+export function returnProblem(error: unknown, t: Translator = english): string {
   const code = error instanceof ApiError ? error.code : ''
-  return PROBLEMS[code] ?? (error instanceof Error ? error.message : 'An error occurred while processing the return.')
+  const key = PROBLEMS[code]
+  if (key) return t(key)
+  return error instanceof Error ? error.message : t('my.returnProblem.fallback')
 }

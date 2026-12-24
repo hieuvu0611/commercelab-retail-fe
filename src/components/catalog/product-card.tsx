@@ -1,7 +1,10 @@
+'use client'
+
 import Link from 'next/link'
 import { cn } from '@/utils/tw-merge'
 import { swatchColor } from '@/catalog/colors'
 import { formatPriceRange } from '@/catalog/money'
+import { useI18n } from '@/i18n'
 import type { ProductListItem } from '@/types/catalog'
 import { AvailabilityBadge } from './availability-badge'
 
@@ -12,6 +15,7 @@ export function ProductCard({
   product: ProductListItem
   className?: string
 }) {
+  const { t } = useI18n()
   const colors = product.attributes.color ?? []
   return (
     <li className={cn('flex flex-col', className)}>
@@ -32,13 +36,13 @@ export function ProductCard({
           <p className="text-sm text-muted">{product.brand}</p>
           <p className="font-label mt-1 text-ink">
             {formatPriceRange(product.minPriceVnd, product.maxPriceVnd)}
-            <span className="block text-xs font-normal text-muted">incl. VAT</span>
+            <span className="block text-xs font-normal text-muted">{t('shop.product.inclVat')}</span>
           </p>
           <AvailabilityBadge state={product.availability ?? 'unknown'} className="mt-1" />
         </div>
       </Link>
       {colors.length > 0 && (
-        <ul aria-label="Colours" className="mt-2 flex gap-1.5">
+        <ul aria-label={t('shop.product.colours')} className="mt-2 flex gap-1.5">
           {colors.map((color) => (
             <li
               key={color}

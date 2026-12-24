@@ -6,16 +6,17 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { fetchProductPage } from '@/catalog/catalog-api'
 import { listStateToSearch, parseListState, PRODUCTS_PER_PAGE } from '@/catalog/list-query'
+import { useI18n, type MessageKey } from '@/i18n'
 import { PRODUCT_SORTS, type ProductListParams, type ProductSort } from '@/types/catalog'
 import { ProductCard } from './product-card'
 import { ProductFilters } from './product-filters'
 
 const FACET_QUERY_LIMIT = 100
 const SKELETON_COUNT = 8
-const SORT_LABELS: Record<ProductSort, string> = {
-  newest: 'Newest',
-  price_asc: 'Price: low to high',
-  price_desc: 'Price: high to low',
+const SORT_LABEL_KEYS: Record<ProductSort, MessageKey> = {
+  newest: 'shop.listing.sortNewest',
+  price_asc: 'shop.listing.sortPriceAsc',
+  price_desc: 'shop.listing.sortPriceDesc',
 }
 
 interface ProductListingProps {
@@ -40,6 +41,7 @@ function Skeletons() {
 }
 
 export function ProductListing({ category, q }: ProductListingProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -89,7 +91,7 @@ export function ProductListing({ category, q }: ProductListingProps) {
 
   return (
     <div className="mt-8 grid gap-8 md:grid-cols-[14rem_minmax(0,1fr)]">
-      <aside aria-label="Filters">
+      <aside aria-label={t('shop.listing.filters')}>
         <button
           type="button"
           aria-expanded={showFilters}
@@ -97,7 +99,7 @@ export function ProductListing({ category, q }: ProductListingProps) {
           onClick={() => setShowFilters((open) => !open)}
           className="btn btn-secondary w-full md:hidden"
         >
-          {showFilters ? 'Hide filters' : 'Show filters'}
+          {t(showFilters ? 'shop.listing.hideFilters' : 'shop.listing.showFilters')}
         </button>
         <div id="product-filters" className={`${showFilters ? 'mt-4 block' : 'hidden'} md:block`}>
           <ProductFilters state={state} facets={facets} onChange={apply} onClear={clear} />
@@ -108,16 +110,18 @@ export function ProductListing({ category, q }: ProductListingProps) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p role="status" className="text-sm text-ink-2">
             {products.data
-              ? `${products.data.total} product${products.data.total === 1 ? '' : 's'}`
-              : 'Loading…'}
+              ? t(products.data.total === 1 ? 'shop.listing.countOne' : 'shop.listing.countMany', {
+                  count: products.data.total,
+                })
+              : t('shop.loading')}
             {products.data?.searchEngine === 'opensearch' && (
               <span className="ml-2 rounded bg-paper-2 px-2 py-0.5 text-xs text-ink">
-                OpenSearch · live stock &amp; price
+                {t('shop.listing.liveSearch')}
               </span>
             )}
           </p>
           <label className="flex items-center gap-2 text-sm text-ink">
-            <span className="font-label">Sort by</span>
+            <span className="font-label">{t('shop.listing.sortBy')}</span>
             <select
               value={state.sort}
               onChange={(event) =>
@@ -127,7 +131,7 @@ export function ProductListing({ category, q }: ProductListingProps) {
             >
               {PRODUCT_SORTS.map((sort) => (
                 <option key={sort} value={sort}>
-                  {SORT_LABELS[sort]}
+                  {t(SORT_LABEL_KEYS[sort])}
                 </option>
               ))}
             </select>
@@ -136,7 +140,7 @@ export function ProductListing({ category, q }: ProductListingProps) {
 
         {products.data?.facets?.brands && products.data.facets.brands.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-2">
-            <span className="font-label text-ink">Top brands (OpenSearch):</span>
+            <span className="font-label text-ink">{t('shop.listing.topBrands')}</span>
             {products.data.facets.brands.map((b) => (
               <Link
                 key={b.key}
@@ -152,13 +156,13 @@ export function ProductListing({ category, q }: ProductListingProps) {
         <div className="mt-6">
           {products.isError ? (
             <div role="alert" className="border-l-4 border-error bg-paper-2 px-4 py-3">
-              <p className="text-ink">We could not load the products.</p>
+              <p className="text-ink">{t('shop.listing.loadFailed')}</p>
               <button
                 type="button"
                 onClick={() => void products.refetch()}
                 className="font-label mt-2 min-h-11 text-ink underline"
               >
-                Try again
+                {t('shop.tryAgain')}
               </button>
             </div>
           ) : !products.data ? (
@@ -166,16 +170,16 @@ export function ProductListing({ category, q }: ProductListingProps) {
           ) : products.data.items.length === 0 ? (
             <div className="border-t border-rule-2 bg-paper-2 px-6 py-8">
               <p className="font-label text-lg text-ink">
-                {q ? `No products found for “${q}”` : 'No products match these filters'}
+                {q
+                  ? t('shop.listing.noneForQuery', { query: q })
+                  : t('shop.listing.noneForFilters')}
               </p>
               <p className="mt-2 text-ink-2">
-                {hasFilters
-                  ? 'Try removing a filter.'
-                  : 'Try a different search or browse the categories.'}
+                {t(hasFilters ? 'shop.listing.removeFilter' : 'shop.listing.tryDifferent')}
               </p>
               {hasFilters && (
                 <button type="button" onClick={clear} className="btn btn-secondary mt-4">
-                  Clear all filters
+                  {t('shop.filters.clear')}
                 </button>
               )}
             </div>
@@ -189,24 +193,27 @@ export function ProductListing({ category, q }: ProductListingProps) {
         </div>
 
         {products.data && products.data.pageCount > 1 && (
-          <nav aria-label="Pages" className="mt-10 flex items-center gap-4 text-sm">
+          <nav aria-label={t('shop.listing.pages')} className="mt-10 flex items-center gap-4 text-sm">
             {(state.page ?? 1) > 1 && (
               <Link
                 href={hrefFor({ ...state, page: (state.page ?? 1) - 1 })}
                 className="btn btn-secondary"
               >
-                Previous
+                {t('shop.listing.previous')}
               </Link>
             )}
             <span>
-              Page {state.page} of {products.data.pageCount}
+              {t('shop.listing.pageOf', {
+                page: state.page ?? 1,
+                count: products.data.pageCount,
+              })}
             </span>
             {(state.page ?? 1) < products.data.pageCount && (
               <Link
                 href={hrefFor({ ...state, page: (state.page ?? 1) + 1 })}
                 className="btn btn-secondary"
               >
-                Next
+                {t('shop.listing.next')}
               </Link>
             )}
           </nav>

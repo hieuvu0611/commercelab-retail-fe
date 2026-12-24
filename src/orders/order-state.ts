@@ -1,4 +1,5 @@
 import { formatVnd } from '@/catalog/money'
+import { translate, type I18nContextValue } from '@/i18n'
 import { en, type MessageKey } from '@/i18n/dictionaries/en'
 import { ApiError } from '@/services/api/api-error'
 import type { Order, OrderStatus } from '@/types/order'
@@ -15,6 +16,10 @@ export interface PaymentView {
   isPending: boolean
 }
 
+type Translator = I18nContextValue['t']
+
+const english: Translator = (key, params) => translate('en', key, params)
+
 /** Payment was received: the order is confirmed, in fulfilment or delivered. */
 export const isPaidStatus = (status: OrderStatus): boolean =>
   status === 'CONFIRMED' ||
@@ -27,7 +32,7 @@ export const canCancelOrder = (status: OrderStatus): boolean =>
   status === 'RESERVED' || status === 'CONFIRMED' || status === 'IN_FULFILLMENT'
 
 /** What the payment page tells the customer for an order's state. Never invites a second payment while unknown. */
-export function describePayment(order: Order): PaymentView {
+export function describePayment(order: Order, t: Translator = english): PaymentView {
   const { status, paymentStatus } = order
   if (
     order.paymentMethod === 'COD' ||
@@ -38,8 +43,8 @@ export function describePayment(order: Order): PaymentView {
     if (paymentStatus === 'COLLECTED') {
       return {
         tone: 'success',
-        title: 'Paid in cash',
-        body: `Order ${order.orderId} was paid in cash on delivery.`,
+        title: t('my.view.cashPaid.title'),
+        body: t('my.view.cashPaid.body', { id: order.orderId }),
         canSimulate: false,
         isPending: false,
       }
@@ -47,16 +52,16 @@ export function describePayment(order: Order): PaymentView {
     if (paymentStatus === 'COD_CANCELLED') {
       return {
         tone: 'closed',
-        title: 'Order cancelled',
-        body: `Order ${order.orderId} could not be delivered and was cancelled.`,
+        title: t('my.view.codCancelled.title'),
+        body: t('my.view.codCancelled.body', { id: order.orderId }),
         canSimulate: false,
         isPending: false,
       }
     }
     return {
       tone: 'success',
-      title: 'Order placed (cash on delivery)',
-      body: `Order ${order.orderId} is confirmed. Please have ${formatVnd(order.totalPayableVnd)} in cash ready when it arrives.`,
+      title: t('my.view.codPlaced.title'),
+      body: t('my.view.codPlaced.body', { id: order.orderId, amount: formatVnd(order.totalPayableVnd) }),
       canSimulate: false,
       isPending: false,
     }
@@ -64,87 +69,87 @@ export function describePayment(order: Order): PaymentView {
   if (status === 'CANCEL_REQUESTED')
     return {
       tone: 'waiting',
-      title: 'Awaiting warehouse confirmation',
-      body: 'We asked the warehouse to stop your parcel. Your order is not cancelled yet: this page updates by itself as soon as the warehouse confirms.',
+      title: t('my.view.cancelRequested.title'),
+      body: t('my.view.cancelRequested.body'),
       canSimulate: false,
       isPending: true,
     }
   if (status === 'CANCELLED')
     return {
       tone: 'closed',
-      title: 'Order cancelled',
-      body: 'This order was cancelled and will not be shipped.',
+      title: t('my.view.cancelled.title'),
+      body: t('my.view.cancelled.body'),
       canSimulate: false,
       isPending: false,
     }
   if (isPaidStatus(status))
     return {
       tone: 'success',
-      title: 'Payment received',
-      body: `Your order ${order.orderId} is confirmed.`,
+      title: t('my.view.paid.title'),
+      body: t('my.view.paid.body', { id: order.orderId }),
       canSimulate: false,
       isPending: false,
     }
   if (status === 'UNKNOWN_HOLD')
     return {
       tone: 'verifying',
-      title: 'We are verifying your payment',
-      body: 'We have not received the result from the payment provider yet. Do not pay again: your items stay reserved and this page updates by itself.',
+      title: t('my.view.verifying.title'),
+      body: t('my.view.verifying.body'),
       canSimulate: true,
       isPending: true,
     }
   if (status === 'PENDING')
     return {
       tone: 'waiting',
-      title: 'We are placing your order',
-      body: 'This only takes a moment. Please do not pay yet: this page updates by itself.',
+      title: t('my.view.placing.title'),
+      body: t('my.view.placing.body'),
       canSimulate: false,
       isPending: true,
     }
   if (status === 'RESERVED')
     return {
       tone: 'waiting',
-      title: 'Waiting for your payment',
-      body: `Your items are reserved for you. Pay ${formatVnd(order.totalPayableVnd)} to confirm order ${order.orderId}.`,
+      title: t('my.view.waiting.title'),
+      body: t('my.view.waiting.body', { id: order.orderId, amount: formatVnd(order.totalPayableVnd) }),
       canSimulate: true,
       isPending: true,
     }
   if (paymentStatus === 'REFUND_PENDING')
     return {
       tone: 'late',
-      title: 'Your payment arrived too late',
-      body: `The order was already closed, so it is not restored. We will refund ${formatVnd(order.refundObligationVnd || order.totalPayableVnd)} to you.`,
+      title: t('my.view.late.title'),
+      body: t('my.view.late.body', { amount: formatVnd(order.refundObligationVnd || order.totalPayableVnd) }),
       canSimulate: false,
       isPending: false,
     }
   if (order.failureCode === 'PAYMENT_UNKNOWN_EXPIRED')
     return {
       tone: 'closed',
-      title: 'We could not confirm your payment',
-      body: 'We did not hear back within 30 minutes, so the order was closed and the items were released. If money was taken from you, it will be refunded.',
+      title: t('my.view.unknownExpired.title'),
+      body: t('my.view.unknownExpired.body'),
       canSimulate: true,
       isPending: false,
     }
   if (order.failureCode === 'RESERVATION_EXPIRED')
     return {
       tone: 'closed',
-      title: 'Your reservation expired',
-      body: 'The items were held for 10 minutes and no payment arrived, so they were released and nothing was charged. Please go back to your cart and try again.',
+      title: t('my.view.reservationExpired.title'),
+      body: t('my.view.reservationExpired.body'),
       canSimulate: false,
       isPending: false,
     }
   if (paymentStatus === 'FAILED' || order.failureCode === 'PAYMENT_FAILED')
     return {
       tone: 'failed',
-      title: 'Payment failed',
-      body: 'The payment was declined and nothing was charged. The items we held for you were released. You can go back to your cart and try again.',
+      title: t('my.view.failed.title'),
+      body: t('my.view.failed.body'),
       canSimulate: false,
       isPending: false,
     }
   return {
     tone: 'closed',
-    title: 'This order could not be completed',
-    body: 'The order was closed and nothing was charged. Please go back to your cart and try again.',
+    title: t('my.view.closed.title'),
+    body: t('my.view.closed.body'),
     canSimulate: false,
     isPending: false,
   }
@@ -163,89 +168,38 @@ export interface PlaceOrderProblem {
 /** How a refused or failed place-order call is explained and what the customer can do next. */
 export function placeOrderProblem(error: unknown): PlaceOrderProblem {
   const code = error instanceof ApiError ? error.code : ''
-  if (code === 'ORDER_ADMISSION_LIMIT')
-    return { kind: 'retry', message: en['checkout.busy'], messageKey: 'checkout.busy' }
-  if (code === 'ORDER_STILL_PROCESSING')
-    return { kind: 'retry', message: en['checkout.stillProcessing'], messageKey: 'checkout.stillProcessing' }
+  const problem = (kind: PlaceOrderProblem['kind'], messageKey: MessageKey): PlaceOrderProblem => ({
+    kind,
+    message: en[messageKey],
+    messageKey,
+  })
+  if (code === 'ORDER_ADMISSION_LIMIT') return problem('retry', 'checkout.busy')
+  if (code === 'ORDER_STILL_PROCESSING') return problem('retry', 'checkout.stillProcessing')
   if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_NOT_FOUND')
-    return {
-      kind: 'new-quote',
-      message: 'Your quote expired. Please get a new quote and accept it again.',
-    }
+    return problem('new-quote', 'my.place.quoteExpired')
   if (code === 'QUOTE_CHANGED' || code === 'QUOTE_INVALID')
-    return {
-      kind: 'new-quote',
-      message:
-        'Prices or availability changed since your quote. Nothing was charged. Please get a new quote.',
-    }
-  if (code === 'ADDRESS_NOT_FOUND')
-    return {
-      kind: 'new-quote',
-      message:
-        'The delivery address is no longer available. Please choose an address and get a new quote.',
-    }
-  if (code === 'OUT_OF_STOCK')
-    return {
-      kind: 'cart',
-      message: 'An item sold out while you were checking out. Nothing was charged.',
-    }
-  if (code.startsWith('VOUCHER_'))
-    return {
-      kind: 'new-quote',
-      message: 'The voucher can no longer be used. Nothing was charged. Please get a new quote.',
-    }
-  if (code === 'IDEMPOTENCY_KEY_REUSED')
-    return {
-      kind: 'new-quote',
-      message: 'This request was already used for different items. Please get a new quote.',
-    }
-  if (code === 'COD_CEILING_EXCEEDED')
-    return {
-      kind: 'retry',
-      message: 'COD is only available for orders with total <= 2,000,000 VND. Please select prepaid payment.',
-    }
-  if (code === 'COD_VELOCITY_LIMIT_EXCEEDED')
-    return {
-      kind: 'retry',
-      message: 'You have reached the maximum active COD orders limit (2). Please select prepaid payment or wait for your current orders.',
-    }
-  return {
-    kind: 'retry',
-    message:
-      'We could not place your order. Nothing was charged. You can safely try again: you will not be charged twice.',
-  }
+    return problem('new-quote', 'my.place.quoteChanged')
+  if (code === 'ADDRESS_NOT_FOUND') return problem('new-quote', 'my.place.addressGone')
+  if (code === 'OUT_OF_STOCK') return problem('cart', 'my.place.outOfStock')
+  if (code.startsWith('VOUCHER_')) return problem('new-quote', 'my.place.voucher')
+  if (code === 'IDEMPOTENCY_KEY_REUSED') return problem('new-quote', 'my.place.keyReused')
+  if (code === 'COD_CEILING_EXCEEDED') return problem('retry', 'my.place.codCeiling')
+  if (code === 'COD_VELOCITY_LIMIT_EXCEEDED') return problem('retry', 'my.place.codVelocity')
+  return problem('retry', 'my.place.fallback')
 }
 
-const CANCEL_PROBLEMS: Record<string, string> = {
-  ORDER_HANDED_OVER:
-    'Your parcel has already been handed to the carrier, so the order can no longer be cancelled. After it is delivered you can request a return.',
-  ORDER_BEING_PACKED:
-    'Your parcel is being packed right now. Please try again in a moment: we will ask the warehouse to stop it.',
-  PAYMENT_UNRESOLVED:
-    'We are still verifying your payment, so the order cannot be cancelled yet. Please check back once we have the result.',
-  ORDER_NOT_CANCELLABLE: 'This order can no longer be cancelled.',
+const CANCEL_PROBLEMS: Record<string, MessageKey> = {
+  ORDER_HANDED_OVER: 'my.cancel.handedOver',
+  ORDER_BEING_PACKED: 'my.cancel.beingPacked',
+  PAYMENT_UNRESOLVED: 'my.cancel.paymentUnresolved',
+  ORDER_NOT_CANCELLABLE: 'my.cancel.notCancellable',
 }
 
 /** How a refused or failed cancel call is explained. Never shows the service's own message. */
-export function cancelProblem(error: unknown): string {
+export function cancelProblem(error: unknown, t: Translator = english): string {
   const code = error instanceof ApiError ? error.code : ''
-  return (
-    CANCEL_PROBLEMS[code] ??
-    'We could not confirm the cancellation. Check the order status before trying again: it is safe to try again, the order will not be cancelled twice.'
-  )
+  return t(CANCEL_PROBLEMS[code] ?? 'my.cancel.fallback')
 }
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: 'Being placed',
-  RESERVED: 'Awaiting payment',
-  CONFIRMED: 'Confirmed',
-  IN_FULFILLMENT: 'Being prepared for dispatch',
-  PARTIALLY_DELIVERED: 'Partially delivered (multi-parcel)',
-  CANCEL_REQUESTED: 'Awaiting warehouse confirmation',
-  CANCELLED: 'Cancelled',
-  DELIVERED: 'Delivered',
-  UNKNOWN_HOLD: 'Verifying payment',
-  FAILED_CLOSED: 'Closed',
-}
-
-export const orderStatusLabel = (status: OrderStatus): string => STATUS_LABELS[status]
+export const orderStatusLabel = (status: OrderStatus, t: Translator = english): string =>
+  t(`my.orderStatus.${status}`)

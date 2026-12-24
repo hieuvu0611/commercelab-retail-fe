@@ -2,10 +2,12 @@
 
 import { FormAlert } from '@/components/auth/form-alert'
 import { useCart } from '@/cart/cart-context'
+import { useI18n } from '@/i18n'
 
 /** Cart action errors and the guest cart merge notice, shared by the drawer and the cart page. */
 export function CartMessages() {
   const { error, notice, dismissNotice } = useCart()
+  const { t } = useI18n()
   return (
     <>
       <FormAlert message={error ?? undefined} />
@@ -16,7 +18,7 @@ export function CartMessages() {
         >
           <span>{notice}</span>
           <button type="button" onClick={dismissNotice} className="font-label shrink-0 underline">
-            Dismiss
+            {t('shop.cart.dismiss')}
           </button>
         </p>
       )}

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 interface StatusMessageProps {
-  title: string
-  description: string
+  title: ReactNode
+  description: ReactNode
   actions: ReactNode
 }
 

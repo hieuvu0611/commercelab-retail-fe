@@ -7,9 +7,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { TranslatedText } from '@/i18n'
 import type { BreadcrumbEntry } from '@/types/catalog'
 
 export function CatalogBreadcrumb({ entries }: { entries: BreadcrumbEntry[] }) {
+  const labelOf = (entry: BreadcrumbEntry) =>
+    entry.href === '/' ? <TranslatedText id="shop.breadcrumb.home" /> : entry.label
+
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -19,10 +23,10 @@ export function CatalogBreadcrumb({ entries }: { entries: BreadcrumbEntry[] }) {
             <BreadcrumbItem>
               {entry.href ? (
                 <Link href={entry.href} className="text-ink-2 underline">
-                  {entry.label}
+                  {labelOf(entry)}
                 </Link>
               ) : (
-                <BreadcrumbPage>{entry.label}</BreadcrumbPage>
+                <BreadcrumbPage>{labelOf(entry)}</BreadcrumbPage>
               )}
             </BreadcrumbItem>
           </Fragment>

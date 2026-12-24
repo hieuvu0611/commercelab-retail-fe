@@ -13,6 +13,7 @@ import {
 import { useCart } from '@/cart/cart-context'
 import { FormAlert } from '@/components/auth/form-alert'
 import { ConfirmDialog } from '@/components/commons/confirm-dialog'
+import { useI18n } from '@/i18n'
 import { MAX_ADDRESSES, type Address, type AddressInput } from '@/types/checkout'
 import { AddressForm } from './address-form'
 
@@ -22,6 +23,7 @@ const toInput = ({ id: _id, ...input }: Address): AddressInput => input
 
 /** The customer's saved delivery addresses: add, edit, choose the default and delete. */
 export function AddressBook() {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const { isSignedIn } = useCart()
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -44,7 +46,7 @@ export function AddressBook() {
   async function save(values: AddressInput) {
     if (editing?.kind === 'edit') await updateAddress(editing.address.id, values)
     else await createAddress(values)
-    setNotice(editing?.kind === 'edit' ? 'The address was updated.' : 'The address was saved.')
+    setNotice(t(editing?.kind === 'edit' ? 'my.address.updated' : 'my.address.saved'))
     setError(undefined)
     setEditing(null)
     await refresh()
@@ -55,10 +57,10 @@ export function AddressBook() {
     setError(undefined)
     try {
       await updateAddress(address.id, { ...toInput(address), isDefault: true })
-      setNotice(`${address.recipient}'s address is now your default.`)
+      setNotice(t('my.address.nowDefault', { name: address.recipient }))
       await refresh()
     } catch {
-      setError('We could not change your default address. Please try again.')
+      setError(t('my.address.defaultError'))
     }
   }
 
@@ -68,11 +70,11 @@ export function AddressBook() {
     setNotice(undefined)
     try {
       await deleteAddress(deleting.id)
-      setNotice('The address was deleted.')
+      setNotice(t('my.address.deleted'))
       setError(undefined)
       await refresh()
     } catch {
-      setError('We could not delete this address. Please try again.')
+      setError(t('my.address.deleteError'))
     } finally {
       setIsDeleting(false)
       setDeleting(null)
@@ -82,13 +84,13 @@ export function AddressBook() {
   if (addresses.isError)
     return (
       <div className="mt-8">
-        <FormAlert message="We could not load your addresses. Please reload the page." />
+        <FormAlert message={t('my.address.loadError')} />
       </div>
     )
   if (!addresses.data)
     return (
       <p role="status" className="mt-8 text-ink-2">
-        Loading your addresses…
+        {t('my.address.loading')}
       </p>
     )
 
@@ -108,16 +110,16 @@ export function AddressBook() {
       )}
 
       {list.length === 0 && !editing && (
-        <p className="text-ink-2">You have no saved addresses yet.</p>
+        <p className="text-ink-2">{t('my.address.empty')}</p>
       )}
-      <ul aria-label="Saved addresses" className="flex flex-col gap-3">
+      <ul aria-label={t('my.address.listLabel')} className="flex flex-col gap-3">
         {list.map((address) => (
           <li key={address.id} className="border border-rule-2 p-4">
             <p className="font-label text-ink">
               {address.recipient}
               {address.isDefault && (
                 <span className="ml-2 border border-rule-2 px-1.5 text-xs font-normal">
-                  Default
+                  {t('my.address.default')}
                 </span>
               )}
             </p>
@@ -126,32 +128,32 @@ export function AddressBook() {
             <div className="mt-2 flex flex-wrap gap-4">
               <button
                 type="button"
-                aria-label={`Edit address of ${address.recipient}`}
+                aria-label={t('my.address.editLabel', { name: address.recipient })}
                 onClick={() => {
                   setNotice(undefined)
                   setEditing({ kind: 'edit', address })
                 }}
                 className="font-label min-h-11 text-sm underline"
               >
-                Edit
+                {t('my.address.edit')}
               </button>
               {!address.isDefault && (
                 <button
                   type="button"
-                  aria-label={`Make the address of ${address.recipient} the default`}
+                  aria-label={t('my.address.makeDefaultLabel', { name: address.recipient })}
                   onClick={() => void makeDefault(address)}
                   className="font-label min-h-11 text-sm underline"
                 >
-                  Make default
+                  {t('my.address.makeDefault')}
                 </button>
               )}
               <button
                 type="button"
-                aria-label={`Delete address of ${address.recipient}`}
+                aria-label={t('my.address.deleteLabel', { name: address.recipient })}
                 onClick={() => setDeleting(address)}
                 className="font-label min-h-11 text-sm underline"
               >
-                Delete
+                {t('my.address.delete')}
               </button>
             </div>
           </li>
@@ -160,15 +162,17 @@ export function AddressBook() {
 
       {editing ? (
         <section
-          aria-label={editing.kind === 'new' ? 'New address' : 'Edit address'}
+          aria-label={t(editing.kind === 'new' ? 'my.address.new' : 'my.address.editTitle')}
           className="mt-6 border-t border-rule bg-paper-2 px-5 py-5"
         >
-          <h2 className="text-xl">{editing.kind === 'new' ? 'New address' : 'Edit address'}</h2>
+          <h2 className="text-xl">
+            {t(editing.kind === 'new' ? 'my.address.new' : 'my.address.editTitle')}
+          </h2>
           <div className="mt-4">
             <AddressForm
               key={editing.kind === 'edit' ? editing.address.id : 'new'}
               initial={editing.kind === 'edit' ? toInput(editing.address) : undefined}
-              submitLabel="Save address"
+              submitLabel={t('my.address.save')}
               onSubmit={save}
               onCancel={() => setEditing(null)}
             />
@@ -176,7 +180,7 @@ export function AddressBook() {
         </section>
       ) : isFull ? (
         <p className="mt-4 text-sm text-ink-2">
-          You have saved {MAX_ADDRESSES} addresses, the most we can keep. Delete one to add another.
+          {t('my.address.full', { max: MAX_ADDRESSES })}
         </p>
       ) : (
         <button
@@ -187,21 +191,22 @@ export function AddressBook() {
           }}
           className="btn btn-primary mt-4"
         >
-          Add an address
+          {t('my.address.add')}
         </button>
       )}
 
       {deleting && (
         <ConfirmDialog
-          title="Delete this address?"
-          confirmLabel="Delete address"
+          title={t('my.address.deleteTitle')}
+          confirmLabel={t('my.address.confirmDelete')}
+          cancelLabel={t('my.common.cancel')}
           isBusy={isDeleting}
           onConfirm={() => void confirmDelete()}
           onCancel={() => !isDeleting && setDeleting(null)}
         >
           <p>
             {deleting.recipient}, {formatAddressLine(deleting)}.
-            {deleting.isDefault && ' Your newest remaining address becomes the default.'}
+            {deleting.isDefault && ` ${t('my.address.newDefaultNote')}`}
           </p>
         </ConfirmDialog>
       )}

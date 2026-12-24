@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { TextField } from '@/components/forms/text-field'
 import { STOREFRONT_ROUTES } from '@/configs/navigation'
 import { useI18n, type MessageKey } from '@/i18n'
+import { fieldMessage } from '@/components/commons/field-message'
 import { ForgotPasswordFormSchema, type ForgotPasswordFormInput } from '@/validations/auth'
 import { FormAlert } from './form-alert'
 
@@ -63,7 +64,7 @@ export function ForgotPasswordForm() {
             type="email"
             autoComplete="email"
             inputMode="email"
-            error={errors.email?.message}
+            error={fieldMessage(t, errors.email, { too_small: 'auth.validation.enterEmail', invalid_format: 'auth.validation.email' })}
             {...register('email')}
           />
           <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">

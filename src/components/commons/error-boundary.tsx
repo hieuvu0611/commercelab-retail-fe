@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { TranslatedText } from '@/i18n'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -38,16 +39,18 @@ export class ErrorBoundary extends React.Component<
             <div className="flex justify-center mb-4">
               <AlertTriangle className="h-12 w-12 text-red-500" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Something went wrong</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              <TranslatedText id="shop.error.title" />
+            </h2>
             <p className="text-gray-600 mb-4">
-              {this.state.error?.message || 'An unexpected error occurred'}
+              {this.state.error?.message || <TranslatedText id="shop.error.unexpected" />}
             </p>
             <button
               onClick={this.handleRetry}
               className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <RefreshCw className="h-4 w-4 mr-2" />
-              Try Again
+              <TranslatedText id="shop.boundaryRetry" />
             </button>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { ReactNode, forwardRef, useState } from 'react'
 import { cn } from '@/utils/tw-merge'
 import { Search, Eye, EyeOff } from 'lucide-react'
+import { useI18n } from '@/i18n'
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'tel' | 'url' | 'date' | 'time'
@@ -54,6 +55,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
+    const { t } = useI18n()
     const [showPassword, setShowPassword] = useState(false)
     const [isFocused, setIsFocused] = useState(false)
 
@@ -210,7 +212,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                   onClick={() => setShowPassword(!showPassword)}
                   className="p-1 rounded hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
                   tabIndex={-1}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={t(showPassword ? 'shop.password.hide' : 'shop.password.show')}
                 >
                   <EyeIcon show={showPassword} />
                 </button>

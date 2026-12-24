@@ -9,6 +9,7 @@ import { useForm, type Path } from 'react-hook-form'
 import { TextField } from '@/components/forms/text-field'
 import { STOREFRONT_ROUTES } from '@/configs/navigation'
 import { useI18n, type MessageKey } from '@/i18n'
+import { fieldMessage } from '@/components/commons/field-message'
 import { safeCallbackUrl } from '@/utils/safe-redirect'
 import {
   RegisterFormSchema,
@@ -113,7 +114,7 @@ export function RegisterForm({ callbackUrl, loginHref }: RegisterFormProps) {
         <TextField
           label={t('auth.fullName')}
           autoComplete="name"
-          error={errors.fullName?.message}
+          error={fieldMessage(t, errors.fullName, { too_small: 'auth.validation.enterName', too_big: 'auth.validation.nameMax' })}
           {...register('fullName')}
         />
         <TextField
@@ -121,7 +122,7 @@ export function RegisterForm({ callbackUrl, loginHref }: RegisterFormProps) {
           type="email"
           autoComplete="email"
           inputMode="email"
-          error={errors.email?.message}
+          error={fieldMessage(t, errors.email, { too_small: 'auth.validation.enterEmail', invalid_format: 'auth.validation.email' })}
           {...register('email')}
         />
         <TextField
@@ -129,14 +130,14 @@ export function RegisterForm({ callbackUrl, loginHref }: RegisterFormProps) {
           type="password"
           autoComplete="new-password"
           hint={t('auth.passwordHint')}
-          error={errors.password?.message}
+          error={fieldMessage(t, errors.password, { too_small: 'auth.validation.passwordMin', too_big: 'auth.validation.passwordMax', custom: 'auth.validation.passwordIsEmail' })}
           {...register('password')}
         />
         <TextField
           label={t('auth.repeatPassword')}
           type="password"
           autoComplete="new-password"
-          error={errors.confirmPassword?.message}
+          error={fieldMessage(t, errors.confirmPassword, { too_small: 'auth.validation.repeat', custom: 'auth.validation.mismatch' })}
           {...register('confirmPassword')}
         />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/utils/tw-merge'
+import { TranslatedText } from '@/i18n'
 
 interface LoadingOverlayProps {
   isLoading: boolean
@@ -13,7 +14,7 @@ interface LoadingOverlayProps {
 export function LoadingOverlay({
   isLoading,
   children,
-  message = 'Loading...',
+  message,
   size = 'md',
   blur = true,
 }: LoadingOverlayProps) {
@@ -34,7 +35,11 @@ export function LoadingOverlay({
           )}
         >
           <Loader2 className={cn('animate-spin text-blue-600', sizeClasses[size])} />
-          {message && <p className="mt-4 text-sm text-gray-600 font-medium">{message}</p>}
+          {message !== '' && (
+            <p className="mt-4 text-sm text-gray-600 font-medium">
+              {message ?? <TranslatedText id="shop.loadingDots" />}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -46,7 +51,7 @@ interface PageLoadingProps {
   progress?: number
 }
 
-export function PageLoading({ message = 'Loading...', progress }: PageLoadingProps) {
+export function PageLoading({ message, progress }: PageLoadingProps) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
       <div className="flex flex-col items-center space-y-8 p-8">
@@ -58,15 +63,21 @@ export function PageLoading({ message = 'Loading...', progress }: PageLoadingPro
 
         {/* Loading Message */}
         <div className="text-center space-y-2">
-          <h2 className="text-xl font-semibold text-gray-900">{message}</h2>
-          <p className="text-gray-600">Please wait while we prepare your content</p>
+          <h2 className="text-xl font-semibold text-gray-900">
+            {message ?? <TranslatedText id="shop.loadingDots" />}
+          </h2>
+          <p className="text-gray-600">
+            <TranslatedText id="shop.loadingWait" />
+          </p>
         </div>
 
         {/* Progress Bar */}
         {progress !== undefined && (
           <div className="w-full max-w-md space-y-2">
             <div className="flex justify-between text-sm text-gray-600">
-              <span>Loading...</span>
+              <span>
+                <TranslatedText id="shop.loadingDots" />
+              </span>
               <span>{progress}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
@@ -97,7 +108,9 @@ export function PageLoading({ message = 'Loading...', progress }: PageLoadingPro
 
       {/* Footer */}
       <div className="absolute bottom-8 text-center text-sm text-gray-500">
-        <p>This may take a few seconds</p>
+        <p>
+          <TranslatedText id="shop.loadingSeconds" />
+        </p>
       </div>
     </div>
   )

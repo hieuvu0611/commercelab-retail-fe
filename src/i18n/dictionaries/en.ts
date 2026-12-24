@@ -4,6 +4,8 @@ import { warehouseEn } from './admin/warehouse'
 import { catalogEn } from './admin/catalog'
 import { financeEn } from './admin/finance'
 import { accessEn } from './admin/access'
+import { storeAccountEn } from './store/account'
+import { storeShopEn } from './store/shop'
 
 export const en = {
   'common.skipToContent': 'Skip to content',
@@ -521,6 +523,8 @@ export const en = {
   ...catalogEn,
   ...financeEn,
   ...accessEn,
+  ...storeAccountEn,
+  ...storeShopEn,
 } as const
 
 export type MessageKey = keyof typeof en

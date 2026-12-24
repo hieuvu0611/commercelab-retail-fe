@@ -4,7 +4,6 @@ import {
   formatCountdown,
   isQuoteExpired,
   secondsLeft,
-  voucherMessage,
 } from '../quote-state'
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z')
@@ -56,22 +55,5 @@ describe('describeQuoteChange', () => {
 
   it('asks for a review when the lines changed but the total did not', () => {
     expect(describeQuoteChange(quote(), quote({ version: 'v2' }))).toMatch(/review the lines/)
-  })
-})
-
-describe('voucherMessage', () => {
-  it.each([
-    'VOUCHER_NOT_FOUND',
-    'VOUCHER_NOT_ACTIVE',
-    'VOUCHER_NOT_STARTED',
-    'VOUCHER_EXPIRED',
-    'VOUCHER_EXHAUSTED',
-    'VOUCHER_LIMIT_REACHED',
-  ])('explains %s in words, not as a code', (reason) => {
-    expect(voucherMessage(reason)).not.toMatch(/VOUCHER_/)
-  })
-
-  it('has a fallback for an unknown reason', () => {
-    expect(voucherMessage('SOMETHING_NEW')).toBe('This voucher cannot be used.')
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 import { useLoadingStore } from '@/stores/loading-store'
 import React from 'react'
+import { useI18n } from '@/i18n'
 
 import { useShallow } from 'zustand/react/shallow'
 
@@ -8,6 +9,7 @@ export function Loading() {
   const [isShowing, content] = useLoadingStore(
     useShallow((state) => [state.isShowing, state.content])
   )
+  const { t } = useI18n()
 
   return isShowing ? (
     <div className="fixed left-0 top-0 z-50 flex h-full w-full items-center justify-center bg-gray-100/70 text-6xl">
@@ -15,7 +17,7 @@ export function Loading() {
         <span
           className="inline-block h-14 w-14 animate-spin rounded-full border-[3px] border-current border-t-transparent text-gray-10/80"
           role="status"
-          aria-label="loading"
+          aria-label={t('shop.loadingLabel')}
         />
         {content && <div className="text-gray-5/80 mt-4 text-base font-medium">{content}</div>}
       </div>
@@ -33,11 +35,14 @@ export const DefaultLoading: React.FC<LoadingProps> = ({
   width = '16px',
   height = '16px',
   color = 'white',
-}) => (
-  <span
-    className="animate-spin rounded-full border-[3px] border-current border-t-transparent"
-    style={{ width: width, height: height, color: color }}
-    role="status"
-    aria-label="loading"
-  />
-)
+}) => {
+  const { t } = useI18n()
+  return (
+    <span
+      className="animate-spin rounded-full border-[3px] border-current border-t-transparent"
+      style={{ width: width, height: height, color: color }}
+      role="status"
+      aria-label={t('shop.loadingLabel')}
+    />
+  )
+}

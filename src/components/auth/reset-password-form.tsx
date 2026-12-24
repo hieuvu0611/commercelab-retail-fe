@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { TextField } from '@/components/forms/text-field'
 import { STOREFRONT_ROUTES } from '@/configs/navigation'
 import { useI18n, type MessageKey } from '@/i18n'
+import { fieldMessage } from '@/components/commons/field-message'
 import { ResetPasswordFormSchema, type ResetPasswordFormInput } from '@/validations/auth'
 import { FormAlert } from './form-alert'
 
@@ -61,9 +62,9 @@ export function ResetPasswordForm() {
       setLinkRefused(true)
       return
     }
-    const fieldMessage = answer.fieldErrors?.newPassword?.[0]
-    if (fieldMessage) {
-      setError('newPassword', { message: fieldMessage })
+    const serverMessage = answer.fieldErrors?.newPassword?.[0]
+    if (serverMessage) {
+      setError('newPassword', { message: serverMessage })
       return
     }
     setFormError(t(MESSAGE_KEYS[answer.code ?? ''] ?? 'auth.error.recoveryFailed'))
@@ -99,14 +100,14 @@ export function ResetPasswordForm() {
             type="password"
             autoComplete="new-password"
             hint={t('auth.passwordHint')}
-            error={errors.newPassword?.message}
+            error={fieldMessage(t, errors.newPassword, { too_small: 'auth.validation.passwordMin', too_big: 'auth.validation.passwordMax' })}
             {...register('newPassword')}
           />
           <TextField
             label={t('auth.repeatPassword')}
             type="password"
             autoComplete="new-password"
-            error={errors.confirmPassword?.message}
+            error={fieldMessage(t, errors.confirmPassword, { too_small: 'auth.validation.repeat', custom: 'auth.validation.resetMismatch' })}
             {...register('confirmPassword')}
           />
           <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">

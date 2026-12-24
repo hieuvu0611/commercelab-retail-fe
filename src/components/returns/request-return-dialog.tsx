@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
 import { trackingKey } from '@/fulfillment/tracking-api'
+import { useI18n } from '@/i18n'
 import { orderDetailKey } from '@/orders/order-api'
 import { forgetReturnKey, keyForReturn } from '@/returns/idempotency'
 import { orderReturnsKey, requestReturn } from '@/returns/returns-api'
@@ -35,6 +36,7 @@ export function RequestReturnDialog({
   isOpen,
   onClose,
 }: RequestReturnDialogProps) {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [reason, setReason] = useState<ReturnReasonCode>('CHANGED_MIND')
   const [selectedLines, setSelectedLines] = useState<Record<string, number>>({})
@@ -77,7 +79,7 @@ export function RequestReturnDialog({
       void queryClient.invalidateQueries({ queryKey: orderDetailKey(orderId) })
     },
     onError: (err) => {
-      setProblem(returnProblem(err))
+      setProblem(returnProblem(err, t))
     },
   })
 
@@ -104,7 +106,7 @@ export function RequestReturnDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (activeLines.length === 0) {
-      setProblem('Please select at least one item to return.')
+      setProblem(t('my.request.selectOne'))
       return
     }
     setProblem(undefined)
@@ -120,10 +122,10 @@ export function RequestReturnDialog({
     >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card bg-paper p-6 shadow-xl">
         <h2 id="return-dialog-title" className="text-xl font-bold text-ink">
-          Request Return for Order {orderId}
+          {t('my.request.title', { id: orderId })}
         </h2>
         <p className="mt-1 text-sm text-ink-2">
-          Select items you want to return and specify the reason. Return window is 7 days from delivery.
+          {t('my.request.intro')}
         </p>
 
         {problem && (
@@ -135,7 +137,7 @@ export function RequestReturnDialog({
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
           <div>
             <label htmlFor="return-reason" className="font-label block text-sm text-ink">
-              Reason for Return
+              {t('my.request.reason')}
             </label>
             <select
               id="return-reason"
@@ -145,14 +147,14 @@ export function RequestReturnDialog({
             >
               {RETURN_REASONS.map((r) => (
                 <option key={r.code} value={r.code}>
-                  {r.label}
+                  {t(`my.returnReason.${r.code}`)}
                 </option>
               ))}
             </select>
           </div>
 
           <fieldset className="border-t border-rule pt-3">
-            <legend className="font-label text-sm text-ink">Select Items to Return</legend>
+            <legend className="font-label text-sm text-ink">{t('my.request.items')}</legend>
             <div className="mt-2 divide-y divide-rule">
               {lines.map((line) => {
                 const qty = selectedLines[line.skuId] ?? 0
@@ -175,7 +177,11 @@ export function RequestReturnDialog({
                           {line.skuName}
                         </label>
                         <p className="text-xs text-muted">
-                          SKU {line.skuId} · Paid {formatVnd(line.allocatedUnitPaidVnd)}/ea (Max returnable: {line.maxQuantity})
+                          {t('my.request.lineInfo', {
+                            sku: line.skuId,
+                            amount: formatVnd(line.allocatedUnitPaidVnd),
+                            max: line.maxQuantity,
+                          })}
                         </p>
                       </div>
                     </div>
@@ -183,7 +189,7 @@ export function RequestReturnDialog({
                     {isSelected && (
                       <div className="flex items-center gap-1">
                         <label htmlFor={`qty-${line.skuId}`} className="sr-only">
-                          Quantity for {line.skuName}
+                          {t('my.request.quantity', { name: line.skuName })}
                         </label>
                         <input
                           type="number"
@@ -210,30 +216,30 @@ export function RequestReturnDialog({
 
           <div>
             <label htmlFor="customer-note" className="font-label block text-sm text-ink">
-              Additional Details (Optional)
+              {t('my.request.note')}
             </label>
             <textarea
               id="customer-note"
               rows={2}
               value={customerNote}
               onChange={(e) => setCustomerNote(e.target.value)}
-              placeholder="e.g. Broken zipper, wrong color sent"
+              placeholder={t('my.request.notePlaceholder')}
               className="mt-1 w-full rounded-control border border-rule-2 bg-paper p-2.5 text-sm text-ink"
             />
           </div>
 
           <div className="rounded-control bg-paper-2 p-3 text-sm">
             <div className="flex justify-between font-label text-ink">
-              <span>Estimated Refund (Goods):</span>
+              <span>{t('my.request.estimate')}</span>
               <span>{formatVnd(estimatedGoodsVnd)}</span>
             </div>
             {isSellerError ? (
               <p className="mt-1 text-xs text-ink-2">
-                Since this return is due to seller error, original shipping fee ({formatVnd(shippingFeeVnd)}) is eligible for refund upon warehouse QC verification.
+                {t('my.request.sellerFault', { amount: formatVnd(shippingFeeVnd) })}
               </p>
             ) : (
               <p className="mt-1 text-xs text-muted">
-                Per policy P09, shipping fee is non-refundable for change of mind returns.
+                {t('my.request.noShipping')}
               </p>
             )}
           </div>
@@ -245,14 +251,14 @@ export function RequestReturnDialog({
               onClick={onClose}
               className="btn btn-secondary"
             >
-              Cancel
+              {t('my.common.cancel')}
             </button>
             <button
               type="submit"
               disabled={returnMutation.isPending || activeLines.length === 0}
               className="btn btn-primary"
             >
-              {returnMutation.isPending ? 'Submitting…' : 'Submit Return Request'}
+              {returnMutation.isPending ? t('my.request.submitting') : t('my.request.submit')}
             </button>
           </div>
         </form>
