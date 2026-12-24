@@ -150,6 +150,14 @@ export function createHttpIamClient({
       return toSession(data)
     },
 
+    async requestPasswordReset(email, clientAddress): Promise<void> {
+      await post('/auth/password/forgot', { email }, logoutSchema, undefined, clientAddress)
+    },
+
+    async resetPassword(token, newPassword): Promise<void> {
+      await post('/auth/password/reset', { token, newPassword }, logoutSchema)
+    },
+
     async verifyMfa(challengeToken: string, proof: MfaProof): Promise<IamSession> {
       const { data } = await post('/auth/mfa/verify', { challengeToken, ...proof }, loginSchema)
       return toSession(data)

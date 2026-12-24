@@ -59,3 +59,21 @@ export const LoginSchema = z.object({
   email: emailField,
   password: z.string().min(1),
 })
+
+export const ForgotPasswordFormSchema = z.object({ email: emailField })
+
+export const ResetPasswordFormSchema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+      .max(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`),
+    confirmPassword: z.string().min(1, 'Repeat your password'),
+  })
+  .refine((value) => value.newPassword === value.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'The two passwords do not match',
+  })
+
+export type ForgotPasswordFormInput = z.input<typeof ForgotPasswordFormSchema>
+export type ResetPasswordFormInput = z.input<typeof ResetPasswordFormSchema>

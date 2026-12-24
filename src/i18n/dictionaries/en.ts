@@ -61,7 +61,8 @@ export const en = {
   'audit.outcome.PENDING': 'Pending',
 
   'approvals.title': 'Approvals queue (maker ≠ checker)',
-  'approvals.intro': 'Policy P10 and invariant I08: a requester cannot approve their own request, and each approver has an authority limit.',
+  'approvals.intro':
+    'Policy P10 and invariant I08: a requester cannot approve their own request, and each approver has an authority limit.',
   'approvals.close': 'Close',
   'approvals.tab.PENDING': 'Pending',
   'approvals.tab.APPROVED': 'Approved',
@@ -84,7 +85,8 @@ export const en = {
   'approvals.maker': 'Requested by (maker):',
   'approvals.reason': 'Request reason:',
   'approvals.self.title': 'Rule P10 (maker ≠ checker):',
-  'approvals.self.body': 'You created this request, so you cannot approve it. Another manager has to review and sign it.',
+  'approvals.self.body':
+    'You created this request, so you cannot approve it. Another manager has to review and sign it.',
   'approvals.pay': 'Pay refund',
   'approvals.paid': 'Exceptional refund paid.',
   'approvals.reject': 'Reject',
@@ -103,7 +105,8 @@ export const en = {
   'approvals.failed': 'The decision could not be saved: {message}',
   'approvals.failedUnknown': 'The action failed',
   'cases.title': 'Exception cases',
-  'cases.intro': 'Section 17 and scenario SC12: every problem the system cannot settle by itself has a case ID, a 30-minute assignment deadline, a timeline and resolution evidence.',
+  'cases.intro':
+    'Section 17 and scenario SC12: every problem the system cannot settle by itself has a case ID, a 30-minute assignment deadline, a timeline and resolution evidence.',
   'cases.noTimeoutClose': 'A case is never closed by a timeout.',
   'cases.close': 'Close',
   'cases.tab.ALL': 'All cases',
@@ -137,7 +140,8 @@ export const en = {
   'cases.dialog.cancel': 'Cancel',
   'cases.dialog.saving': 'Saving…',
   'cases.resolveDialog.title': 'Close the exception case (evidence required)',
-  'cases.resolveDialog.body': 'Section 17: a case never closes by timeout. Give the document or evidence that resolves {id}.',
+  'cases.resolveDialog.body':
+    'Section 17: a case never closes by timeout. Give the document or evidence that resolves {id}.',
   'cases.resolveDialog.urlLabel': 'Evidence or report URL (S3 link):',
   'cases.resolveDialog.urlPlaceholder': 'https://s3.ap-southeast-1.amazonaws.com/.../report.pdf',
   'cases.resolveDialog.noteLabel': 'Conclusion:',
@@ -152,6 +156,23 @@ export const en = {
   'account.tab.addresses': 'Addresses',
   'account.tab.security': 'Security',
 
+  'auth.forgotPassword': 'Forgot password?',
+  'auth.forgotPasswordHeading': 'Forgot your password?',
+  'auth.sendResetLink': 'Send reset link',
+  'auth.sendingResetLink': 'Sending…',
+  'auth.resetLinkSent': 'If an account exists for that email, we sent a reset link.',
+  'auth.chooseNewPassword': 'Choose a new password',
+  'auth.newPasswordLabel': 'New password',
+  'auth.changePasswordButton': 'Change password',
+  'auth.changingPassword': 'Changing…',
+  'auth.passwordChanged': 'Your password was changed. Sign in with the new password.',
+  'auth.requestNewLink': 'Request a new link',
+  'auth.backToSignIn': 'Back to sign in',
+  'auth.error.resetLinkInvalid': 'This reset link is invalid or has expired.',
+  'auth.error.recoveryUnavailable':
+    'Password recovery by email is not set up for this shop. Contact support.',
+  'auth.error.recoveryFailed': 'We could not do that right now. Try again in a moment.',
+  'auth.error.tooManyRecoveryAttempts': 'Too many requests. Wait a few minutes and try again.',
   'auth.signInHeading': 'Sign in',
   'auth.staffSignInHeading': 'Staff sign-in',
   'auth.signInButton': 'Sign in',
@@ -168,8 +189,7 @@ export const en = {
   'auth.createAccountButton': 'Create account',
   'auth.alreadyHaveAccount': 'Already have an account?',
   'auth.error.credentials': 'The email or password is not correct.',
-  'auth.error.tooManyLoginAttempts':
-    'Too many failed attempts. Wait a few minutes and try again.',
+  'auth.error.tooManyLoginAttempts': 'Too many failed attempts. Wait a few minutes and try again.',
   'auth.error.loginUnavailable': 'Sign-in is temporarily unavailable. Please try again shortly.',
   'auth.error.loginFallback': 'We could not sign you in. Please try again.',
   'auth.error.notStaff':
@@ -249,7 +269,8 @@ export const en = {
   'admin.dashboard.caseAging.openBoard': 'Open exception cases board',
   'admin.dashboard.quickActions.title': 'Quick Operations Navigation',
   'admin.dashboard.quickActions.approvalsTitle': 'Approval Queue',
-  'admin.dashboard.quickActions.approvalsDesc': 'Maker ≠ Checker for refunds, stock outbound, and POs',
+  'admin.dashboard.quickActions.approvalsDesc':
+    'Maker ≠ Checker for refunds, stock outbound, and POs',
   'admin.dashboard.quickActions.casesTitle': 'Exception Cases',
   'admin.dashboard.quickActions.casesDesc': 'Track and assign incidents within 30 minutes',
   'admin.dashboard.quickActions.ledgerTitle': 'Accounting Ledger (SC11)',
@@ -265,7 +286,8 @@ export const en = {
   'payment.local.processing': 'Processing payment…',
   'payment.local.pay': 'Pay now',
   'newPassword.heading': 'Choose a new password',
-  'newPassword.prompt': 'You signed in with a temporary password. Choose your own before you continue.',
+  'newPassword.prompt':
+    'You signed in with a temporary password. Choose your own before you continue.',
   'newPassword.field': 'New password',
   'newPassword.repeat': 'Repeat new password',
   'newPassword.submit': 'Set password',
@@ -275,7 +297,8 @@ export const en = {
   'newPassword.done': 'Password changed. Sign in with the new password.',
   'newPassword.expired': 'This step expired. Sign in again.',
   'checkout.busy': 'The shop is very busy. Please try again in a moment.',
-  'checkout.stillProcessing': 'Your order is still being processed. Please try again in a moment: you will not be charged twice.',
+  'checkout.stillProcessing':
+    'Your order is still being processed. Please try again in a moment: you will not be charged twice.',
   'mfa.heading': 'Two-step verification',
   'mfa.codePrompt': 'Enter the 6-digit code from your authenticator app.',
   'mfa.recoveryPrompt': 'Enter one of your recovery codes. Each code works once.',
@@ -289,7 +312,8 @@ export const en = {
   'mfa.invalidCode': 'The code is not valid. Check it and try again.',
   'mfa.expired': 'The verification step expired. Sign in again.',
   'mfa.setupHeading': 'Set up two-step verification',
-  'mfa.setupPrompt': 'Staff accounts need it. Scan this code with an authenticator app, then enter the 6-digit code.',
+  'mfa.setupPrompt':
+    'Staff accounts need it. Scan this code with an authenticator app, then enter the 6-digit code.',
   'mfa.preparing': 'Preparing your code…',
   'mfa.setupError': 'We could not start the setup. Go back and sign in again.',
   'mfa.qrAlt': 'QR code for your authenticator app',
@@ -358,7 +382,8 @@ export const en = {
   'reliability.startError': 'The run could not be started. Another run may be in progress.',
   'reliability.status.QUEUED': 'Waiting for runner',
   'reliability.runner.online': 'Test runner connected.',
-  'reliability.runner.offline': 'No test runner connected. Start it with: bash scripts/local-lab.sh runner (in the backend repository).',
+  'reliability.runner.offline':
+    'No test runner connected. Start it with: bash scripts/local-lab.sh runner (in the backend repository).',
   'reliability.runner.disabled': 'Starting runs from this page is disabled in this environment.',
   'reliability.blocked.disabled': 'Disabled here',
   'reliability.blocked.offline': 'Needs the test runner',
@@ -370,77 +395,107 @@ export const en = {
   'reliability.category.DATA': 'Data',
   'reliability.category.SECURITY': 'Abuse and security',
   'reliability.scenario.memory-pressure.name': 'Memory pressure',
-  'reliability.scenario.memory-pressure.description': 'The catalog holds 120 MB of its 250 MB limit. It must keep serving without restarting.',
+  'reliability.scenario.memory-pressure.description':
+    'The catalog holds 120 MB of its 250 MB limit. It must keep serving without restarting.',
   'reliability.scenario.memory-exhaustion.name': 'Out of memory',
-  'reliability.scenario.memory-exhaustion.description': 'The catalog allocates past its limit, is killed and must come back by itself.',
+  'reliability.scenario.memory-exhaustion.description':
+    'The catalog allocates past its limit, is killed and must come back by itself.',
   'reliability.scenario.cpu-saturation.name': 'CPU saturation',
-  'reliability.scenario.cpu-saturation.description': 'Busy loops take the whole CPU quota of the catalog while traffic continues.',
+  'reliability.scenario.cpu-saturation.description':
+    'Busy loops take the whole CPU quota of the catalog while traffic continues.',
   'reliability.scenario.redeploy-under-pressure.name': 'Redeploy while saturated',
-  'reliability.scenario.redeploy-under-pressure.description': 'A saturated instance is replaced. Downtime of the single replica is measured.',
+  'reliability.scenario.redeploy-under-pressure.description':
+    'A saturated instance is replaced. Downtime of the single replica is measured.',
   'reliability.scenario.graceful-shutdown.name': 'Graceful shutdown',
-  'reliability.scenario.graceful-shutdown.description': 'Requests in flight must finish when the service is restarted.',
+  'reliability.scenario.graceful-shutdown.description':
+    'Requests in flight must finish when the service is restarted.',
   'reliability.scenario.cold-start.name': 'Cold start',
-  'reliability.scenario.cold-start.description': 'Time from restart until the service answers again.',
+  'reliability.scenario.cold-start.description':
+    'Time from restart until the service answers again.',
   'reliability.scenario.migration-rerun.name': 'Migration rerun',
-  'reliability.scenario.migration-rerun.description': 'Every migration is applied again while traffic continues.',
+  'reliability.scenario.migration-rerun.description':
+    'Every migration is applied again while traffic continues.',
   'reliability.scenario.bad-release-rollback.name': 'Bad release rollback',
-  'reliability.scenario.bad-release-rollback.description': 'A release that never becomes ready must not replace the old one.',
+  'reliability.scenario.bad-release-rollback.description':
+    'A release that never becomes ready must not replace the old one.',
   'reliability.scenario.hpa-scale-out.name': 'Autoscaling',
-  'reliability.scenario.hpa-scale-out.description': 'Replicas must grow under load and shrink afterwards.',
+  'reliability.scenario.hpa-scale-out.description':
+    'Replicas must grow under load and shrink afterwards.',
   'reliability.scenario.node-drain.name': 'Node drain',
   'reliability.scenario.node-drain.description': 'Draining a node must not fail requests.',
   'reliability.scenario.process-crash-loop.name': 'Repeated crashes',
-  'reliability.scenario.process-crash-loop.description': 'The process exits three times in a row and must restart each time.',
+  'reliability.scenario.process-crash-loop.description':
+    'The process exits three times in a row and must restart each time.',
   'reliability.scenario.mongo-outage.name': 'Document store outage',
   'reliability.scenario.mongo-outage.description': 'MongoDB stops and starts again.',
   'reliability.scenario.search-outage.name': 'Search outage',
   'reliability.scenario.search-outage.description': 'OpenSearch stops; browsing must keep working.',
   'reliability.scenario.payment-outage.name': 'Payment service outage',
-  'reliability.scenario.payment-outage.description': 'Payment stops; browsing keeps working and checkout recovers.',
+  'reliability.scenario.payment-outage.description':
+    'Payment stops; browsing keeps working and checkout recovers.',
   'reliability.scenario.inventory-outage.name': 'Inventory service outage',
   'reliability.scenario.inventory-outage.description': 'Inventory stops and checkout must recover.',
   'reliability.scenario.slow-dependency.name': 'Slow dependency',
-  'reliability.scenario.slow-dependency.description': 'The catalog answers after 3 seconds; the gateway must stay fast.',
+  'reliability.scenario.slow-dependency.description':
+    'The catalog answers after 3 seconds; the gateway must stay fast.',
   'reliability.scenario.error-burst.name': 'Error burst',
-  'reliability.scenario.error-burst.description': 'Half the catalog requests fail, then the service must recover.',
+  'reliability.scenario.error-burst.description':
+    'Half the catalog requests fail, then the service must recover.',
   'reliability.scenario.backup-restore.name': 'Backup and restore',
-  'reliability.scenario.backup-restore.description': 'The database is dumped, restored into a new one and row counts compared.',
+  'reliability.scenario.backup-restore.description':
+    'The database is dumped, restored into a new one and row counts compared.',
   'reliability.scenario.forged-webhook.name': 'Forged payment notice',
-  'reliability.scenario.forged-webhook.description': 'A webhook with a wrong signature must be refused.',
+  'reliability.scenario.forged-webhook.description':
+    'A webhook with a wrong signature must be refused.',
   'reliability.scenario.forged-tokens.name': 'Forged tokens',
-  'reliability.scenario.forged-tokens.description': 'Forged access tokens on admin routes must all be refused.',
+  'reliability.scenario.forged-tokens.description':
+    'Forged access tokens on admin routes must all be refused.',
   'reliability.scenario.oversized-body.name': 'Oversized request',
-  'reliability.scenario.oversized-body.description': 'A 5 MB body must be refused without harming the service.',
+  'reliability.scenario.oversized-body.description':
+    'A 5 MB body must be refused without harming the service.',
   'reliability.scenario.slow-clients.name': 'Slow clients',
-  'reliability.scenario.slow-clients.description': 'A hundred clients never finish their request and must be disconnected.',
+  'reliability.scenario.slow-clients.description':
+    'A hundred clients never finish their request and must be disconnected.',
   'reliability.category.LOAD': 'Load',
   'reliability.category.CONSISTENCY': 'Correctness under concurrency',
   'reliability.category.DEPLOYMENT': 'Deployment',
   'reliability.category.RESILIENCE': 'Failure recovery',
   'reliability.scenario.step-load.name': 'Step load',
-  'reliability.scenario.step-load.description': 'Traffic rises in three steps. Errors and p95 latency must stay within limits.',
+  'reliability.scenario.step-load.description':
+    'Traffic rises in three steps. Errors and p95 latency must stay within limits.',
   'reliability.scenario.spike.name': 'Traffic spike',
-  'reliability.scenario.spike.description': 'Traffic jumps tenfold, as in a flash sale, then drops back.',
+  'reliability.scenario.spike.description':
+    'Traffic jumps tenfold, as in a flash sale, then drops back.',
   'reliability.scenario.soak.name': 'Soak',
-  'reliability.scenario.soak.description': 'Steady traffic for a long time to expose leaks and slow decay.',
+  'reliability.scenario.soak.description':
+    'Steady traffic for a long time to expose leaks and slow decay.',
   'reliability.scenario.breakpoint.name': 'Breaking point',
-  'reliability.scenario.breakpoint.description': 'Traffic doubles until a limit is broken, to find the capacity.',
+  'reliability.scenario.breakpoint.description':
+    'Traffic doubles until a limit is broken, to find the capacity.',
   'reliability.scenario.last-item-contention.name': 'Last items',
-  'reliability.scenario.last-item-contention.description': 'Many buyers order the last units at once. Nothing may be oversold.',
+  'reliability.scenario.last-item-contention.description':
+    'Many buyers order the last units at once. Nothing may be oversold.',
   'reliability.scenario.duplicate-checkout.name': 'Double checkout',
-  'reliability.scenario.duplicate-checkout.description': 'The same order is submitted ten times at once and must be created once.',
+  'reliability.scenario.duplicate-checkout.description':
+    'The same order is submitted ten times at once and must be created once.',
   'reliability.scenario.duplicate-webhook.name': 'Repeated payment notice',
-  'reliability.scenario.duplicate-webhook.description': 'The gateway repeats a notice ten times and money is captured once.',
+  'reliability.scenario.duplicate-webhook.description':
+    'The gateway repeats a notice ten times and money is captured once.',
   'reliability.scenario.zero-downtime-deploy.name': 'Zero-downtime deploy',
-  'reliability.scenario.zero-downtime-deploy.description': 'A new version rolls out under traffic. No request may fail.',
+  'reliability.scenario.zero-downtime-deploy.description':
+    'A new version rolls out under traffic. No request may fail.',
   'reliability.scenario.service-kill.name': 'Service crash',
-  'reliability.scenario.service-kill.description': 'A service instance is killed and must recover by itself.',
+  'reliability.scenario.service-kill.description':
+    'A service instance is killed and must recover by itself.',
   'reliability.scenario.database-outage.name': 'Database outage',
-  'reliability.scenario.database-outage.description': 'The database stops and comes back. The system must recover.',
+  'reliability.scenario.database-outage.description':
+    'The database stops and comes back. The system must recover.',
   'reliability.scenario.redis-outage.name': 'Cache outage',
-  'reliability.scenario.redis-outage.description': 'Redis stops and comes back. The system must recover.',
+  'reliability.scenario.redis-outage.description':
+    'Redis stops and comes back. The system must recover.',
   'reliability.scenario.broker-outage.name': 'Message broker outage',
-  'reliability.scenario.broker-outage.description': 'The broker stops and comes back. The system must recover.',
+  'reliability.scenario.broker-outage.description':
+    'The broker stops and comes back. The system must recover.',
 } as const
 
 export type MessageKey = keyof typeof en

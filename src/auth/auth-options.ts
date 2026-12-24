@@ -20,6 +20,8 @@ function selectIamClient(): IamClient {
     return {
       login: refuse,
       verifyMfa: refuse,
+      requestPasswordReset: refuse,
+      resetPassword: refuse,
       refresh: refuse,
       logout: refuse,
       changePassword: refuse,
