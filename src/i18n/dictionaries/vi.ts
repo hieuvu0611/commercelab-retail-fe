@@ -64,7 +64,8 @@ export const vi: Record<MessageKey, string> = {
   'audit.outcome.PENDING': 'Đang chờ',
 
   'approvals.title': 'Hàng đợi Phê duyệt (Maker ≠ Checker)',
-  'approvals.intro': 'Thực thi chính sách P10 và Invariant I08: Người yêu cầu không được tự phê duyệt; tuân thủ các ngưỡng hạn mức thẩm quyền.',
+  'approvals.intro':
+    'Thực thi chính sách P10 và Invariant I08: Người yêu cầu không được tự phê duyệt; tuân thủ các ngưỡng hạn mức thẩm quyền.',
   'approvals.close': 'Đóng',
   'approvals.tab.PENDING': 'Chờ duyệt',
   'approvals.tab.APPROVED': 'Đã duyệt',
@@ -87,7 +88,8 @@ export const vi: Record<MessageKey, string> = {
   'approvals.maker': 'Người yêu cầu (Maker):',
   'approvals.reason': 'Lý do yêu cầu:',
   'approvals.self.title': 'Quy định P10 (Maker ≠ Checker):',
-  'approvals.self.body': 'Bạn là người tạo yêu cầu này. Nghiêm cấm tự phê duyệt. Bắt buộc quản lý khác kiểm tra và ký duyệt.',
+  'approvals.self.body':
+    'Bạn là người tạo yêu cầu này. Nghiêm cấm tự phê duyệt. Bắt buộc quản lý khác kiểm tra và ký duyệt.',
   'approvals.pay': 'Chi trả hoàn tiền',
   'approvals.paid': 'Đã chi trả khoản hoàn tiền ngoại lệ.',
   'approvals.reject': 'Từ chối',
@@ -106,7 +108,8 @@ export const vi: Record<MessageKey, string> = {
   'approvals.failed': 'Lỗi xử lý phê duyệt: {message}',
   'approvals.failedUnknown': 'Thao tác thất bại',
   'cases.title': 'Quản lý Hồ sơ Ngoại lệ (Exception Cases)',
-  'cases.intro': 'Theo Mục 17 & Scenario SC12: Mọi sự cố không thể tự động xử lý đều có Case ID, SLA phân công trong 30 phút, lịch sử timeline và bằng chứng giải quyết.',
+  'cases.intro':
+    'Theo Mục 17 & Scenario SC12: Mọi sự cố không thể tự động xử lý đều có Case ID, SLA phân công trong 30 phút, lịch sử timeline và bằng chứng giải quyết.',
   'cases.noTimeoutClose': 'Nghiêm cấm tự đóng bằng timeout.',
   'cases.close': 'Đóng',
   'cases.tab.ALL': 'Tất cả vụ việc',
@@ -140,7 +143,8 @@ export const vi: Record<MessageKey, string> = {
   'cases.dialog.cancel': 'Hủy',
   'cases.dialog.saving': 'Đang lưu…',
   'cases.resolveDialog.title': 'Đóng Hồ sơ Ngoại lệ (Kèm Bằng chứng)',
-  'cases.resolveDialog.body': 'Mục 17 quy định: Hồ sơ không bao giờ tự đóng bằng timeout. Bắt buộc cung cấp tài liệu hoặc chứng từ giải quyết cho {id}.',
+  'cases.resolveDialog.body':
+    'Mục 17 quy định: Hồ sơ không bao giờ tự đóng bằng timeout. Bắt buộc cung cấp tài liệu hoặc chứng từ giải quyết cho {id}.',
   'cases.resolveDialog.urlLabel': 'URL Chứng từ / Biên bản (S3 Link):',
   'cases.resolveDialog.urlPlaceholder': 'https://s3.ap-southeast-1.amazonaws.com/.../bien-ban.pdf',
   'cases.resolveDialog.noteLabel': 'Kết luận giải quyết vụ việc:',
@@ -155,6 +159,23 @@ export const vi: Record<MessageKey, string> = {
   'account.tab.addresses': 'Địa chỉ',
   'account.tab.security': 'Bảo mật',
 
+  'auth.forgotPassword': 'Quên mật khẩu?',
+  'auth.forgotPasswordHeading': 'Bạn quên mật khẩu?',
+  'auth.sendResetLink': 'Gửi liên kết đặt lại',
+  'auth.sendingResetLink': 'Đang gửi…',
+  'auth.resetLinkSent': 'Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu.',
+  'auth.chooseNewPassword': 'Đặt mật khẩu mới',
+  'auth.newPasswordLabel': 'Mật khẩu mới',
+  'auth.changePasswordButton': 'Đổi mật khẩu',
+  'auth.changingPassword': 'Đang đổi…',
+  'auth.passwordChanged': 'Mật khẩu đã được đổi. Hãy đăng nhập bằng mật khẩu mới.',
+  'auth.requestNewLink': 'Yêu cầu liên kết mới',
+  'auth.backToSignIn': 'Quay lại đăng nhập',
+  'auth.error.resetLinkInvalid': 'Liên kết này không hợp lệ hoặc đã hết hạn.',
+  'auth.error.recoveryUnavailable':
+    'Cửa hàng chưa bật khôi phục mật khẩu qua email. Vui lòng liên hệ hỗ trợ.',
+  'auth.error.recoveryFailed': 'Hiện chưa thực hiện được. Vui lòng thử lại sau.',
+  'auth.error.tooManyRecoveryAttempts': 'Bạn gửi quá nhiều yêu cầu. Hãy chờ vài phút rồi thử lại.',
   'auth.signInHeading': 'Đăng nhập',
   'auth.staffSignInHeading': 'Đăng nhập nhân viên',
   'auth.signInButton': 'Đăng nhập',
@@ -171,14 +192,16 @@ export const vi: Record<MessageKey, string> = {
   'auth.createAccountButton': 'Tạo tài khoản',
   'auth.alreadyHaveAccount': 'Đã có tài khoản?',
   'auth.error.credentials': 'Email hoặc mật khẩu không chính xác.',
-  'auth.error.tooManyLoginAttempts': 'Quá nhiều lần thử thất bại. Vui lòng đợi vài phút rồi thử lại.',
+  'auth.error.tooManyLoginAttempts':
+    'Quá nhiều lần thử thất bại. Vui lòng đợi vài phút rồi thử lại.',
   'auth.error.loginUnavailable': 'Đăng nhập tạm thời không khả dụng. Vui lòng thử lại sau ít phút.',
   'auth.error.loginFallback': 'Không thể đăng nhập lúc này. Vui lòng thử lại.',
   'auth.error.notStaff':
     'Tài khoản này không có quyền truy cập quản trị. Vui lòng đăng nhập bằng tài khoản nhân viên.',
   'auth.error.emailExists': 'Email này đã được đăng ký. Vui lòng đăng nhập.',
   'auth.error.tooManyRegisterAttempts': 'Quá nhiều lần thử. Vui lòng đợi vài phút rồi thử lại.',
-  'auth.error.registerUnavailable': 'Đăng ký tạm thời không khả dụng. Vui lòng thử lại sau ít phút.',
+  'auth.error.registerUnavailable':
+    'Đăng ký tạm thời không khả dụng. Vui lòng thử lại sau ít phút.',
   'auth.error.registerFallback': 'Không thể tạo tài khoản lúc này. Vui lòng thử lại.',
   'auth.error.createdSignInFailed':
     'Tài khoản đã được tạo nhưng chưa thể đăng nhập tự động. Vui lòng đăng nhập.',
@@ -261,12 +284,14 @@ export const vi: Record<MessageKey, string> = {
   'order.exchange.method': 'Đơn đổi hàng',
   'order.exchange.credit': 'Khấu trừ đổi hàng',
   'payment.local.heading': 'Thanh toán trực tuyến',
-  'payment.local.notice': 'Thanh toán thử nghiệm: không trừ tiền thật. Ngân hàng có thể chấp nhận hoặc từ chối.',
+  'payment.local.notice':
+    'Thanh toán thử nghiệm: không trừ tiền thật. Ngân hàng có thể chấp nhận hoặc từ chối.',
   'payment.local.error': 'Không xử lý được thanh toán. Vui lòng thử lại.',
   'payment.local.processing': 'Đang xử lý thanh toán…',
   'payment.local.pay': 'Thanh toán ngay',
   'newPassword.heading': 'Đặt mật khẩu mới',
-  'newPassword.prompt': 'Bạn vừa đăng nhập bằng mật khẩu tạm. Hãy đặt mật khẩu của riêng bạn trước khi tiếp tục.',
+  'newPassword.prompt':
+    'Bạn vừa đăng nhập bằng mật khẩu tạm. Hãy đặt mật khẩu của riêng bạn trước khi tiếp tục.',
   'newPassword.field': 'Mật khẩu mới',
   'newPassword.repeat': 'Nhập lại mật khẩu mới',
   'newPassword.submit': 'Lưu mật khẩu',
@@ -276,7 +301,8 @@ export const vi: Record<MessageKey, string> = {
   'newPassword.done': 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
   'newPassword.expired': 'Bước này đã hết hạn. Hãy đăng nhập lại.',
   'checkout.busy': 'Cửa hàng đang rất đông. Vui lòng thử lại sau giây lát.',
-  'checkout.stillProcessing': 'Đơn hàng của bạn vẫn đang được xử lý. Vui lòng thử lại sau giây lát: bạn sẽ không bị tính tiền hai lần.',
+  'checkout.stillProcessing':
+    'Đơn hàng của bạn vẫn đang được xử lý. Vui lòng thử lại sau giây lát: bạn sẽ không bị tính tiền hai lần.',
   'mfa.heading': 'Xác thực hai bước',
   'mfa.codePrompt': 'Nhập mã 6 số trong ứng dụng xác thực.',
   'mfa.recoveryPrompt': 'Nhập một mã khôi phục. Mỗi mã chỉ dùng được một lần.',
@@ -290,7 +316,8 @@ export const vi: Record<MessageKey, string> = {
   'mfa.invalidCode': 'Mã không đúng. Hãy kiểm tra và thử lại.',
   'mfa.expired': 'Phiên xác thực đã hết hạn. Hãy đăng nhập lại.',
   'mfa.setupHeading': 'Thiết lập xác thực hai bước',
-  'mfa.setupPrompt': 'Tài khoản nhân viên bắt buộc phải có. Quét mã bằng ứng dụng xác thực rồi nhập mã 6 số.',
+  'mfa.setupPrompt':
+    'Tài khoản nhân viên bắt buộc phải có. Quét mã bằng ứng dụng xác thực rồi nhập mã 6 số.',
   'mfa.preparing': 'Đang tạo mã…',
   'mfa.setupError': 'Không bắt đầu được thiết lập. Hãy quay lại và đăng nhập lại.',
   'mfa.qrAlt': 'Mã QR cho ứng dụng xác thực',
@@ -359,7 +386,8 @@ export const vi: Record<MessageKey, string> = {
   'reliability.startError': 'Không bắt đầu được. Có thể đang có bài khác chạy.',
   'reliability.status.QUEUED': 'Chờ trình chạy',
   'reliability.runner.online': 'Trình chạy test đã kết nối.',
-  'reliability.runner.offline': 'Chưa có trình chạy test. Khởi động bằng: bash scripts/local-lab.sh runner (trong repo backend).',
+  'reliability.runner.offline':
+    'Chưa có trình chạy test. Khởi động bằng: bash scripts/local-lab.sh runner (trong repo backend).',
   'reliability.runner.disabled': 'Môi trường này không cho phép chạy test từ trang.',
   'reliability.blocked.disabled': 'Đã tắt ở đây',
   'reliability.blocked.offline': 'Cần trình chạy test',
@@ -371,75 +399,103 @@ export const vi: Record<MessageKey, string> = {
   'reliability.category.DATA': 'Dữ liệu',
   'reliability.category.SECURITY': 'Lạm dụng và bảo mật',
   'reliability.scenario.memory-pressure.name': 'Ép bộ nhớ',
-  'reliability.scenario.memory-pressure.description': 'Catalog giữ thêm 120 MB trên trần 250 MB. Phải phục vụ tiếp và không khởi động lại.',
+  'reliability.scenario.memory-pressure.description':
+    'Catalog giữ thêm 120 MB trên trần 250 MB. Phải phục vụ tiếp và không khởi động lại.',
   'reliability.scenario.memory-exhaustion.name': 'Hết RAM',
-  'reliability.scenario.memory-exhaustion.description': 'Catalog cấp phát vượt trần, bị hệ điều hành giết và phải tự đứng dậy.',
+  'reliability.scenario.memory-exhaustion.description':
+    'Catalog cấp phát vượt trần, bị hệ điều hành giết và phải tự đứng dậy.',
   'reliability.scenario.cpu-saturation.name': 'Quá tải CPU',
-  'reliability.scenario.cpu-saturation.description': 'Vòng lặp chiếm hết hạn mức CPU của catalog trong khi vẫn có tải.',
+  'reliability.scenario.cpu-saturation.description':
+    'Vòng lặp chiếm hết hạn mức CPU của catalog trong khi vẫn có tải.',
   'reliability.scenario.redeploy-under-pressure.name': 'Deploy lại khi đang quá tải',
-  'reliability.scenario.redeploy-under-pressure.description': 'Thay instance đang đầy CPU và RAM, đo thời gian gián đoạn của một bản sao.',
+  'reliability.scenario.redeploy-under-pressure.description':
+    'Thay instance đang đầy CPU và RAM, đo thời gian gián đoạn của một bản sao.',
   'reliability.scenario.graceful-shutdown.name': 'Tắt êm',
-  'reliability.scenario.graceful-shutdown.description': 'Request đang xử lý phải hoàn tất khi dịch vụ khởi động lại.',
+  'reliability.scenario.graceful-shutdown.description':
+    'Request đang xử lý phải hoàn tất khi dịch vụ khởi động lại.',
   'reliability.scenario.cold-start.name': 'Khởi động nguội',
-  'reliability.scenario.cold-start.description': 'Thời gian từ lúc khởi động lại đến khi trả lời được.',
+  'reliability.scenario.cold-start.description':
+    'Thời gian từ lúc khởi động lại đến khi trả lời được.',
   'reliability.scenario.migration-rerun.name': 'Chạy lại migration',
-  'reliability.scenario.migration-rerun.description': 'Áp dụng lại toàn bộ migration trong khi vẫn có tải.',
+  'reliability.scenario.migration-rerun.description':
+    'Áp dụng lại toàn bộ migration trong khi vẫn có tải.',
   'reliability.scenario.bad-release-rollback.name': 'Bản lỗi và rollback',
-  'reliability.scenario.bad-release-rollback.description': 'Bản không bao giờ sẵn sàng không được thay bản cũ.',
+  'reliability.scenario.bad-release-rollback.description':
+    'Bản không bao giờ sẵn sàng không được thay bản cũ.',
   'reliability.scenario.hpa-scale-out.name': 'Tự động co giãn',
-  'reliability.scenario.hpa-scale-out.description': 'Số bản sao phải tăng khi tải cao rồi giảm lại.',
+  'reliability.scenario.hpa-scale-out.description':
+    'Số bản sao phải tăng khi tải cao rồi giảm lại.',
   'reliability.scenario.node-drain.name': 'Rút node',
   'reliability.scenario.node-drain.description': 'Rút một node ra không được làm lỗi request.',
   'reliability.scenario.process-crash-loop.name': 'Sập liên tiếp',
-  'reliability.scenario.process-crash-loop.description': 'Tiến trình thoát ba lần liền và lần nào cũng phải tự dậy.',
+  'reliability.scenario.process-crash-loop.description':
+    'Tiến trình thoát ba lần liền và lần nào cũng phải tự dậy.',
   'reliability.scenario.mongo-outage.name': 'Mất MongoDB',
   'reliability.scenario.mongo-outage.description': 'MongoDB dừng rồi chạy lại.',
   'reliability.scenario.search-outage.name': 'Mất tìm kiếm',
   'reliability.scenario.search-outage.description': 'OpenSearch dừng, việc xem hàng vẫn phải chạy.',
   'reliability.scenario.payment-outage.name': 'Mất dịch vụ thanh toán',
-  'reliability.scenario.payment-outage.description': 'Thanh toán dừng, vẫn xem hàng được và đặt hàng phục hồi.',
+  'reliability.scenario.payment-outage.description':
+    'Thanh toán dừng, vẫn xem hàng được và đặt hàng phục hồi.',
   'reliability.scenario.inventory-outage.name': 'Mất dịch vụ kho',
   'reliability.scenario.inventory-outage.description': 'Kho dừng, đặt hàng phải phục hồi.',
   'reliability.scenario.slow-dependency.name': 'Phụ thuộc bị chậm',
-  'reliability.scenario.slow-dependency.description': 'Catalog trả lời sau 3 giây, gateway vẫn phải nhanh.',
+  'reliability.scenario.slow-dependency.description':
+    'Catalog trả lời sau 3 giây, gateway vẫn phải nhanh.',
   'reliability.scenario.error-burst.name': 'Bùng lỗi',
-  'reliability.scenario.error-burst.description': 'Một nửa request catalog bị lỗi rồi dịch vụ phải phục hồi.',
+  'reliability.scenario.error-burst.description':
+    'Một nửa request catalog bị lỗi rồi dịch vụ phải phục hồi.',
   'reliability.scenario.backup-restore.name': 'Sao lưu và khôi phục',
-  'reliability.scenario.backup-restore.description': 'Dump database, khôi phục sang database mới và đối chiếu số dòng.',
+  'reliability.scenario.backup-restore.description':
+    'Dump database, khôi phục sang database mới và đối chiếu số dòng.',
   'reliability.scenario.forged-webhook.name': 'Giả mạo thông báo thanh toán',
   'reliability.scenario.forged-webhook.description': 'Webhook sai chữ ký phải bị từ chối.',
   'reliability.scenario.forged-tokens.name': 'Token giả',
-  'reliability.scenario.forged-tokens.description': 'Token giả gọi vào trang quản trị phải bị từ chối hết.',
+  'reliability.scenario.forged-tokens.description':
+    'Token giả gọi vào trang quản trị phải bị từ chối hết.',
   'reliability.scenario.oversized-body.name': 'Request quá lớn',
-  'reliability.scenario.oversized-body.description': 'Body 5 MB phải bị từ chối, dịch vụ không bị ảnh hưởng.',
+  'reliability.scenario.oversized-body.description':
+    'Body 5 MB phải bị từ chối, dịch vụ không bị ảnh hưởng.',
   'reliability.scenario.slow-clients.name': 'Client cố tình chậm',
-  'reliability.scenario.slow-clients.description': 'Một trăm client không gửi xong request phải bị ngắt.',
+  'reliability.scenario.slow-clients.description':
+    'Một trăm client không gửi xong request phải bị ngắt.',
   'reliability.category.LOAD': 'Chịu tải',
   'reliability.category.CONSISTENCY': 'Đúng đắn khi đồng thời',
   'reliability.category.DEPLOYMENT': 'Triển khai',
   'reliability.category.RESILIENCE': 'Phục hồi sự cố',
   'reliability.scenario.step-load.name': 'Tải tăng dần',
-  'reliability.scenario.step-load.description': 'Lưu lượng tăng ba bậc. Tỉ lệ lỗi và độ trễ p95 phải nằm trong ngưỡng.',
+  'reliability.scenario.step-load.description':
+    'Lưu lượng tăng ba bậc. Tỉ lệ lỗi và độ trễ p95 phải nằm trong ngưỡng.',
   'reliability.scenario.spike.name': 'Tăng tải đột biến',
   'reliability.scenario.spike.description': 'Lưu lượng tăng gấp mười như flash sale rồi giảm lại.',
   'reliability.scenario.soak.name': 'Chạy bền',
-  'reliability.scenario.soak.description': 'Tải đều trong thời gian dài để lộ rò rỉ và suy giảm dần.',
+  'reliability.scenario.soak.description':
+    'Tải đều trong thời gian dài để lộ rò rỉ và suy giảm dần.',
   'reliability.scenario.breakpoint.name': 'Điểm gãy',
-  'reliability.scenario.breakpoint.description': 'Tải nhân đôi đến khi vượt ngưỡng để tìm sức chịu tối đa.',
+  'reliability.scenario.breakpoint.description':
+    'Tải nhân đôi đến khi vượt ngưỡng để tìm sức chịu tối đa.',
   'reliability.scenario.last-item-contention.name': 'Tranh hàng cuối',
-  'reliability.scenario.last-item-contention.description': 'Nhiều người đặt những đơn vị cuối cùng cùng lúc. Không được bán âm.',
+  'reliability.scenario.last-item-contention.description':
+    'Nhiều người đặt những đơn vị cuối cùng cùng lúc. Không được bán âm.',
   'reliability.scenario.duplicate-checkout.name': 'Đặt hàng trùng',
-  'reliability.scenario.duplicate-checkout.description': 'Một đơn gửi mười lần cùng lúc chỉ được tạo một lần.',
+  'reliability.scenario.duplicate-checkout.description':
+    'Một đơn gửi mười lần cùng lúc chỉ được tạo một lần.',
   'reliability.scenario.duplicate-webhook.name': 'Thông báo thanh toán lặp',
-  'reliability.scenario.duplicate-webhook.description': 'Cổng thanh toán gửi lặp mười lần, tiền chỉ được ghi nhận một lần.',
+  'reliability.scenario.duplicate-webhook.description':
+    'Cổng thanh toán gửi lặp mười lần, tiền chỉ được ghi nhận một lần.',
   'reliability.scenario.zero-downtime-deploy.name': 'Triển khai không gián đoạn',
-  'reliability.scenario.zero-downtime-deploy.description': 'Phát hành bản mới khi đang có tải. Không request nào được lỗi.',
+  'reliability.scenario.zero-downtime-deploy.description':
+    'Phát hành bản mới khi đang có tải. Không request nào được lỗi.',
   'reliability.scenario.service-kill.name': 'Dịch vụ bị sập',
-  'reliability.scenario.service-kill.description': 'Một tiến trình bị tắt đột ngột và phải tự phục hồi.',
+  'reliability.scenario.service-kill.description':
+    'Một tiến trình bị tắt đột ngột và phải tự phục hồi.',
   'reliability.scenario.database-outage.name': 'Mất database',
-  'reliability.scenario.database-outage.description': 'Database dừng rồi chạy lại. Hệ thống phải phục hồi.',
+  'reliability.scenario.database-outage.description':
+    'Database dừng rồi chạy lại. Hệ thống phải phục hồi.',
   'reliability.scenario.redis-outage.name': 'Mất cache',
-  'reliability.scenario.redis-outage.description': 'Redis dừng rồi chạy lại. Hệ thống phải phục hồi.',
+  'reliability.scenario.redis-outage.description':
+    'Redis dừng rồi chạy lại. Hệ thống phải phục hồi.',
   'reliability.scenario.broker-outage.name': 'Mất message broker',
-  'reliability.scenario.broker-outage.description': 'Broker dừng rồi chạy lại. Hệ thống phải phục hồi.',
+  'reliability.scenario.broker-outage.description':
+    'Broker dừng rồi chạy lại. Hệ thống phải phục hồi.',
 }

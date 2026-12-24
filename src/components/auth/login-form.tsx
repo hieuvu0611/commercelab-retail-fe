@@ -132,14 +132,7 @@ export function LoginForm({
       />
     )
 
-  if (challenge)
-    return (
-      <MfaStep
-        challenge={challenge}
-        onVerify={onVerify}
-        onRestart={restart}
-      />
-    )
+  if (challenge) return <MfaStep challenge={challenge} onVerify={onVerify} onRestart={restart} />
 
   return (
     <section className="max-w-[28rem] border-t-4 border-ink pt-6">
@@ -175,6 +168,9 @@ export function LoginForm({
           {isSubmitting ? t('auth.signingIn') : resolvedSubmitLabel}
         </button>
       </form>
+      <p className="mt-4 text-sm text-ink-2">
+        <Link href={STOREFRONT_ROUTES.forgotPassword}>{t('auth.forgotPassword')}</Link>
+      </p>
       {registerHref !== undefined && (
         <p className="mt-6 text-sm text-ink-2">
           {t('auth.newHere')}{' '}

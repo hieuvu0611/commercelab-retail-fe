@@ -29,6 +29,8 @@ export interface RefreshedTokens {
 export interface IamClient {
   login(email: string, password: string, clientAddress?: string): Promise<IamSession>
   verifyMfa(challengeToken: string, proof: MfaProof): Promise<IamSession>
+  requestPasswordReset(email: string, clientAddress?: string): Promise<void>
+  resetPassword(token: string, newPassword: string): Promise<void>
   refresh(refreshToken: string): Promise<RefreshedTokens>
   /** Revokes the refresh-token family on the server. Idempotent. */
   logout(refreshToken: string): Promise<void>
