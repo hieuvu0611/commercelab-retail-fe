@@ -10,17 +10,30 @@ import {
   fetchOlapAnalytics,
   syncOlapAnalytics,
 } from '@/metrics/analytics-api'
+import { useI18n } from '@/i18n'
+import { PageHeader } from './page-header'
+import { isMessageKey } from './sales-display'
 import { StaffOnly } from './staff-only'
 
 export function AnalyticsDashboard() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={[...ANALYTICS_ROLES]} what="view ClickHouse OLAP analytics">
-      <OlapView />
-    </StaffOnly>
+    <>
+      <PageHeader title={t('admin.olap.title')} intro={t('admin.olap.intro')} />
+      <StaffOnly role={[...ANALYTICS_ROLES]} what={t('admin.olap.what')}>
+        <OlapView />
+      </StaffOnly>
+    </>
   )
 }
 
 function OlapView() {
+  const { t, locale } = useI18n()
+  const count = (value: number) => value.toLocaleString(locale)
+  const statusLabel = (status: string) => {
+    const key = `admin.sales.orderStatus.${status}`
+    return isMessageKey(key) ? t(key) : status
+  }
   const queryClient = useQueryClient()
   const [period, setPeriod] = useState('30D')
   const [syncing, setSyncing] = useState(false)
@@ -40,11 +53,15 @@ function OlapView() {
     try {
       const res = await syncOlapAnalytics()
       setSyncNote(
-        `Synced ${res.ordersSynced} orders, ${res.shipmentsSynced} shipments, and ${res.inventoryRowsSynced} inventory rows into ClickHouse.`
+        t('admin.olap.synced', {
+          orders: count(res.ordersSynced),
+          shipments: count(res.shipmentsSynced),
+          rows: count(res.inventoryRowsSynced),
+        })
       )
       await queryClient.invalidateQueries({ queryKey: OLAP_ANALYTICS_KEY })
     } catch (err) {
-      setSyncErr(err instanceof Error ? err.message : 'ClickHouse sync failed.')
+      setSyncErr(err instanceof Error ? err.message : t('admin.olap.syncFailed'))
     } finally {
       setSyncing(false)
     }
@@ -55,21 +72,21 @@ function OlapView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <label htmlFor="olap-period" className="font-label text-sm text-ink">
-            Window
+            {t('admin.olap.window')}
           </label>
           <select
             id="olap-period"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="rounded border border-rule-2 bg-paper px-3 py-2 text-sm"
+            className="rounded-control h-11 border border-rule-2 bg-paper px-3 text-sm"
           >
-            <option value="7D">Last 7 days</option>
-            <option value="30D">Last 30 days</option>
-            <option value="90D">Last 90 days</option>
+            <option value="7D">{t('admin.olap.last7')}</option>
+            <option value="30D">{t('admin.olap.last30')}</option>
+            <option value="90D">{t('admin.olap.last90')}</option>
           </select>
         </div>
         <button type="button" disabled={syncing} onClick={() => void runSync()} className="btn btn-primary">
-          {syncing ? 'Syncing ClickHouse…' : 'Sync ClickHouse snapshot'}
+          {t(syncing ? 'admin.olap.syncing' : 'admin.olap.sync')}
         </button>
       </div>
 
@@ -81,68 +98,71 @@ function OlapView() {
       {syncErr && <FormAlert message={syncErr} />}
 
       {olap.isError ? (
-        <FormAlert message="ClickHouse OLAP dashboard could not be loaded." />
+        <FormAlert message={t('admin.olap.loadFailed')} />
       ) : !olap.data ? (
         <p role="status" className="text-ink-2">
-          Querying ClickHouse OLAP…
+          {t('admin.olap.loading')}
         </p>
       ) : (
         <>
           <aside
             role="note"
-            className="border-l-4 border-amber-600 bg-paper-2 px-4 py-3 text-sm text-ink"
+            className="border-l-4 border-warning bg-paper-2 px-4 py-3 text-sm text-ink"
           >
             <p className="font-label">
               {olap.data.metadata.source} ({olap.data.metadata.database}) ·{' '}
               {olap.data.metadata.lagSeconds !== null
-                ? `Lag ${olap.data.metadata.lagSeconds}s (synced ${new Date(
-                    olap.data.metadata.lastSyncedAt!
-                  ).toLocaleTimeString('en-GB')})`
-                : 'Not yet synced — click "Sync ClickHouse snapshot" to backfill'}
+                ? t('admin.olap.lag', {
+                    seconds: count(olap.data.metadata.lagSeconds),
+                    time: new Date(olap.data.metadata.lastSyncedAt!).toLocaleTimeString(
+                      locale === 'en' ? 'en-GB' : 'vi-VN'
+                    ),
+                  })
+                : t('admin.olap.notSynced')}
             </p>
             <p className="mt-1 text-xs text-ink-2">{olap.data.metadata.policyNotice}</p>
           </aside>
 
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiCard label="Total Orders" value={String(olap.data.kpis.totalOrders)} />
-            <KpiCard label="Gross GMV" value={formatVnd(olap.data.kpis.grossGmvVnd)} />
-            <KpiCard label="Discount Granted" value={formatVnd(olap.data.kpis.totalDiscountVnd)} />
-            <KpiCard label="Avg Order Value" value={formatVnd(olap.data.kpis.avgOrderValueVnd)} />
+            <KpiCard label={t('admin.olap.totalOrders')} value={count(olap.data.kpis.totalOrders)} />
+            <KpiCard label={t('admin.olap.gmv')} value={formatVnd(olap.data.kpis.grossGmvVnd)} />
+            <KpiCard label={t('admin.olap.discount')} value={formatVnd(olap.data.kpis.totalDiscountVnd)} />
+            <KpiCard label={t('admin.olap.aov')} value={formatVnd(olap.data.kpis.avgOrderValueVnd)} />
             <KpiCard
-              label="PREPAID vs COD"
-              value={`${olap.data.kpis.prepaidOrders} / ${olap.data.kpis.codOrders}`}
+              label={t('admin.olap.prepaidCod')}
+              value={`${count(olap.data.kpis.prepaidOrders)} / ${count(olap.data.kpis.codOrders)}`}
             />
-            <KpiCard label="Delivered Orders" value={String(olap.data.kpis.deliveredOrders)} />
-            <KpiCard label="Open Exception Cases" value={String(olap.data.kpis.openExceptionCases)} />
-            <KpiCard label="RMA Requests" value={String(olap.data.kpis.totalRmaRequests)} />
+            <KpiCard label={t('admin.olap.deliveredOrders')} value={count(olap.data.kpis.deliveredOrders)} />
+            <KpiCard label={t('admin.olap.openCases')} value={count(olap.data.kpis.openExceptionCases)} />
+            <KpiCard label={t('admin.olap.rma')} value={count(olap.data.kpis.totalRmaRequests)} />
           </section>
 
           <section>
-            <h2 className="font-label text-lg text-ink">Warehouse performance (OLAP)</h2>
+            <h2 className="font-label text-lg text-ink">{t('admin.olap.warehouseTitle')}</h2>
             {olap.data.byWarehouse.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-2">No warehouse facts synced yet.</p>
+              <p className="mt-2 text-sm text-ink-2">{t('admin.olap.noWarehouse')}</p>
             ) : (
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-rule-2 text-ink">
-                      <th className="font-label py-2 pr-4">Warehouse</th>
-                      <th className="font-label py-2 pr-4">Shipments</th>
-                      <th className="font-label py-2 pr-4">Delivered</th>
-                      <th className="font-label py-2 pr-4">COD Assigned</th>
-                      <th className="font-label py-2 pr-4">Available Units</th>
-                      <th className="font-label py-2">Reserved Units</th>
+                      <th scope="col" className="font-label py-2 pr-4">{t('admin.olap.warehouse')}</th>
+                      <th scope="col" className="font-label py-2 pr-4">{t('admin.olap.shipments')}</th>
+                      <th scope="col" className="font-label py-2 pr-4">{t('admin.olap.delivered')}</th>
+                      <th scope="col" className="font-label py-2 pr-4">{t('admin.olap.codAssigned')}</th>
+                      <th scope="col" className="font-label py-2 pr-4">{t('admin.olap.available')}</th>
+                      <th scope="col" className="font-label py-2">{t('admin.olap.reserved')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {olap.data.byWarehouse.map((wh) => (
                       <tr key={wh.warehouseId} className="border-b border-rule">
                         <td className="py-2 pr-4 font-label text-ink">{wh.warehouseId}</td>
-                        <td className="py-2 pr-4 tabular-nums">{wh.shipments}</td>
-                        <td className="py-2 pr-4 tabular-nums">{wh.delivered}</td>
+                        <td className="py-2 pr-4 tabular-nums">{count(wh.shipments)}</td>
+                        <td className="py-2 pr-4 tabular-nums">{count(wh.delivered)}</td>
                         <td className="py-2 pr-4 tabular-nums">{formatVnd(wh.codToCollectVnd)}</td>
-                        <td className="py-2 pr-4 tabular-nums">{wh.availableUnits}</td>
-                        <td className="py-2 tabular-nums">{wh.reservedUnits}</td>
+                        <td className="py-2 pr-4 tabular-nums">{count(wh.availableUnits)}</td>
+                        <td className="py-2 tabular-nums">{count(wh.reservedUnits)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -152,13 +172,13 @@ function OlapView() {
           </section>
 
           <section>
-            <h2 className="font-label text-lg text-ink">Orders by status (OLAP)</h2>
+            <h2 className="font-label text-lg text-ink">{t('admin.olap.statusTitle')}</h2>
             <div className="mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {olap.data.byStatus.map((row) => (
                 <div key={row.status} className="rounded border border-rule bg-paper-2 p-3 text-sm">
-                  <p className="font-label text-ink">{row.status}</p>
+                  <p className="font-label text-ink">{statusLabel(row.status)}</p>
                   <p className="mt-1 text-xs text-ink-2">
-                    {row.orders} order(s) · {formatVnd(row.gmvVnd)}
+                    {t('admin.olap.statusDetail', { orders: count(row.orders), gmv: formatVnd(row.gmvVnd) })}
                   </p>
                 </div>
               ))}

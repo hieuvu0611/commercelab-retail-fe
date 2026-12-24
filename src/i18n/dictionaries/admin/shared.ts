@@ -1,4 +1,5 @@
 export const sharedEn = {
+  'admin.metrics.what': 'view management metrics',
   'admin.pager.label': 'Pages',
   'admin.pager.previous': 'Previous',
   'admin.pager.next': 'Next',
@@ -24,6 +25,7 @@ export const sharedEn = {
 }
 
 export const sharedVi: Record<keyof typeof sharedEn, string> = {
+  'admin.metrics.what': 'xem số liệu quản trị',
   'admin.pager.label': 'Trang',
   'admin.pager.previous': 'Trước',
   'admin.pager.next': 'Sau',
