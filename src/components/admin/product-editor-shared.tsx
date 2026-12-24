@@ -3,18 +3,27 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type TextareaHTMLAttributes } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
-import type { Product } from '@/types/catalog'
+import type { Product, ProductStatus } from '@/types/catalog'
 import { catalogFailureMessage } from './catalog-errors'
+import type { StatusTone } from './status-badge'
 
 export const productQueryKey = (id: string) => ['admin-product', id]
 
-export const STATUS_LABELS = {
-  DRAFT: 'Draft',
-  IN_REVIEW: 'In review',
-  PUBLISHED: 'Published',
-  UNPUBLISHED: 'Unpublished',
-} as const
+export const STATUS_LABELS: Record<ProductStatus, MessageKey> = {
+  DRAFT: 'admin.catalog.productStatus.DRAFT',
+  IN_REVIEW: 'admin.catalog.productStatus.IN_REVIEW',
+  PUBLISHED: 'admin.catalog.productStatus.PUBLISHED',
+  UNPUBLISHED: 'admin.catalog.productStatus.UNPUBLISHED',
+}
+
+export const STATUS_TONES: Record<ProductStatus, StatusTone> = {
+  DRAFT: 'neutral',
+  IN_REVIEW: 'warning',
+  PUBLISHED: 'success',
+  UNPUBLISHED: 'neutral',
+}
 
 /** Runs a product change, stores the returned product, and keeps the busy, error and notice state. */
 export function useProductSaver(productId: string) {
@@ -63,6 +72,7 @@ export type ProductSaver = ReturnType<typeof useProductSaver>
  * Field-level errors are left to the form fields.
  */
 export function SaveFeedback({ saver }: { saver: ProductSaver }) {
+  const { t } = useI18n()
   const { error, notice } = saver
   const isConflict = error instanceof ApiError && error.code === 'VERSION_CONFLICT'
   const hasFieldErrors = Object.keys(saver.fieldErrors).length > 0
@@ -78,14 +88,14 @@ export function SaveFeedback({ saver }: { saver: ProductSaver }) {
       )}
       {error !== undefined && (isConflict || !hasFieldErrors) && (
         <div>
-          <FormAlert message={catalogFailureMessage(error)} />
+          <FormAlert message={catalogFailureMessage(error, t)} />
           {isConflict && (
             <button
               type="button"
               onClick={() => void saver.reload()}
-              className="font-label mt-2 min-h-11 text-ink underline"
+              className="btn-row mt-2"
             >
-              Reload the product
+              {t('admin.catalog.editor.reload')}
             </button>
           )}
         </div>

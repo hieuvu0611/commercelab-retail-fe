@@ -266,7 +266,7 @@ describe('Warehouse Operations Admin Components (P9-T06)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Enter Physical Counts: STK-001/i)).toBeInTheDocument()
       // Shows shortage sales-block tag
-      expect(screen.getByText(/🔒 Sales Blocked for Discrepancy/i)).toBeInTheDocument()
+      expect(screen.getByText(/Sales Blocked for Discrepancy/i)).toBeInTheDocument()
     })
   })
 

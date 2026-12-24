@@ -6,10 +6,12 @@ import { getPriceHistory, listSkuPrices, setSkuPrice } from '@/catalog/admin-pri
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type Locale } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { SkuPriceRow } from '@/types/catalog'
 import { AdminPanel } from './admin-panel'
 import { catalogFailureMessage } from './catalog-errors'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 
 const PAGE_SIZE = 15
@@ -30,10 +32,13 @@ export function parseVnd(text: string): number {
 
 const describeVariant = (row: SkuPriceRow) => Object.values(row.attributes).join(' / ')
 const todayIso = () => new Date().toISOString().slice(0, 10)
+const formatDay = (isoDate: string, locale: Locale) =>
+  locale === 'vi' ? new Date(isoDate).toLocaleDateString('vi-VN', { timeZone: 'UTC' }) : isoDate
 
 export function PricesAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role="MARKETING" what="manage prices">
+    <StaffOnly role="MARKETING" what={t('admin.catalog.prices.what')}>
       <PriceList />
     </StaffOnly>
   )
@@ -48,6 +53,7 @@ function SetPricePanel({
   onDone: () => void
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const [price, setPrice] = useState('')
   const [from, setFrom] = useState(todayIso())
   const [busy, setBusy] = useState(false)
@@ -66,37 +72,42 @@ function SetPricePanel({
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0)
         setErrors({ ...error.fieldErrors })
-      else setFormError(catalogFailureMessage(error))
+      else setFormError(catalogFailureMessage(error, t))
       setBusy(false)
     }
   }
 
   return (
-    <AdminPanel title={`Set price for ${row.skuId}`} onCancel={onCancel}>
+    <AdminPanel title={t('admin.catalog.prices.setFor', { sku: row.skuId })} onCancel={onCancel}>
       <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-5" aria-busy={busy}>
         <FormAlert message={formError} />
         <p className="text-sm text-ink-2">
-          {describeVariant(row)}. Current price:{' '}
-          {row.unitPriceVnd === null ? 'not set' : formatVnd(row.unitPriceVnd)} (incl. VAT).
+          {t('admin.catalog.prices.current', {
+            variant: describeVariant(row),
+            price:
+              row.unitPriceVnd === null
+                ? t('admin.catalog.prices.currentNotSet')
+                : formatVnd(row.unitPriceVnd),
+          })}
         </p>
         <TextField
-          label="New price (VND, incl. VAT)"
+          label={t('admin.catalog.prices.newPrice')}
           inputMode="numeric"
           autoFocus
           value={price}
-          hint="Whole dong, for example 300000."
+          hint={t('admin.catalog.prices.newPriceHint')}
           error={errors.unitPriceVnd?.[0]}
           onChange={(e) => setPrice(e.target.value)}
         />
         <TextField
-          label="Effective from"
+          label={t('admin.catalog.prices.effectiveFrom')}
           type="date"
           value={from}
           error={errors.effectiveFrom?.[0]}
           onChange={(e) => setFrom(e.target.value)}
         />
         <button type="submit" disabled={busy} className="btn btn-primary self-start">
-          {busy ? 'Saving…' : 'Save price'}
+          {busy ? t('admin.catalog.saving') : t('admin.catalog.prices.savePrice')}
         </button>
       </form>
     </AdminPanel>
@@ -104,34 +115,35 @@ function SetPricePanel({
 }
 
 function HistoryPanel({ row, onCancel }: { row: SkuPriceRow; onCancel: () => void }) {
+  const { t, locale } = useI18n()
   const history = useQuery({
     queryKey: ['admin-price-history', row.skuId],
     queryFn: () => getPriceHistory(row.skuId),
   })
   return (
-    <AdminPanel title={`Price history of ${row.skuId}`} onCancel={onCancel}>
+    <AdminPanel title={t('admin.catalog.prices.historyTitle', { sku: row.skuId })} onCancel={onCancel}>
       <div className="mt-4">
         {history.isError ? (
-          <FormAlert message="We could not load the history." />
+          <FormAlert message={t('admin.catalog.prices.historyError')} />
         ) : !history.data ? (
           <p role="status" className="text-ink-2">
-            Loading history…
+            {t('admin.catalog.prices.historyLoading')}
           </p>
         ) : history.data.length === 0 ? (
-          <p className="text-ink-2">No price has been set yet.</p>
+          <p className="text-ink-2">{t('admin.catalog.prices.historyEmpty')}</p>
         ) : (
           <table className="w-full border-collapse text-left text-sm">
-            <caption className="sr-only">Price history</caption>
+            <caption className="sr-only">{t('admin.catalog.prices.historyCaption')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
                 <th scope="col" className="font-label py-2 pr-3">
-                  Price
+                  {t('admin.catalog.prices.price')}
                 </th>
                 <th scope="col" className="font-label py-2 pr-3">
-                  From
+                  {t('admin.catalog.prices.from')}
                 </th>
                 <th scope="col" className="font-label py-2">
-                  Until
+                  {t('admin.catalog.prices.until')}
                 </th>
               </tr>
             </thead>
@@ -139,8 +151,12 @@ function HistoryPanel({ row, onCancel }: { row: SkuPriceRow; onCancel: () => voi
               {[...history.data].reverse().map((entry) => (
                 <tr key={entry.effectiveFrom} className="border-b border-rule">
                   <td className="py-2 pr-3">{formatVnd(entry.unitPriceVnd)}</td>
-                  <td className="py-2 pr-3">{entry.effectiveFrom}</td>
-                  <td className="py-2">{entry.effectiveTo ?? 'Current'}</td>
+                  <td className="py-2 pr-3">{formatDay(entry.effectiveFrom, locale)}</td>
+                  <td className="py-2">
+                    {entry.effectiveTo
+                      ? formatDay(entry.effectiveTo, locale)
+                      : t('admin.catalog.prices.untilCurrent')}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -152,6 +168,7 @@ function HistoryPanel({ row, onCancel }: { row: SkuPriceRow; onCancel: () => voi
 }
 
 function PriceList() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -165,7 +182,11 @@ function PriceList() {
   })
 
   return (
-    <div className="mt-6">
+    <div>
+      <PageHeader
+        title={t('admin.catalog.prices.title')}
+        intro={t('admin.catalog.prices.intro')}
+      />
       <form
         role="search"
         onSubmit={(event) => {
@@ -173,17 +194,17 @@ function PriceList() {
           setQ(search.trim())
           setPage(1)
         }}
-        className="flex items-end gap-2"
+        className="mt-6 flex flex-wrap items-end gap-3"
       >
         <div className="w-64">
           <TextField
-            label="Search SKUs"
+            label={t('admin.catalog.prices.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <button type="submit" className="btn btn-secondary">
-          Search
+          {t('admin.catalog.search')}
         </button>
       </form>
 
@@ -202,7 +223,7 @@ function PriceList() {
           row={panel.row}
           onCancel={() => setPanel(null)}
           onDone={() => {
-            setNotice(`The price of ${panel.row.skuId} was saved.`)
+            setNotice(t('admin.catalog.prices.saved', { sku: panel.row.skuId }))
             setPanel(null)
             void queryClient.invalidateQueries({ queryKey: QUERY_KEY })
             void queryClient.invalidateQueries({
@@ -217,32 +238,32 @@ function PriceList() {
 
       <div className="relative mt-8 overflow-x-auto">
         {prices.isError ? (
-          <FormAlert message="We could not load the prices. Please reload the page." />
+          <FormAlert message={t('admin.catalog.prices.loadError')} />
         ) : !prices.data ? (
           <p role="status" className="text-ink-2">
-            Loading prices…
+            {t('admin.catalog.prices.loading')}
           </p>
         ) : prices.data.items.length === 0 ? (
-          <p className="text-ink-2">No SKUs match.</p>
+          <p className="text-ink-2">{t('admin.catalog.prices.empty')}</p>
         ) : (
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <caption className="sr-only">SKU prices</caption>
+            <caption className="sr-only">{t('admin.catalog.prices.caption')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
                 <th scope="col" className="font-label py-3 pr-4">
-                  SKU
+                  {t('admin.catalog.prices.sku')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Product
+                  {t('admin.catalog.prices.product')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Price (incl. VAT)
+                  {t('admin.catalog.priceInclVat')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Since
+                  {t('admin.catalog.prices.since')}
                 </th>
                 <th scope="col" className="py-3">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('admin.catalog.actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -257,32 +278,38 @@ function PriceList() {
                     <span className="block text-muted">{describeVariant(row)}</span>
                   </td>
                   <td className="py-3 pr-4">
-                    {row.unitPriceVnd === null ? 'Not set' : formatVnd(row.unitPriceVnd)}
+                    {row.unitPriceVnd === null
+                      ? t('admin.catalog.notSet')
+                      : formatVnd(row.unitPriceVnd)}
                   </td>
-                  <td className="py-3 pr-4">{row.effectiveFrom ?? '—'}</td>
+                  <td className="py-3 pr-4">
+                    {row.effectiveFrom ? formatDay(row.effectiveFrom, locale) : '—'}
+                  </td>
                   <td className="py-3">
-                    <button
-                      type="button"
-                      aria-label={`Set price for ${row.skuId}`}
-                      onClick={() => {
-                        setNotice(undefined)
-                        setPanel({ kind: 'set', row })
-                      }}
-                      className="font-label min-h-11 pr-3 underline"
-                    >
-                      Set price
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`History of ${row.skuId}`}
-                      onClick={() => {
-                        setNotice(undefined)
-                        setPanel({ kind: 'history', row })
-                      }}
-                      className="font-label min-h-11 underline"
-                    >
-                      History
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        aria-label={t('admin.catalog.prices.setFor', { sku: row.skuId })}
+                        onClick={() => {
+                          setNotice(undefined)
+                          setPanel({ kind: 'set', row })
+                        }}
+                        className="btn-row"
+                      >
+                        {t('admin.catalog.prices.setPrice')}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('admin.catalog.prices.historyOf', { sku: row.skuId })}
+                        onClick={() => {
+                          setNotice(undefined)
+                          setPanel({ kind: 'history', row })
+                        }}
+                        className="btn-row"
+                      >
+                        {t('admin.catalog.prices.history')}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -292,17 +319,17 @@ function PriceList() {
       </div>
 
       {prices.data && prices.data.pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
+        <nav aria-label={t('admin.pager.label')} className="mt-4 flex items-center gap-4 text-sm">
           <button
             type="button"
             className="btn btn-secondary"
             disabled={page <= 1}
             onClick={() => setPage((c) => c - 1)}
           >
-            Previous
+            {t('admin.pager.previous')}
           </button>
           <span>
-            Page {page} of {prices.data.pageCount}
+            {t('admin.pager.position', { page, pageCount: prices.data.pageCount })}
           </span>
           <button
             type="button"
@@ -310,7 +337,7 @@ function PriceList() {
             disabled={page >= prices.data.pageCount}
             onClick={() => setPage((c) => c + 1)}
           >
-            Next
+            {t('admin.pager.next')}
           </button>
         </nav>
       )}

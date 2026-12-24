@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { receiveReturnedShipment } from '@/fulfillment/shipments-api'
+import { useI18n } from '@/i18n'
 import type { ShipmentDetail } from '@/types/fulfillment'
 
 interface ParcelReturnPanelProps {
@@ -13,6 +14,7 @@ interface ParcelReturnPanelProps {
 }
 
 export function ParcelReturnPanel({ shipment, onReceived, onFailed }: ParcelReturnPanelProps) {
+  const { t } = useI18n()
   const [counts, setCounts] = useState<Record<string, { passed: string; failed: string }>>({})
   const [problem, setProblem] = useState<string>()
   const lines = shipment.lines
@@ -41,29 +43,29 @@ export function ParcelReturnPanel({ shipment, onReceived, onFailed }: ParcelRetu
       )
     })
     if (invalid)
-      return setProblem(`Passed plus failed must equal ${invalid.outstanding} for ${invalid.skuId}.`)
+      return setProblem(t('admin.sales.parcelReturn.mismatch', { count: invalid.outstanding, sku: invalid.skuId }))
     setProblem(undefined)
     receive.mutate(results)
   }
 
   return (
     <div className="mt-4 flex max-w-[34rem] flex-col gap-3 rounded-control bg-paper-2 p-4">
-      <h3 className="font-label text-sm text-ink">Receive the returned parcel</h3>
+      <h3 className="font-label text-sm text-ink">{t('admin.sales.parcelReturn.title')}</h3>
       {lines.map((line) => {
         const entry = countsOf(line.skuId, line.outstanding)
         return (
           <fieldset key={line.skuId} className="flex flex-wrap items-center gap-4 text-sm text-ink">
             <legend className="font-label">
-              {line.skuId} ({line.outstanding} units)
+              {t('admin.sales.parcelReturn.units', { sku: line.skuId, count: line.outstanding })}
             </legend>
             {(['passed', 'failed'] as const).map((kind) => (
               <label key={kind} className="flex items-center gap-1.5">
-                <span>{kind === 'passed' ? 'Passed' : 'Failed'}</span>
+                <span>{t(`admin.sales.parcelReturn.${kind}`)}</span>
                 <input
                   type="number"
                   min={0}
                   max={line.outstanding}
-                  aria-label={`${kind === 'passed' ? 'Passed' : 'Failed'} ${line.skuId}`}
+                  aria-label={t(`admin.sales.parcelReturn.${kind}For`, { sku: line.skuId })}
                   value={entry[kind]}
                   onChange={(event) =>
                     setCounts((prev) => ({ ...prev, [line.skuId]: { ...entry, [kind]: event.target.value } }))
@@ -77,7 +79,7 @@ export function ParcelReturnPanel({ shipment, onReceived, onFailed }: ParcelRetu
       })}
       {problem && <FormAlert message={problem} />}
       <button type="button" className="btn btn-primary self-start" disabled={receive.isPending} onClick={submit}>
-        {receive.isPending ? 'Receiving…' : 'Receive parcel'}
+        {t(receive.isPending ? 'admin.sales.parcelReturn.receiving' : 'admin.sales.parcelReturn.receive')}
       </button>
     </div>
   )

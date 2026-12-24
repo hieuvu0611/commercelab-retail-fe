@@ -5,9 +5,10 @@ import { useState, type FormEvent } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
 import { reportShortage } from '@/fulfillment/shipments-api'
-import { shipmentProblem } from '@/fulfillment/shipment-state'
+import { useI18n } from '@/i18n'
 import type { ShipmentDetail, ShipmentLine } from '@/types/fulfillment'
 import { AdminPanel } from './admin-panel'
+import { useShipmentProblem } from './sales-display'
 
 /** Reports that a SKU of the pick list cannot be found in good condition; the shipment is blocked and never dispatched. */
 export function ShortagePanel({
@@ -25,6 +26,8 @@ export function ShortagePanel({
   onDone: (shipment: ShipmentDetail) => void
   onFailed: (error: unknown) => void
 }) {
+  const { t } = useI18n()
+  const shipmentProblem = useShipmentProblem()
   const [skuId, setSkuId] = useState(lines[0]?.skuId ?? '')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
@@ -49,17 +52,16 @@ export function ShortagePanel({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!reason.trim()) return setError('Say what is wrong, for example "damaged on the shelf".')
+    if (!reason.trim()) return setError(t('admin.sales.shortage.needReason'))
     setError(undefined)
     report.mutate()
   }
 
   return (
-    <AdminPanel title="Report a shortage" onCancel={onCancel}>
+    <AdminPanel title={t('admin.sales.shortage.title')} onCancel={onCancel}>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-4" noValidate>
         <p className="text-sm text-ink-2">
-          The shipment will be blocked and will not be dispatched. Support is told to contact the
-          customer.
+          {t('admin.sales.shortage.body')}
         </p>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="shortage-sku" className="font-label text-sm text-ink">
@@ -79,7 +81,7 @@ export function ShortagePanel({
           </select>
         </div>
         <TextField
-          label="Reason"
+          label={t('admin.sales.shortage.reason')}
           value={reason}
           maxLength={500}
           onChange={(event) => setReason(event.target.value)}
@@ -87,7 +89,7 @@ export function ShortagePanel({
         <FormAlert message={error} />
         <div>
           <button type="submit" className="btn btn-primary" disabled={report.isPending}>
-            Block shipment
+            {t('admin.sales.shortage.block')}
           </button>
         </div>
       </form>

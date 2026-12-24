@@ -11,7 +11,6 @@ export default async function AdminOrderPage({
   const { orderId } = await params
   return (
     <section className="max-w-[64rem]">
-      <h1 className="text-3xl">Order</h1>
       <OrderAdminDetail orderId={orderId} />
     </section>
   )

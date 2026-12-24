@@ -5,18 +5,23 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { createSupplier, listSuppliers, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { Supplier } from '@/types/procurement'
+import { useI18n } from '@/i18n'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 export function SuppliersAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={PROCUREMENT_ROLES} what="manage suppliers">
+    <StaffOnly role={PROCUREMENT_ROLES} what={t('admin.sup.what')}>
       <SuppliersView />
     </StaffOnly>
   )
 }
 
 function SuppliersView() {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [showAddModal, setShowAddModal] = useState<boolean>(false)
   const [name, setName] = useState<string>('')
@@ -44,7 +49,7 @@ function SuppliersView() {
       setFormError('')
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Failed to add supplier'
+      const message = err instanceof Error ? err.message : t('admin.sup.addFailed')
       setFormError(message)
     },
   })
@@ -53,7 +58,7 @@ function SuppliersView() {
     e.preventDefault()
     setFormError('')
     if (!name.trim() || !code.trim()) {
-      setFormError('Supplier Name and Code are required')
+      setFormError(t('admin.sup.required'))
       return
     }
     addMutation.mutate({
@@ -67,47 +72,40 @@ function SuppliersView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold text-ink">Suppliers</h1>
-          <p className="text-sm text-ink-2">Manage procurement suppliers and vendors</p>
-        </div>
-        <div className="flex gap-3">
-          <Link
-            href="/admin/purchasing"
-            className="rounded-button border border-rule-2 bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
-          >
-            Purchase Orders
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="rounded-button bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-          >
-            + Add Supplier
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('admin.sup.title')}
+        intro={t('admin.sup.intro')}
+        actions={
+          <>
+            <Link href="/admin/purchasing" className="btn btn-secondary">
+              {t('admin.sup.purchaseOrders')}
+            </Link>
+            <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary">
+              {t('admin.sup.add')}
+            </button>
+          </>
+        }
+      />
 
       {isLoading ? (
-        <div className="p-8 text-center text-sm text-muted">Loading suppliers...</div>
+        <div className="p-8 text-center text-sm text-muted">{t('admin.sup.loading')}</div>
       ) : error ? (
-        <div className="p-8 text-center text-sm text-red-600">Failed to load suppliers</div>
+        <div className="p-8 text-center text-sm text-error">{t('admin.sup.loadFailed')}</div>
       ) : suppliers.length === 0 ? (
         <div className="rounded-card border border-dashed border-rule-2 p-12 text-center text-sm text-muted">
-          No suppliers found. Click &quot;Add Supplier&quot; to register a new vendor.
+          {t('admin.sup.empty')}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-card border border-rule bg-paper">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Supplier Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Phone</th>
-                <th className="px-4 py-3">Address</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">{t('admin.sup.code')}</th>
+                <th className="px-4 py-3">{t('admin.sup.name')}</th>
+                <th className="px-4 py-3">{t('admin.sup.email')}</th>
+                <th className="px-4 py-3">{t('admin.sup.phone')}</th>
+                <th className="px-4 py-3">{t('admin.sup.address')}</th>
+                <th className="px-4 py-3">{t('admin.inv.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -119,9 +117,7 @@ function SuppliersView() {
                   <td className="px-4 py-3 text-ink-2">{s.phone || '—'}</td>
                   <td className="px-4 py-3 text-ink-2">{s.address || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
-                      Active
-                    </span>
+                    <StatusBadge tone="success">{t('admin.sup.active')}</StatusBadge>
                   </td>
                 </tr>
               ))}
@@ -132,18 +128,18 @@ function SuppliersView() {
 
       {/* Add Supplier Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div className="w-full max-w-lg rounded-card border border-rule bg-paper p-6 shadow-xl">
-            <h3 className="font-heading text-lg font-semibold text-ink">Add New Supplier</h3>
+            <h3 className="font-heading text-lg font-semibold text-ink">{t('admin.sup.newTitle')}</h3>
             {formError && (
-              <div className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+              <div className="mt-2 rounded-control border border-error bg-error-soft p-2 text-sm text-error">
                 {formError}
               </div>
             )}
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
-                <label htmlFor="sup-name" className="font-label block text-xs font-medium text-ink">
-                  Supplier Name *
+                <label htmlFor="sup-name" className="font-label block text-sm font-medium text-ink">
+                  {t('admin.sup.nameRequired')}
                 </label>
                 <input
                   id="sup-name"
@@ -151,14 +147,14 @@ function SuppliersView() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Everest Outdoor Gear Co."
-                  className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+                  placeholder={t('admin.sup.namePlaceholder')}
+                  className="mt-1 block w-full"
                 />
               </div>
 
               <div>
-                <label htmlFor="sup-code" className="font-label block text-xs font-medium text-ink">
-                  Supplier Code *
+                <label htmlFor="sup-code" className="font-label block text-sm font-medium text-ink">
+                  {t('admin.sup.codeRequired')}
                 </label>
                 <input
                   id="sup-code"
@@ -166,15 +162,15 @@ function SuppliersView() {
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="e.g. EVEREST"
-                  className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+                  placeholder={t('admin.sup.codePlaceholder')}
+                  className="mt-1 block w-full"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="sup-email" className="font-label block text-xs font-medium text-ink">
-                    Email
+                  <label htmlFor="sup-email" className="font-label block text-sm font-medium text-ink">
+                    {t('admin.sup.email')}
                   </label>
                   <input
                     id="sup-email"
@@ -182,12 +178,12 @@ function SuppliersView() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="supply@vendor.com"
-                    className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+                    className="mt-1 block w-full"
                   />
                 </div>
                 <div>
-                  <label htmlFor="sup-phone" className="font-label block text-xs font-medium text-ink">
-                    Phone
+                  <label htmlFor="sup-phone" className="font-label block text-sm font-medium text-ink">
+                    {t('admin.sup.phone')}
                   </label>
                   <input
                     id="sup-phone"
@@ -195,22 +191,22 @@ function SuppliersView() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0901234567"
-                    className="mt-1 block h-9 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+                    className="mt-1 block w-full"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="sup-address" className="font-label block text-xs font-medium text-ink">
-                  Address
+                <label htmlFor="sup-address" className="font-label block text-sm font-medium text-ink">
+                  {t('admin.sup.address')}
                 </label>
                 <textarea
                   id="sup-address"
                   rows={2}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Factory or office address"
-                  className="mt-1 block w-full rounded-control border border-rule-2 bg-paper p-2 text-sm text-ink"
+                  placeholder={t('admin.sup.addressPlaceholder')}
+                  className="mt-1 block w-full"
                 />
               </div>
 
@@ -218,16 +214,16 @@ function SuppliersView() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="rounded-button border border-rule-2 bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
+                  className="btn btn-secondary"
                 >
-                  Cancel
+                  {t('admin.panel.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={addMutation.isPending}
-                  className="rounded-button bg-accent px-5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-primary"
                 >
-                  {addMutation.isPending ? 'Saving...' : 'Save Supplier'}
+                  {addMutation.isPending ? t('admin.sup.saving') : t('admin.sup.save')}
                 </button>
               </div>
             </form>

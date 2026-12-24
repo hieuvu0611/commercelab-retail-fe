@@ -20,23 +20,38 @@ import {
   staffReturnKey,
   submitQcBackofficeReturn,
 } from '@/returns/backoffice-returns-api'
-import { returnProblem, returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
+import { useI18n } from '@/i18n'
 import { ReturnDecisionPanel } from './return-decision-panel'
 import { ReturnExchangePanel } from './return-exchange-panel'
 import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import { PageHeader } from './page-header'
+import { RETURN_STATUS_TONES, isMessageKey, useDateTime, useReturnProblem } from './sales-display'
 import { StaffOnly } from './staff-only'
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+import { StatusBadge } from './status-badge'
 
 export function ReturnDetailAdmin({ rmaId }: { rmaId: string }) {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={RETURN_STAFF_ROLES} what="manage return case">
+    <StaffOnly role={RETURN_STAFF_ROLES} what={t('admin.sales.rma.what')}>
       <ReturnWorkbench rmaId={rmaId} />
     </StaffOnly>
   )
 }
 
+const LINE_COLUMNS = [
+  ['item', 'py-2 pr-4 font-label'],
+  ['requested', 'py-2 pr-4 font-label'],
+  ['received', 'py-2 pr-4 font-label'],
+  ['pass', 'py-2 pr-4 font-label text-success'],
+  ['fail', 'py-2 pr-4 font-label text-error'],
+  ['paid', 'py-2 text-right font-label'],
+] as const
+
 function ReturnWorkbench({ rmaId }: { rmaId: string }) {
+  const { t } = useI18n()
+  const dateTime = useDateTime()
+  const returnProblem = useReturnProblem()
+  const labelOr = (key: string, fallback: string) => (isMessageKey(key) ? t(key) : fallback)
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
@@ -76,19 +91,19 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
   const approveReturnMutation = useMutation({
     mutationFn: () => approveBackofficeReturn(rmaId),
-    onSuccess: () => invalidate('Return approved. The customer can send the parcel.'),
+    onSuccess: () => invalidate(t('admin.sales.rma.msg.approved')),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
   const receiveMutation = useMutation({
     mutationFn: () => receiveBackofficeReturn(rmaId),
-    onSuccess: () => invalidate('Parcel marked as RECEIVED by warehouse.'),
+    onSuccess: () => invalidate(t('admin.sales.rma.msg.received')),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
   const qcMutation = useMutation({
     mutationFn: () => {
-      if (!rma) return Promise.reject(new Error('No RMA loaded'))
+      if (!rma) return Promise.reject(new Error(t('admin.sales.rma.noRecord')))
       const results = rma.lines.map((l) => {
         const rawPassed = qcInputs[l.skuId]?.passed ?? l.quantity
         const passedQuantity = Math.min(l.quantity, Math.max(0, Math.trunc(rawPassed)))
@@ -106,18 +121,18 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       })
       if (invalidLine) {
         return Promise.reject(
-          new Error(`Passed + Failed quantities must equal ${invalidLine.quantity} for ${invalidLine.skuId}`)
+          new Error(t('admin.sales.rma.qcMismatch', { count: invalidLine.quantity, sku: invalidLine.skuId }))
         )
       }
       return submitQcBackofficeReturn(rmaId, results)
     },
-    onSuccess: () => invalidate('QC inspection saved. Record the refund decision next.'),
+    onSuccess: () => invalidate(t('admin.sales.rma.msg.qcSaved')),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
   const refundMutation = useMutation({
     mutationFn: () => disburseRefund(rmaId),
-    onSuccess: () => invalidate('Refund successfully disbursed via payment simulator.'),
+    onSuccess: () => invalidate(t('admin.sales.rma.msg.refunded')),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
@@ -125,7 +140,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     mutationFn: () => requestRefundApproval(rmaId, approvalReason),
     onSuccess: () => {
       setShowApprovalModal(false)
-      invalidate('High-value refund approval requested.')
+      invalidate(t('admin.sales.rma.msg.requested'))
     },
     onError: (err) => setProblem(returnProblem(err)),
   })
@@ -134,7 +149,9 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     mutationFn: ({ id, action }: { id: string; action: 'APPROVE' | 'REJECT' }) =>
       decideApproval(id, action, 'Verified by checker'),
     onSuccess: (_, vars) =>
-      invalidate(`Approval request ${vars.action.toLowerCase()}d successfully.`),
+      invalidate(
+        t(vars.action === 'APPROVE' ? 'admin.sales.rma.msg.approvalApproved' : 'admin.sales.rma.msg.approvalRejected')
+      ),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
@@ -142,22 +159,27 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     mutationFn: () => rejectBackofficeReturn(rmaId, rejectNote),
     onSuccess: () => {
       setShowRejectModal(false)
-      invalidate('Return request rejected and return ceiling released.')
+      invalidate(t('admin.sales.rma.msg.rejected'))
     },
     onError: (err) => setProblem(returnProblem(err)),
   })
 
   if (rmaQuery.isLoading) {
-    return <p role="status" className="mt-6 text-ink-2">Loading RMA details…</p>
+    return <p role="status" className="mt-6 text-ink-2">{t('admin.sales.rma.loading')}</p>
   }
 
   if (rmaQuery.isError || !rma) {
     return (
-      <div className="mt-6">
-        <FormAlert message="Failed to load RMA record." />
-        <Link href="/admin/returns" className="btn btn-secondary mt-3 inline-block">
-          ← Back to Returns
-        </Link>
+      <div className="flex flex-col gap-3">
+        <PageHeader
+          title={t('admin.sales.rma.genericTitle')}
+          actions={
+            <Link href="/admin/returns" className="btn-row">
+              {t('admin.sales.rma.backToReturns')}
+            </Link>
+          }
+        />
+        <FormAlert message={t('admin.sales.rma.loadError')} />
       </div>
     )
   }
@@ -175,32 +197,37 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     (!isHighValue || approvedRecord !== undefined)
 
   return (
-    <div className="mt-6 flex max-w-[56rem] flex-col gap-6">
+    <div className="flex max-w-[56rem] flex-col gap-6">
       {/* Header Info */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-ink">RMA {rma.returnId}</h1>
-            <span className="inline-flex rounded-full bg-paper px-3 py-1 text-xs font-semibold text-ink border border-rule-2">
-              {returnStatusLabel(rma.status)}
+      <PageHeader
+        title={t('admin.sales.rma.title', { id: rma.returnId })}
+        intro={
+          <>
+            <span className="mr-2">
+              <StatusBadge tone={RETURN_STATUS_TONES[rma.status]}>
+                {t(`admin.sales.returnStatus.${rma.status}`)}
+              </StatusBadge>
             </span>
-          </div>
-          <p className="mt-1 text-sm text-ink-2">
-            Order:{' '}
+            {t('admin.sales.rma.order')}{' '}
             <Link href={`/admin/orders/${encodeURIComponent(rma.orderId)}`} className="text-accent underline">
               {rma.orderId}
             </Link>{' '}
-            · Warehouse: <strong>{rma.warehouseId}</strong> · Customer: {rma.userId}
-          </p>
-          <p className="text-xs text-muted">
-            Created: {dateFormat.format(new Date(rma.createdAt))} · Reason: {returnReasonLabel(rma.reason)}
-          </p>
-        </div>
-
-        <Link href="/admin/returns" className="btn btn-secondary text-xs">
-          ← Back to RMA Queue
-        </Link>
-      </div>
+            · {t('admin.sales.rma.warehouse')} <strong>{rma.warehouseId}</strong> ·{' '}
+            {t('admin.sales.rma.customer', { id: rma.userId })}
+            <span className="block text-xs text-muted">
+              {t('admin.sales.rma.createdReason', {
+                time: dateTime(rma.createdAt),
+                reason: labelOr(`admin.sales.returnReason.${rma.reason}`, rma.reason),
+              })}
+            </span>
+          </>
+        }
+        actions={
+          <Link href="/admin/returns" className="btn-row">
+            {t('admin.sales.rma.backToQueue')}
+          </Link>
+        }
+      />
 
       {feedback && (
         <div className="border-l-4 border-success bg-paper-2 p-3 text-sm text-ink">
@@ -216,18 +243,18 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
       {rma.rejectionNote && (
         <div className="border-l-4 border-error bg-paper-2 p-4 text-sm text-ink">
-          <strong>Rejection Notice:</strong> {rma.rejectionNote}
+          <strong>{t('admin.sales.rma.rejectionNotice')}</strong> {rma.rejectionNote}
         </div>
       )}
 
       {linkedOrderId && (
         <div className="border-l-4 border-accent bg-paper-2 p-4 text-sm text-ink">
-          <strong>Linked Exchange Order: </strong>
+          <strong>{t('admin.sales.rma.linkedOrder')} </strong>
           <Link href={`/admin/orders/${encodeURIComponent(linkedOrderId)}`} className="text-accent underline font-bold">
             {linkedOrderId}
           </Link>
           <p className="mt-1 text-ink-2">
-            The customer is getting a replacement, so this return cannot be refunded or rejected.
+            {t('admin.sales.rma.linkedNote')}
           </p>
         </div>
       )}
@@ -235,18 +262,17 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {/* Items Section */}
       <section aria-labelledby="rma-items-title" className="rounded-card border border-rule bg-paper p-5">
         <h2 id="rma-items-title" className="font-label text-lg text-ink">
-          Return Line Items
+          {t('admin.sales.rma.lines')}
         </h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                <th className="py-2 pr-4 font-label">Item</th>
-                <th className="py-2 pr-4 font-label">Requested</th>
-                <th className="py-2 pr-4 font-label">Received</th>
-                <th className="py-2 pr-4 font-label text-success">QC Pass</th>
-                <th className="py-2 pr-4 font-label text-error">QC Fail</th>
-                <th className="py-2 text-right font-label">Allocated Paid</th>
+                {LINE_COLUMNS.map(([column, style]) => (
+                  <th key={column} className={style}>
+                    {t(`admin.sales.rma.col.${column}`)}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -272,26 +298,30 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {rma.refund && (
         <section aria-labelledby="rma-refund-title" className="rounded-card border border-rule bg-paper p-5">
           <h2 id="rma-refund-title" className="font-label text-lg text-ink">
-            Refund & Payout Calculation
+            {t('admin.sales.rma.refundTitle')}
           </h2>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-control bg-paper-2 p-3 text-sm">
-              <span className="text-muted block text-xs">Goods Amount</span>
+              <span className="text-muted block text-xs">{t('admin.sales.rma.goodsAmount')}</span>
               <span className="font-bold text-ink text-base">{formatVnd(rma.refund.goodsVnd)}</span>
             </div>
             <div className="rounded-control bg-paper-2 p-3 text-sm">
-              <span className="text-muted block text-xs">Shipping Fee Refund</span>
+              <span className="text-muted block text-xs">{t('admin.sales.rma.shippingRefund')}</span>
               <span className="font-bold text-ink text-base">{formatVnd(rma.refund.shippingVnd)}</span>
             </div>
             <div className="rounded-control bg-paper-2 p-3 text-sm border border-rule-2">
-              <span className="text-muted block text-xs">Total Refund Payable</span>
+              <span className="text-muted block text-xs">{t('admin.sales.rma.totalRefund')}</span>
               <span className="font-bold text-accent text-base">{formatVnd(rma.refund.amountVnd)}</span>
-              <span className="block text-xs font-semibold text-ink mt-0.5">Status: {rma.refund.status}</span>
+              <span className="block text-xs font-semibold text-ink mt-0.5">
+                {t('admin.sales.rma.refundStatusLine', {
+                  status: t(`admin.sales.refundState.${rma.refund.status}`),
+                })}
+              </span>
             </div>
           </div>
           {isHighValue && (
             <p className="mt-2 text-xs text-ink-2">
-              Amount exceeds 500,000 VND limit. Requires a second person to approve before payout.
+              {t('admin.sales.rma.highValueNote')}
             </p>
           )}
         </section>
@@ -300,7 +330,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {/* Action Workbench */}
       <section aria-labelledby="rma-actions-title" className="rounded-card border border-rule bg-paper p-5">
         <h2 id="rma-actions-title" className="font-label text-lg text-ink">
-          Operational Actions
+          {t('admin.sales.rma.actions')}
         </h2>
 
         <div className="mt-4 flex flex-wrap gap-4">
@@ -311,7 +341,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => approveReturnMutation.mutate()}
               className="btn btn-primary"
             >
-              Approve return
+              {t('admin.sales.rma.approve')}
             </button>
           )}
 
@@ -323,16 +353,16 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => receiveMutation.mutate()}
               className="btn btn-primary"
             >
-              {receiveMutation.isPending ? 'Receiving…' : 'Scan & Receive Parcel (Warehouse)'}
+              {t(receiveMutation.isPending ? 'admin.sales.rma.receiving' : 'admin.sales.rma.receive')}
             </button>
           )}
 
           {/* Action 2: QC Inspection */}
           {rma.status === 'RECEIVED' && (
             <div className="w-full rounded-control bg-paper-2 p-4">
-              <h3 className="font-label text-sm text-ink">Record QC Inspection Results</h3>
+              <h3 className="font-label text-sm text-ink">{t('admin.sales.rma.qcTitle')}</h3>
               <p className="text-xs text-muted mt-1">
-                Passed units return to Available stock; failed units stay Unsellable.
+                {t('admin.sales.rma.qcHint')}
               </p>
               <div className="mt-3 space-y-3">
                 {rma.lines.map((l) => {
@@ -340,9 +370,11 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                   const currentFailed = qcInputs[l.skuId]?.failed ?? 0
                   return (
                     <div key={l.skuId} className="flex items-center gap-4 text-sm">
-                      <span className="w-48 font-label text-ink">{l.skuName} ({l.quantity} units)</span>
+                      <span className="w-48 font-label text-ink">
+                        {t('admin.sales.rma.qcLine', { name: l.skuName, count: l.quantity })}
+                      </span>
                       <label className="flex items-center gap-1.5 text-xs text-ink">
-                        <span>Passed:</span>
+                        <span>{t('admin.sales.rma.passed')}</span>
                         <input
                           type="number"
                           min={0}
@@ -360,7 +392,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                         />
                       </label>
                       <label className="flex items-center gap-1.5 text-xs text-ink">
-                        <span>Failed:</span>
+                        <span>{t('admin.sales.rma.failed')}</span>
                         <input
                           type="number"
                           min={0}
@@ -387,7 +419,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                 onClick={() => qcMutation.mutate()}
                 className="btn btn-primary mt-4"
               >
-                {qcMutation.isPending ? 'Submitting QC…' : '✓ Submit QC Inspection'}
+                {t(qcMutation.isPending ? 'admin.sales.rma.qcSubmitting' : 'admin.sales.rma.qcSubmit')}
               </button>
             </div>
           )}
@@ -400,7 +432,9 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => refundMutation.mutate()}
               className="btn btn-primary"
             >
-              {refundMutation.isPending ? 'Disbursing…' : `💸 Disburse Refund (${formatVnd(rma.refund?.amountVnd ?? 0)})`}
+              {refundMutation.isPending
+                ? t('admin.sales.rma.disbursing')
+                : t('admin.sales.rma.disburse', { amount: formatVnd(rma.refund?.amountVnd ?? 0) })}
             </button>
           )}
 
@@ -415,7 +449,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                 onClick={() => setShowApprovalModal(true)}
                 className="btn btn-secondary"
               >
-                📝 Request High-Value Approval (&gt; 500k)
+                {t('admin.sales.rma.requestHighValueShort')}
               </button>
             )}
 
@@ -434,7 +468,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => setShowRejectModal(true)}
               className="btn btn-secondary text-error"
             >
-              ✕ Reject Return Request
+              {t('admin.sales.rma.reject')}
             </button>
           )}
         </div>
@@ -442,13 +476,19 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
         {/* Checker Decision Box if Pending Approval exists */}
         {pendingApproval && (
           <div className="mt-4 rounded-card border-2 border-accent bg-paper-2 p-4">
-            <h3 className="font-bold text-ink">Pending Approval: {pendingApproval.id}</h3>
+            <h3 className="font-bold text-ink">
+              {t('admin.sales.rma.pendingApproval', { id: pendingApproval.id })}
+            </h3>
             <p className="text-xs text-ink-2 mt-1">
-              Maker: <strong>{pendingApproval.makerUserId}</strong> · Amount: {formatVnd(pendingApproval.amountVnd)} · Reason: {pendingApproval.reason}
+              {t('admin.sales.rma.maker')} <strong>{pendingApproval.makerUserId}</strong> ·{' '}
+              {t('admin.sales.rma.amountReason', {
+                amount: formatVnd(pendingApproval.amountVnd),
+                reason: pendingApproval.reason ?? '',
+              })}
             </p>
             {Boolean(currentUserId) && pendingApproval.makerUserId === currentUserId ? (
               <p className="mt-2 text-xs text-error font-semibold">
-                You proposed this approval, so another staff member must review and approve it.
+                {t('admin.sales.rma.selfProposed')}
               </p>
             ) : (
               <div className="mt-3 flex gap-2">
@@ -460,7 +500,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                   }
                   className="btn btn-primary text-xs"
                 >
-                  ✓ Approve Refund Request
+                  {t('admin.sales.rma.approveRefund')}
                 </button>
                 <button
                   type="button"
@@ -470,7 +510,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                   }
                   className="btn btn-secondary text-xs text-error"
                 >
-                  ✕ Reject
+                  {t('admin.sales.rma.rejectShort')}
                 </button>
               </div>
             )}
@@ -481,14 +521,15 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {/* Audit History */}
       <section aria-labelledby="rma-history-title" className="rounded-card border border-rule bg-paper p-5">
         <h2 id="rma-history-title" className="font-label text-lg text-ink">
-          Audit Timeline
+          {t('admin.sales.rma.history')}
         </h2>
         <ol className="mt-3 flex flex-col border-l border-rule-2 pl-4 space-y-3">
           {rma.history.map((event, idx) => (
             <li key={idx} className="text-sm">
-              <span className="font-semibold text-ink">{event.type}</span> by{' '}
+              <span className="font-semibold text-ink">{labelOr(`admin.sales.history.${event.type}`, event.type)}</span>{' '}
+              {t('admin.sales.rma.by')}{' '}
               <span className="text-muted">{event.actor}</span>
-              <p className="text-xs text-muted">{dateFormat.format(new Date(event.at))}</p>
+              <p className="text-xs text-muted">{dateTime(event.at)}</p>
             </li>
           ))}
         </ol>
@@ -496,15 +537,15 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
       {/* Reject Modal */}
       {showRejectModal && (
-        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div className="w-full max-w-md rounded-card bg-paper p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-ink">Reject Return Request</h3>
-            <p className="text-xs text-muted mt-1">Please provide a clear justification for the rejection.</p>
+            <h3 className="text-lg font-bold text-ink">{t('admin.sales.rma.reject')}</h3>
+            <p className="text-xs text-muted mt-1">{t('admin.sales.rma.rejectBody')}</p>
             <textarea
               rows={3}
               value={rejectNote}
               onChange={(e) => setRejectNote(e.target.value)}
-              placeholder="e.g. Returned after policy expiration / damaged by customer"
+              placeholder={t('admin.sales.rma.rejectPlaceholder')}
               className="mt-3 w-full rounded border border-rule p-2 text-sm"
             />
             <div className="mt-4 flex justify-end gap-2">
@@ -513,15 +554,15 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                 onClick={() => setShowRejectModal(false)}
                 className="btn btn-secondary text-sm"
               >
-                Cancel
+                {t('admin.sales.rma.cancel')}
               </button>
               <button
                 type="button"
                 disabled={rejectMutation.isPending || !rejectNote.trim()}
                 onClick={() => rejectMutation.mutate()}
-                className="btn btn-primary text-sm bg-error text-white"
+                className="btn border-error bg-error text-sm text-paper"
               >
-                {rejectMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
+                {t(rejectMutation.isPending ? 'admin.sales.rma.rejecting' : 'admin.sales.rma.confirmReject')}
               </button>
             </div>
           </div>
@@ -530,17 +571,17 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
       {/* Request Approval Modal */}
       {showApprovalModal && (
-        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div className="w-full max-w-md rounded-card bg-paper p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-ink">Request High-Value Approval</h3>
+            <h3 className="text-lg font-bold text-ink">{t('admin.sales.rma.requestTitle')}</h3>
             <p className="text-xs text-muted mt-1">
-              Refund of {formatVnd(rma.refund?.amountVnd ?? 0)} exceeds 500,000 VND and requires checker sign-off.
+              {t('admin.sales.rma.requestBody', { amount: formatVnd(rma.refund?.amountVnd ?? 0) })}
             </p>
             <textarea
               rows={3}
               value={approvalReason}
               onChange={(e) => setApprovalReason(e.target.value)}
-              placeholder="e.g. Verified defective zipper with photos, full refund recommended"
+              placeholder={t('admin.sales.rma.requestPlaceholder')}
               className="mt-3 w-full rounded border border-rule p-2 text-sm"
             />
             <div className="mt-4 flex justify-end gap-2">
@@ -549,7 +590,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                 onClick={() => setShowApprovalModal(false)}
                 className="btn btn-secondary text-sm"
               >
-                Cancel
+                {t('admin.sales.rma.cancel')}
               </button>
               <button
                 type="button"
@@ -557,7 +598,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
                 onClick={() => requestApprovalMutation.mutate()}
                 className="btn btn-primary text-sm"
               >
-                {requestApprovalMutation.isPending ? 'Submitting…' : 'Submit Approval Request'}
+                {t(requestApprovalMutation.isPending ? 'admin.sales.rma.submitting' : 'admin.sales.rma.submitRequest')}
               </button>
             </div>
           </div>

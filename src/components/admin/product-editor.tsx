@@ -6,32 +6,42 @@ import { useState } from 'react'
 import { listAdminCategories } from '@/catalog/admin-api'
 import { getAdminProduct } from '@/catalog/admin-products-api'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n } from '@/i18n'
 import { cn } from '@/utils/tw-merge'
+import { PageHeader } from './page-header'
 import { CategoriesTab, GeneralTab } from './product-general-tabs'
 import { ImagesTab } from './product-images-tab'
-import { productQueryKey, STATUS_LABELS, useProductSaver } from './product-editor-shared'
+import {
+  productQueryKey,
+  STATUS_LABELS,
+  STATUS_TONES,
+  useProductSaver,
+} from './product-editor-shared'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import { StatusTab } from './product-status-tab'
 import { VariantsTab } from './product-variants-tab'
 
 const TABS = [
-  { id: 'general', label: 'General' },
-  { id: 'categories', label: 'Categories' },
-  { id: 'variants', label: 'Variants' },
-  { id: 'images', label: 'Images' },
-  { id: 'status', label: 'Status' },
+  { id: 'general', label: 'admin.catalog.editor.tab.general' },
+  { id: 'categories', label: 'admin.catalog.editor.tab.categories' },
+  { id: 'variants', label: 'admin.catalog.editor.tab.variants' },
+  { id: 'images', label: 'admin.catalog.editor.tab.images' },
+  { id: 'status', label: 'admin.catalog.editor.tab.status' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
 export function ProductEditor({ productId }: { productId: string }) {
+  const { t } = useI18n()
   return (
-    <StaffOnly role="PRODUCT_STAFF" what="edit products">
+    <StaffOnly role="PRODUCT_STAFF" what={t('admin.catalog.editor.what')}>
       <Editor productId={productId} />
     </StaffOnly>
   )
 }
 
 function Editor({ productId }: { productId: string }) {
+  const { t } = useI18n()
   const [tab, setTab] = useState<TabId>('general')
   const saver = useProductSaver(productId)
   const product = useQuery({
@@ -43,13 +53,13 @@ function Editor({ productId }: { productId: string }) {
   if (product.isError)
     return (
       <div className="mt-6">
-        <FormAlert message="We could not load this product. It may have been removed." />
+        <FormAlert message={t('admin.catalog.editor.loadError')} />
       </div>
     )
   if (!product.data || !categories.data)
     return (
       <p role="status" className="mt-6 text-ink-2">
-        Loading product…
+        {t('admin.catalog.editor.loading')}
       </p>
     )
 
@@ -70,24 +80,32 @@ function Editor({ productId }: { productId: string }) {
   }
 
   return (
-    <div className="mt-6">
-      <Link href="/admin/catalog/products" className="font-label text-sm underline">
-        All products
+    <div>
+      <Link href="/admin/catalog/products" className="btn-row mb-3">
+        {t('admin.catalog.editor.all')}
       </Link>
-      <h1 className="mt-2 text-3xl">{data.name}</h1>
-      <p className="mt-1 text-sm text-muted">
-        {STATUS_LABELS[data.status]} · version {data.version}
-      </p>
+      <PageHeader
+        title={data.name}
+        intro={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone={STATUS_TONES[data.status]}>
+              {t(STATUS_LABELS[data.status])}
+            </StatusBadge>
+            <span className="text-muted">
+              {t('admin.catalog.editor.version', { version: data.version })}
+            </span>
+          </span>
+        }
+      />
       {isLocked && (
         <p className="mt-3 max-w-[40rem] border-l-4 border-ink bg-paper-2 px-4 py-3 text-sm text-ink">
-          This product is in review and cannot be edited. Send it back to draft on the Status tab to
-          change it.
+          {t('admin.catalog.editor.locked')}
         </p>
       )}
 
       <div
         role="tablist"
-        aria-label="Product sections"
+        aria-label={t('admin.catalog.editor.sections')}
         className="mt-6 flex flex-wrap gap-1 border-b border-rule"
       >
         {TABS.map((entry, index) => (
@@ -108,7 +126,7 @@ function Editor({ productId }: { productId: string }) {
                 : 'border-transparent text-ink-2 hover:text-ink'
             )}
           >
-            {entry.label}
+            {t(entry.label)}
           </button>
         ))}
       </div>

@@ -2,26 +2,35 @@
 
 import { useState } from 'react'
 import { runWorkflow, type WorkflowAction } from '@/catalog/admin-products-api'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { Product } from '@/types/catalog'
-import { SaveFeedback, STATUS_LABELS, TextArea, type ProductSaver } from './product-editor-shared'
+import {
+  SaveFeedback,
+  STATUS_LABELS,
+  STATUS_TONES,
+  TextArea,
+  type ProductSaver,
+} from './product-editor-shared'
+import { StatusBadge } from './status-badge'
 
-const PROBLEM_LABELS: Record<string, string> = {
-  name: 'Name',
-  description: 'Description',
-  primaryCategoryId: 'Category',
-  images: 'Images',
-  skus: 'Variants and prices',
+const PROBLEM_LABELS: Record<string, MessageKey> = {
+  name: 'admin.catalog.publish.field.name',
+  description: 'admin.catalog.publish.field.description',
+  primaryCategoryId: 'admin.catalog.publish.field.primaryCategoryId',
+  images: 'admin.catalog.publish.field.images',
+  skus: 'admin.catalog.publish.field.skus',
 }
 
-const NOTICES: Record<WorkflowAction, string> = {
-  'submit-review': 'The product was sent for review.',
-  publish: 'The product is published.',
-  reject: 'The product was sent back to draft.',
-  unpublish: 'The product was unpublished.',
+const NOTICES: Record<WorkflowAction, MessageKey> = {
+  'submit-review': 'admin.catalog.publish.notice.submit-review',
+  publish: 'admin.catalog.publish.notice.publish',
+  reject: 'admin.catalog.publish.notice.reject',
+  unpublish: 'admin.catalog.publish.notice.unpublish',
 }
 
 export function StatusTab({ product, saver }: { product: Product; saver: ProductSaver }) {
+  const { t } = useI18n()
   const [reason, setReason] = useState('')
   const problems =
     saver.error instanceof ApiError && saver.error.code === 'PUBLISH_VALIDATION_FAILED'
@@ -31,17 +40,20 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
   const run = (action: WorkflowAction) =>
     void saver.save(
       () => runWorkflow(product.id, product.version, action, reason.trim() || undefined),
-      NOTICES[action]
+      t(NOTICES[action])
     )
 
   return (
     <div className="flex max-w-[40rem] flex-col gap-5">
-      <p className="text-ink">
-        Current status: <strong className="font-label">{STATUS_LABELS[product.status]}</strong>
+      <p className="flex flex-wrap items-center gap-2 text-ink">
+        {t('admin.catalog.publish.current')}
+        <StatusBadge tone={STATUS_TONES[product.status]}>
+          {t(STATUS_LABELS[product.status])}
+        </StatusBadge>
       </p>
       {product.rejectionReason && product.status === 'DRAFT' && (
         <p className="border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink">
-          Sent back for changes: {product.rejectionReason}
+          {t('admin.catalog.publish.sentBack', { reason: product.rejectionReason })}
         </p>
       )}
       <SaveFeedback saver={saver} />
@@ -49,13 +61,16 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
       {problems.length > 0 && (
         <div role="alert" className="border-l-4 border-error bg-paper-2 px-4 py-3">
           <p className="font-label text-ink">
-            This product cannot be published yet. Fix these first:
+            {t('admin.catalog.publish.blocked')}
           </p>
           <ul className="mt-2 list-disc pl-5 text-sm text-ink">
             {problems.flatMap(([field, messages]) =>
               messages.map((message) => (
                 <li key={`${field}-${message}`}>
-                  <span className="font-label">{PROBLEM_LABELS[field] ?? field}:</span> {message}
+                  <span className="font-label">
+                    {PROBLEM_LABELS[field] ? t(PROBLEM_LABELS[field]) : field}:
+                  </span>{' '}
+                  {message}
                 </li>
               ))
             )}
@@ -65,7 +80,8 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
 
       {product.status === 'IN_REVIEW' && (
         <TextArea
-          label="Reason (required to send back)"
+          id="ta-reason-required-to-send-back-"
+          label={t('admin.catalog.publish.reason')}
           value={reason}
           error={saver.fieldErrors.reason?.[0]}
           onChange={(e) => setReason(e.target.value)}
@@ -80,7 +96,7 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
             onClick={() => run('submit-review')}
             className="btn btn-primary"
           >
-            Submit for review
+            {t('admin.catalog.publish.submit')}
           </button>
         )}
         {product.status === 'IN_REVIEW' && (
@@ -91,7 +107,7 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
               onClick={() => run('publish')}
               className="btn btn-primary"
             >
-              Publish
+              {t('admin.catalog.publish.publish')}
             </button>
             <button
               type="button"
@@ -99,7 +115,7 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
               onClick={() => run('reject')}
               className="btn btn-secondary"
             >
-              Send back to draft
+              {t('admin.catalog.publish.reject')}
             </button>
           </>
         )}
@@ -110,13 +126,13 @@ export function StatusTab({ product, saver }: { product: Product; saver: Product
             onClick={() => run('unpublish')}
             className="btn btn-secondary"
           >
-            Unpublish
+            {t('admin.catalog.publish.unpublish')}
           </button>
         )}
       </div>
       {product.status === 'PUBLISHED' && (
         <p className="text-sm text-muted">
-          Unpublishing stops new orders and keeps existing order history.
+          {t('admin.catalog.publish.unpublishHint')}
         </p>
       )}
     </div>

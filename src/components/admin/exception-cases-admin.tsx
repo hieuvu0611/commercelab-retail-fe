@@ -18,7 +18,9 @@ import { useI18n } from '@/i18n'
 import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import type { CaseStatus, ExceptionCase } from '@/cases/types'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge, type StatusTone } from './status-badge'
 
 const TAB_KEYS = {
   ALL: 'cases.tab.ALL',
@@ -33,9 +35,16 @@ const STATUS_KEYS: Record<CaseStatus, MessageKey> = {
   RESOLVED_WITH_EVIDENCE: 'cases.status.RESOLVED_WITH_EVIDENCE',
 }
 
+const STATUS_TONES: Record<CaseStatus, StatusTone> = {
+  OPEN_UNASSIGNED: 'warning',
+  ASSIGNED_IN_PROGRESS: 'neutral',
+  RESOLVED_WITH_EVIDENCE: 'success',
+}
+
 export function ExceptionCasesAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={EXCEPTION_CASE_ROLES} what="manage exception cases">
+    <StaffOnly role={EXCEPTION_CASE_ROLES} what={t('admin.sales.cases.what')}>
       <ExceptionCasesAdminView />
     </StaffOnly>
   )
@@ -95,12 +104,14 @@ function ExceptionCasesAdminView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-ink">{t('cases.title')}</h1>
-        <p className="text-sm text-ink-2">
-          {t('cases.intro')} <strong>{t('cases.noTimeoutClose')}</strong>
-        </p>
-      </div>
+      <PageHeader
+        title={t('cases.title')}
+        intro={
+          <>
+            {t('cases.intro')} <strong>{t('cases.noTimeoutClose')}</strong>
+          </>
+        }
+      />
 
       {feedback && (
         <div
@@ -111,7 +122,7 @@ function ExceptionCasesAdminView() {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs text-ink-2 hover:text-ink hover:underline"
+            className="btn-row"
           >
             {t('cases.close')}
           </button>
@@ -121,7 +132,7 @@ function ExceptionCasesAdminView() {
       {actionError && <FormAlert message={actionError} />}
 
       {/* Tabs */}
-      <div className="flex border-b border-rule gap-6">
+      <div className="flex flex-wrap gap-6 border-b border-rule">
         {(['ALL', 'OPEN_UNASSIGNED', 'ASSIGNED_IN_PROGRESS', 'RESOLVED_WITH_EVIDENCE'] as const).map((value) => (
           <button
             key={value}
@@ -163,34 +174,23 @@ function ExceptionCasesAdminView() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-ink">{c.caseId}</span>
-                    <span
-                      className={cn(
-                        'rounded-xs px-2 py-0.5 text-xs font-bold',
-                        c.status === 'OPEN_UNASSIGNED' && 'bg-warn-soft text-warn',
-                        c.status === 'ASSIGNED_IN_PROGRESS' && 'bg-accent/10 text-accent',
-                        c.status === 'RESOLVED_WITH_EVIDENCE' && 'bg-ok-soft text-ok'
-                      )}
-                    >
-                      {t(STATUS_KEYS[c.status])}
-                    </span>
-                    <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
-                      {c.category}
-                    </span>
+                    <StatusBadge tone={STATUS_TONES[c.status]}>{t(STATUS_KEYS[c.status])}</StatusBadge>
+                    <StatusBadge>{t(`admin.sales.caseCategory.${c.category}`)}</StatusBadge>
                     {c.isActionOverdue && (
-                      <span className="flex items-center gap-1 rounded-xs bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">
-                        <AlertTriangle className="size-3.5" />
+                      <StatusBadge tone="warning">
+                        <AlertTriangle className="mr-1 inline size-3.5" />
                         <span>{t('cases.actionOverdue')}</span>
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
 
                   {/* SLA Badge */}
                   {c.status === 'OPEN_UNASSIGNED' ? (
                     isOverdue ? (
-                      <span className="flex items-center gap-1 rounded-xs bg-warn-soft px-2 py-1 text-xs font-bold text-warn animate-pulse">
-                        <AlertTriangle className="size-3.5" />
+                      <StatusBadge tone="danger">
+                        <AlertTriangle className="mr-1 inline size-3.5" />
                         <span>{t('cases.sla.missed')}</span>
-                      </span>
+                      </StatusBadge>
                     ) : (
                       <span className="flex items-center gap-1 rounded-xs bg-paper-2 px-2 py-1 text-xs font-medium text-ink-2">
                         <Clock className="size-3.5" />
@@ -198,7 +198,7 @@ function ExceptionCasesAdminView() {
                       </span>
                     )
                   ) : (
-                    <span className="flex items-center gap-1 text-xs text-ok font-medium">
+                    <span className="flex items-center gap-1 text-xs font-medium text-success">
                       <ShieldCheck className="size-3.5" />
                       <span>{t('cases.owner', { owner: c.ownerId ?? '' })}</span>
                     </span>
@@ -246,7 +246,7 @@ function ExceptionCasesAdminView() {
                 {c.status !== 'RESOLVED_WITH_EVIDENCE' && <CaseNoteForm caseId={c.caseId} />}
 
                 {/* Action buttons */}
-                <div className="flex items-center justify-end gap-3 pt-2 border-t border-rule">
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule pt-2">
                   {c.status === 'OPEN_UNASSIGNED' && (
                     <button
                       type="button"
@@ -256,7 +256,7 @@ function ExceptionCasesAdminView() {
                         setSelectedCase(c)
                         setModalMode('ASSIGN')
                       }}
-                      className="btn btn-primary text-xs px-3 py-1.5"
+                      className="btn btn-primary"
                     >
                       <UserCheck className="size-3.5" />
                       <span>{t('cases.assignOwner')}</span>
@@ -271,7 +271,7 @@ function ExceptionCasesAdminView() {
                         setSelectedCase(c)
                         setModalMode('RESOLVE')
                       }}
-                      className="btn btn-primary text-xs px-4 py-1.5"
+                      className="btn btn-primary"
                     >
                       <CheckCircle className="size-3.5" />
                       <span>{t('cases.resolve')}</span>

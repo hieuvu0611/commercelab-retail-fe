@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { DEFAULT_LOCALE, translate, useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import { fromLocalInput, toLocalInput } from '@/vouchers/adapters'
 import type { VoucherCampaign, VoucherCampaignInput } from '@/types/voucher'
@@ -34,12 +35,32 @@ const EMPTY: VoucherFormInput = {
   endsAt: '',
 }
 
-function failureMessage(error: unknown): string {
+const VALIDATION_MESSAGES: Record<string, MessageKey> = Object.fromEntries(
+  (
+    [
+      'admin.catalog.voucherForm.codeExists',
+      'admin.catalog.voucherForm.discountInUse',
+      'admin.catalog.voucherForm.invalid.codeFormat',
+      'admin.catalog.voucherForm.invalid.nameRequired',
+      'admin.catalog.voucherForm.invalid.nameLength',
+      'admin.catalog.voucherForm.invalid.discountWhole',
+      'admin.catalog.voucherForm.invalid.discountMin',
+      'admin.catalog.voucherForm.invalid.discountMax',
+      'admin.catalog.voucherForm.invalid.quotaWhole',
+      'admin.catalog.voucherForm.invalid.quotaMin',
+      'admin.catalog.voucherForm.invalid.limitWhole',
+      'admin.catalog.voucherForm.invalid.limitMin',
+      'admin.catalog.voucherForm.invalid.endBeforeStart',
+    ] satisfies MessageKey[]
+  ).map((key) => [translate(DEFAULT_LOCALE, key), key])
+)
+
+function failureMessage(error: unknown): MessageKey {
   if (error instanceof ApiError && error.status === 403)
-    return 'You do not have permission to change vouchers.'
+    return 'admin.catalog.voucherForm.forbidden'
   if (error instanceof ApiError && (error.status === 503 || error.kind === 'network'))
-    return 'Vouchers are temporarily unavailable. Please try again shortly.'
-  return 'We could not save this voucher. Please try again.'
+    return 'admin.catalog.voucherForm.unavailable'
+  return 'admin.catalog.voucherForm.saveError'
 }
 
 /** Create a campaign, or edit one (the code and, once the voucher is in use, the discount are fixed). */
@@ -52,7 +73,10 @@ export function VoucherForm({
   onSubmit: (input: VoucherCampaignInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const [formError, setFormError] = useState<MessageKey>()
+  const describe = (message: string | undefined) =>
+    message && VALIDATION_MESSAGES[message] ? t(VALIDATION_MESSAGES[message]) : message
   const isUsed = campaign ? campaign.reservedQuota + campaign.consumedQuota > 0 : false
   const {
     register,
@@ -85,12 +109,14 @@ export function VoucherForm({
       })
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VOUCHER_CODE_EXISTS') {
-        setError('code', { message: 'A voucher with this code already exists' })
+        setError('code', {
+          message: translate(DEFAULT_LOCALE, 'admin.catalog.voucherForm.codeExists'),
+        })
         return
       }
       if (error instanceof ApiError && error.code === 'VOUCHER_IN_USE') {
         setError('discountPct', {
-          message: 'The discount cannot change once the voucher has been reserved or used',
+          message: translate(DEFAULT_LOCALE, 'admin.catalog.voucherForm.discountInUse'),
         })
         return
       }
@@ -116,66 +142,80 @@ export function VoucherForm({
       className="mt-4 flex flex-col gap-5"
       aria-busy={isSubmitting}
     >
-      <FormAlert message={formError} />
+      <FormAlert message={formError && t(formError)} />
       <TextField
-        label="Code"
+        label={t('admin.catalog.voucherForm.code')}
         autoCapitalize="characters"
         autoComplete="off"
         readOnly={Boolean(campaign)}
-        hint={campaign ? 'The code cannot be changed.' : 'Letters, digits, hyphens or underscores.'}
-        error={errors.code?.message}
+        hint={t(
+          campaign
+            ? 'admin.catalog.voucherForm.codeFixed'
+            : 'admin.catalog.voucherForm.codeHint'
+        )}
+        error={describe(errors.code?.message)}
         {...register('code')}
       />
-      <TextField label="Name" error={errors.name?.message} {...register('name')} />
       <TextField
-        label="Discount (%)"
+        label={t('admin.catalog.voucherForm.name')}
+        error={describe(errors.name?.message)}
+        {...register('name')}
+      />
+      <TextField
+        label={t('admin.catalog.voucherForm.discount')}
         inputMode="numeric"
         readOnly={isUsed}
-        hint={
+        hint={t(
           isUsed
-            ? 'The discount cannot change once the voucher has been reserved or used.'
-            : 'Whole percent from 1 to 100. Applies to goods, never to shipping.'
-        }
-        error={errors.discountPct?.message}
+            ? 'admin.catalog.voucherForm.discountLocked'
+            : 'admin.catalog.voucherForm.discountHint'
+        )}
+        error={describe(errors.discountPct?.message)}
         {...register('discountPct')}
       />
       <TextField
-        label="Total quota"
+        label={t('admin.catalog.voucherForm.totalQuota')}
         inputMode="numeric"
         hint={
           campaign
-            ? `At least ${campaign.reservedQuota + campaign.consumedQuota} (already reserved or used).`
-            : 'How many orders can use this voucher in total.'
+            ? t('admin.catalog.voucherForm.quotaMinimum', {
+                count: campaign.reservedQuota + campaign.consumedQuota,
+              })
+            : t('admin.catalog.voucherForm.quotaHint')
         }
-        error={errors.totalQuota?.message}
+        error={describe(errors.totalQuota?.message)}
         {...register('totalQuota')}
       />
       <TextField
-        label="Limit per customer"
+        label={t('admin.catalog.voucherForm.perCustomer')}
         inputMode="numeric"
-        error={errors.perCustomerLimit?.message}
+        error={describe(errors.perCustomerLimit?.message)}
         {...register('perCustomerLimit')}
       />
       <TextField
-        label="Starts (optional)"
+        label={t('admin.catalog.voucherForm.starts')}
         type="datetime-local"
-        hint="Leave empty to start at once."
-        error={errors.startsAt?.message}
+        hint={t('admin.catalog.voucherForm.startsHint')}
+        error={describe(errors.startsAt?.message)}
         {...register('startsAt')}
       />
       <TextField
-        label="Ends (optional)"
+        label={t('admin.catalog.voucherForm.ends')}
         type="datetime-local"
-        hint="Leave empty for no end date."
-        error={errors.endsAt?.message}
+        hint={t('admin.catalog.voucherForm.endsHint')}
+        error={describe(errors.endsAt?.message)}
         {...register('endsAt')}
       />
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
-          {isSubmitting ? 'Saving…' : campaign ? 'Save changes' : 'Create voucher'}
+          {isSubmitting
+            ? t('admin.catalog.saving')
+            : campaign
+              ? t('admin.catalog.voucherForm.saveChanges')
+              : t('admin.catalog.voucherForm.create')}
         </button>
         <button type="button" onClick={onCancel} className="btn btn-secondary">
-          Cancel
+          {t('admin.panel.cancel')}
         </button>
       </div>
     </form>

@@ -8,8 +8,12 @@ import { listInventory } from '@/inventory/admin-inventory-api'
 import { warehousesInScope } from '@/inventory/scope'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey } from '@/i18n'
 import type { InventoryRow } from '@/types/inventory'
+import { InventoryNav } from './inventory-nav'
 import { MovementsPanel, OpeningStockPanel } from './inventory-panels'
+import { PageHeader } from './page-header'
+import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
 
 const PAGE_SIZE = 15
@@ -19,17 +23,27 @@ const MANAGER_ROLE = 'WAREHOUSE_MGR'
 type Panel = { kind: 'opening' } | { kind: 'history'; row: InventoryRow }
 
 export function InventoryAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={WAREHOUSE_ROLES} what="manage inventory">
+    <StaffOnly role={WAREHOUSE_ROLES} what={t('admin.inv.what')}>
       <InventoryList />
     </StaffOnly>
   )
 }
 
-const HEADINGS = ['SKU', 'Warehouse', 'On hand', 'Unsellable', 'Reserved', 'Committed', 'Available']
+const HEADINGS: MessageKey[] = [
+  'admin.inv.sku',
+  'admin.inv.warehouse',
+  'admin.inv.onHand',
+  'admin.inv.unsellable',
+  'admin.inv.reserved',
+  'admin.inv.committed',
+  'admin.inv.available',
+]
 const NUMBER_FIELDS = ['onHand', 'unsellable', 'reserved', 'committed', 'available'] as const
 
 function InventoryList() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const warehouses = warehousesInScope(session?.user?.warehouseScopes ?? [])
@@ -47,8 +61,29 @@ function InventoryList() {
   })
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-end gap-4">
+    <div>
+      <div className="mb-4">
+        <PageHeader
+          title={t('admin.inv.title')}
+          intro={t('admin.inv.intro')}
+          actions={
+            isManager && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice(undefined)
+                  setPanel({ kind: 'opening' })
+                }}
+                className="btn btn-primary"
+              >
+                {t('admin.inv.addOpening')}
+              </button>
+            )
+          }
+        />
+      </div>
+      <InventoryNav />
+      <div className="flex flex-wrap items-end gap-3">
         <form
           role="search"
           onSubmit={(event) => {
@@ -60,19 +95,19 @@ function InventoryList() {
         >
           <div className="w-52 sm:w-64">
             <TextField
-              label="Search SKUs"
+              label={t('admin.inv.searchLabel')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <button type="submit" className="btn btn-secondary">
-            Search
+            {t('admin.inv.search')}
           </button>
         </form>
         {warehouses.length > 1 ? (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="inventory-warehouse" className="font-label text-sm text-ink">
-              Warehouse
+              {t('admin.inv.warehouse')}
             </label>
             <select
               id="inventory-warehouse"
@@ -81,9 +116,9 @@ function InventoryList() {
                 setWarehouse(event.target.value || undefined)
                 setPage(1)
               }}
-              className="h-11 border border-rule-2 bg-paper px-3 text-ink"
+              className="h-11"
             >
-              <option value="">All warehouses</option>
+              <option value="">{t('admin.inv.allWarehouses')}</option>
               {warehouses.map((id) => (
                 <option key={id} value={id}>
                   {id}
@@ -93,24 +128,14 @@ function InventoryList() {
           </div>
         ) : (
           warehouses.length === 1 && (
-            <p className="pb-3 text-sm text-ink-2">Showing warehouse {warehouses[0]}</p>
+            <p className="pb-3 text-sm text-ink-2">
+              {t('admin.inv.showingWarehouse', { warehouse: warehouses[0] })}
+            </p>
           )
-        )}
-        {isManager && (
-          <button
-            type="button"
-            onClick={() => {
-              setNotice(undefined)
-              setPanel({ kind: 'opening' })
-            }}
-            className="btn btn-primary"
-          >
-            Add opening stock
-          </button>
         )}
       </div>
       {!isManager && (
-        <p className="mt-3 text-sm text-muted">Only warehouse managers can record opening stock.</p>
+        <p className="mt-3 text-sm text-muted">{t('admin.inv.managersOnly')}</p>
       )}
 
       {notice && (
@@ -145,25 +170,25 @@ function InventoryList() {
 
       <div className="relative mt-8 overflow-x-auto">
         {inventory.isError ? (
-          <FormAlert message="We could not load the inventory. Please reload the page." />
+          <FormAlert message={t('admin.inv.loadFailed')} />
         ) : !inventory.data ? (
           <p role="status" className="text-ink-2">
-            Loading inventory…
+            {t('admin.inv.loading')}
           </p>
         ) : inventory.data.items.length === 0 ? (
-          <p className="text-ink-2">No SKUs match.</p>
+          <p className="text-ink-2">{t('admin.inv.noMatch')}</p>
         ) : (
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Stock per SKU and warehouse</caption>
+            <caption className="sr-only">{t('admin.inv.caption')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
                 {HEADINGS.map((heading) => (
                   <th key={heading} scope="col" className="font-label py-3 pr-4">
-                    {heading}
+                    {t(heading)}
                   </th>
                 ))}
                 <th scope="col" className="py-3">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('admin.inv.actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -182,20 +207,23 @@ function InventoryList() {
                       key={field}
                       className={`py-3 pr-4 tabular-nums ${field === 'available' ? 'font-label text-ink' : ''}`}
                     >
-                      {row[field]}
+                      {row[field].toLocaleString(locale)}
                     </td>
                   ))}
                   <td className="py-3">
                     <button
                       type="button"
-                      aria-label={`History of ${row.skuId} in ${row.warehouseId}`}
+                      aria-label={t('admin.inv.historyLabel', {
+                        sku: row.skuId,
+                        warehouse: row.warehouseId,
+                      })}
                       onClick={() => {
                         setNotice(undefined)
                         setPanel({ kind: 'history', row })
                       }}
-                      className="font-label min-h-11 underline"
+                      className="btn-row"
                     >
-                      History
+                      {t('admin.inv.history')}
                     </button>
                   </td>
                 </tr>
@@ -205,29 +233,7 @@ function InventoryList() {
         )}
       </div>
 
-      {inventory.data && inventory.data.pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((c) => c - 1)}
-          >
-            Previous
-          </button>
-          <span>
-            Page {page} of {inventory.data.pageCount}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page >= inventory.data.pageCount}
-            onClick={() => setPage((c) => c + 1)}
-          >
-            Next
-          </button>
-        </nav>
-      )}
+      <Pager page={page} pageCount={inventory.data?.pageCount ?? 1} onPageChange={setPage} />
     </div>
   )
 }

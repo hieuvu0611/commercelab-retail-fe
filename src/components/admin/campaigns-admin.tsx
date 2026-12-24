@@ -5,8 +5,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n, type MessageKey } from '@/i18n'
 import { AdminPanel } from './admin-panel'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import {
   PROMOTIONS_KEY,
   createPromotionCampaign,
@@ -49,15 +52,29 @@ const EMPTY_FORM: PromotionCampaignInput = {
   status: 'ACTIVE',
 }
 
+const STATUS_KEYS: Record<PromoStatus, MessageKey> = {
+  ACTIVE: 'admin.catalog.promotions.status.ACTIVE',
+  PAUSED: 'admin.catalog.promotions.status.PAUSED',
+}
+
+const SEGMENT_KEYS: Record<PromotionCampaign['customerSegment'], MessageKey> = {
+  ALL: 'admin.catalog.promotions.segment.ALL',
+  NEW_CUSTOMER: 'admin.catalog.promotions.segment.NEW_CUSTOMER',
+  VIP: 'admin.catalog.promotions.segment.VIP',
+}
+
 export function CampaignsAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={[...MARKETING_ROLES]} what="manage promotion campaigns">
+    <StaffOnly role={[...MARKETING_ROLES]} what={t('admin.catalog.promotions.what')}>
       <CampaignList />
     </StaffOnly>
   )
 }
 
 function CampaignList() {
+  const { t, locale } = useI18n()
+  const formatCount = (value: number) => value.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')
   const queryClient = useQueryClient()
   const [statusFilter, setStatusFilter] = useState<PromoStatus | ''>('')
   const [search, setSearch] = useState('')
@@ -133,16 +150,16 @@ function CampaignList() {
       }
       if (editingId) {
         await updatePromotionCampaign(editingId, payload)
-        setNotice(`Campaign ${form.code} updated.`)
+        setNotice(t('admin.catalog.promotions.updated', { code: form.code }))
       } else {
         await createPromotionCampaign(payload)
-        setNotice(`Campaign ${payload.code.toUpperCase()} created.`)
+        setNotice(t('admin.catalog.promotions.created', { code: payload.code.toUpperCase() }))
       }
       setShowForm(false)
       setEditingId(null)
       await queryClient.invalidateQueries({ queryKey: PROMOTIONS_KEY })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save promotion campaign.')
+      setError(err instanceof Error ? err.message : t('admin.catalog.promotions.saveError'))
     } finally {
       setBusy(false)
     }
@@ -174,50 +191,59 @@ function CampaignList() {
         endsAt: c.endsAt,
         status: nextStatus,
       })
-      setNotice(`Campaign ${c.code} is now ${nextStatus}.`)
+      setNotice(
+        t('admin.catalog.promotions.statusChanged', {
+          code: c.code,
+          status: t(STATUS_KEYS[nextStatus]),
+        })
+      )
       await queryClient.invalidateQueries({ queryKey: PROMOTIONS_KEY })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update status.')
+      setError(err instanceof Error ? err.message : t('admin.catalog.promotions.statusError'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="promo-search" className="font-label text-sm text-ink">
-              Search
-            </label>
-            <input
-              id="promo-search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Code or name…"
-              className="rounded border border-rule-2 bg-paper px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="promo-status" className="font-label text-sm text-ink">
-              Status
-            </label>
-            <select
-              id="promo-status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as PromoStatus | '')}
-              className="rounded border border-rule-2 bg-paper px-3 py-2 text-sm"
-            >
-              <option value="">All</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="PAUSED">PAUSED</option>
-            </select>
-          </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t('admin.catalog.promotions.title')}
+        intro={t('admin.catalog.promotions.intro')}
+        actions={
+          <button type="button" onClick={openCreate} className="btn btn-primary">
+            {t('admin.catalog.promotions.new')}
+          </button>
+        }
+      />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="promo-search" className="font-label text-sm text-ink">
+            {t('admin.catalog.search')}
+          </label>
+          <input
+            id="promo-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('admin.catalog.promotions.searchPlaceholder')}
+            className="h-11 rounded-control border border-rule-2 bg-paper px-3 py-2 text-sm"
+          />
         </div>
-        <button type="button" onClick={openCreate} className="btn btn-primary">
-          New promotion campaign
-        </button>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="promo-status" className="font-label text-sm text-ink">
+            {t('admin.catalog.status')}
+          </label>
+          <select
+            id="promo-status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as PromoStatus | '')}
+            className="h-11 rounded-control border border-rule-2 bg-paper px-3 text-sm"
+          >
+            <option value="">{t('admin.catalog.all')}</option>
+            <option value="ACTIVE">{t(STATUS_KEYS.ACTIVE)}</option>
+            <option value="PAUSED">{t(STATUS_KEYS.PAUSED)}</option>
+          </select>
+        </div>
       </div>
 
       {notice && (
@@ -229,7 +255,11 @@ function CampaignList() {
 
       {showForm && (
         <AdminPanel
-          title={editingId ? `Edit ${form.code}` : 'New promotion campaign'}
+          title={
+            editingId
+              ? t('admin.catalog.promotions.editTitle', { code: form.code })
+              : t('admin.catalog.promotions.new')
+          }
           onCancel={() => {
             setShowForm(false)
             setEditingId(null)
@@ -237,7 +267,7 @@ function CampaignList() {
         >
           <form onSubmit={(e) => void submitForm(e)} className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Code</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.code')}</span>
               <input
                 required
                 disabled={Boolean(editingId)}
@@ -247,7 +277,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Campaign name</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.name')}</span>
               <input
                 required
                 value={form.name}
@@ -256,7 +286,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Discount type</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.discountType')}</span>
               <select
                 value={form.discountType}
                 onChange={(e) =>
@@ -264,13 +294,17 @@ function CampaignList() {
                 }
                 className="rounded border border-rule-2 bg-paper px-3 py-2"
               >
-                <option value="PERCENT">Percent (%)</option>
-                <option value="FIXED_AMOUNT">Fixed Amount (VND)</option>
+                <option value="PERCENT">{t('admin.catalog.promotions.percent')}</option>
+                <option value="FIXED_AMOUNT">{t('admin.catalog.promotions.fixedAmount')}</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="font-label text-ink">
-                {form.discountType === 'PERCENT' ? 'Discount (%)' : 'Discount (VND)'}
+                {t(
+                  form.discountType === 'PERCENT'
+                    ? 'admin.catalog.promotions.discountPercent'
+                    : 'admin.catalog.promotions.discountVnd'
+                )}
               </span>
               <input
                 type="number"
@@ -283,7 +317,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Max discount cap (VND, 0 = none)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.maxDiscount')}</span>
               <input
                 type="number"
                 min={0}
@@ -293,7 +327,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Min order (VND)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.minOrder')}</span>
               <input
                 type="number"
                 min={0}
@@ -303,7 +337,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Total quota (orders)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.totalQuota')}</span>
               <input
                 type="number"
                 min={1}
@@ -314,7 +348,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">VND Budget cap (0 = unlimited)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.budgetCap')}</span>
               <input
                 type="number"
                 min={0}
@@ -324,7 +358,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Priority (lower runs first)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.priority')}</span>
               <input
                 type="number"
                 min={1}
@@ -334,7 +368,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Segment</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.segmentLabel')}</span>
               <select
                 value={form.customerSegment}
                 onChange={(e) =>
@@ -345,13 +379,13 @@ function CampaignList() {
                 }
                 className="rounded border border-rule-2 bg-paper px-3 py-2"
               >
-                <option value="ALL">All customers</option>
-                <option value="NEW_CUSTOMER">New customers only</option>
-                <option value="VIP">VIP segment</option>
+                <option value="ALL">{t('admin.catalog.promotions.allCustomers')}</option>
+                <option value="NEW_CUSTOMER">{t('admin.catalog.promotions.newCustomers')}</option>
+                <option value="VIP">{t('admin.catalog.promotions.vipSegment')}</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Per-customer limit</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.perCustomer')}</span>
               <input
                 type="number"
                 min={1}
@@ -366,7 +400,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Starts at (optional)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.startsAt')}</span>
               <input
                 type="datetime-local"
                 value={form.startsAt ?? ''}
@@ -375,7 +409,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-label text-ink">Ends at (optional)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.endsAt')}</span>
               <input
                 type="datetime-local"
                 value={form.endsAt ?? ''}
@@ -385,7 +419,7 @@ function CampaignList() {
             </label>
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
               <span className="font-label text-ink">
-                Eligible Category IDs (comma separated, blank = all)
+                {t('admin.catalog.promotions.categoryIds')}
               </span>
               <input
                 value={categoryText}
@@ -395,7 +429,7 @@ function CampaignList() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              <span className="font-label text-ink">Eligible SKUs (comma separated, blank = all)</span>
+              <span className="font-label text-ink">{t('admin.catalog.promotions.skuIds')}</span>
               <input
                 value={skuText}
                 onChange={(e) => setSkuText(e.target.value)}
@@ -410,7 +444,7 @@ function CampaignList() {
                   checked={form.autoApply}
                   onChange={(e) => setForm((f) => ({ ...f, autoApply: e.target.checked }))}
                 />
-                <span>Auto-apply at checkout</span>
+                <span>{t('admin.catalog.promotions.autoApplyLabel')}</span>
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -418,12 +452,16 @@ function CampaignList() {
                   checked={form.stackable}
                   onChange={(e) => setForm((f) => ({ ...f, stackable: e.target.checked }))}
                 />
-                <span>Stackable with other campaigns</span>
+                <span>{t('admin.catalog.promotions.stackableLabel')}</span>
               </label>
             </div>
             <div className="flex gap-3 sm:col-span-2">
               <button type="submit" disabled={busy} className="btn btn-primary">
-                {busy ? 'Saving…' : editingId ? 'Save campaign' : 'Create campaign'}
+                {busy
+                  ? t('admin.catalog.saving')
+                  : editingId
+                    ? t('admin.catalog.promotions.save')
+                    : t('admin.catalog.promotions.create')}
               </button>
               <button
                 type="button"
@@ -433,7 +471,7 @@ function CampaignList() {
                 }}
                 className="btn btn-secondary"
               >
-                Cancel
+                {t('admin.panel.cancel')}
               </button>
             </div>
           </form>
@@ -441,25 +479,25 @@ function CampaignList() {
       )}
 
       {campaigns.isError ? (
-        <FormAlert message="Failed to load promotion campaigns." />
+        <FormAlert message={t('admin.catalog.promotions.loadError')} />
       ) : !campaigns.data ? (
         <p role="status" className="text-ink-2">
-          Loading promotion campaigns…
+          {t('admin.catalog.promotions.loading')}
         </p>
       ) : campaigns.data.length === 0 ? (
-        <p className="text-ink-2">No promotion campaigns found.</p>
+        <p className="text-ink-2">{t('admin.catalog.promotions.empty')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                <th className="font-label py-2 pr-4">Campaign</th>
-                <th className="font-label py-2 pr-4">Rule</th>
-                <th className="font-label py-2 pr-4">Priority / Stack</th>
-                <th className="font-label py-2 pr-4">Quota (Avail/Res/Used)</th>
-                <th className="font-label py-2 pr-4">VND Budget</th>
-                <th className="font-label py-2 pr-4">Status</th>
-                <th className="font-label py-2">Actions</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.promotions.campaign')}</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.promotions.rule')}</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.promotions.priorityStack')}</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.promotions.quota')}</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.promotions.budget')}</th>
+                <th className="font-label py-2 pr-4">{t('admin.catalog.status')}</th>
+                <th className="font-label py-2">{t('admin.catalog.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -469,8 +507,8 @@ function CampaignList() {
                     <p className="font-label text-ink">{c.code}</p>
                     <p className="text-xs text-ink-2">{c.name}</p>
                     {c.autoApply && (
-                      <span className="mt-1 inline-block rounded bg-paper-2 px-1.5 py-0.5 text-[11px] font-medium">
-                        AUTO-APPLY
+                      <span className="mt-1 block">
+                        <StatusBadge>{t('admin.catalog.promotions.autoApply')}</StatusBadge>
                       </span>
                     )}
                   </td>
@@ -479,22 +517,41 @@ function CampaignList() {
                       {c.discountType === 'PERCENT'
                         ? `${c.discountValue}%`
                         : formatVnd(c.discountValue)}
-                      {c.maxDiscountVnd > 0 ? ` (cap ${formatVnd(c.maxDiscountVnd)})` : ''}
+                      {c.maxDiscountVnd > 0
+                        ? ` ${t('admin.catalog.promotions.cap', { amount: formatVnd(c.maxDiscountVnd) })}`
+                        : ''}
                     </p>
-                    <p>Min order: {formatVnd(c.minOrderVnd)}</p>
-                    <p>Segment: {c.customerSegment}</p>
+                    <p>
+                      {t('admin.catalog.promotions.minOrderValue', {
+                        amount: formatVnd(c.minOrderVnd),
+                      })}
+                    </p>
+                    <p>
+                      {t('admin.catalog.promotions.segmentValue', {
+                        segment: t(SEGMENT_KEYS[c.customerSegment]),
+                      })}
+                    </p>
                   </td>
                   <td className="py-3 pr-4 text-xs text-ink-2">
                     <p>P{c.priority}</p>
-                    <p>{c.stackable ? 'Stackable' : 'Exclusive'}</p>
+                    <p>
+                      {t(
+                        c.stackable
+                          ? 'admin.catalog.promotions.stackable'
+                          : 'admin.catalog.promotions.exclusive'
+                      )}
+                    </p>
                   </td>
                   <td className="py-3 pr-4 tabular-nums text-xs">
-                    {c.availableQuota} / {c.reservedQuota} / {c.consumedQuota}
-                    <span className="block text-muted">of {c.totalQuota}</span>
+                    {formatCount(c.availableQuota)} / {formatCount(c.reservedQuota)} /{' '}
+                    {formatCount(c.consumedQuota)}
+                    <span className="block text-muted">
+                      {t('admin.catalog.promotions.ofTotal', { total: formatCount(c.totalQuota) })}
+                    </span>
                   </td>
                   <td className="py-3 pr-4 tabular-nums text-xs">
                     {c.budgetVnd === 0 ? (
-                      'Unlimited'
+                      t('admin.catalog.promotions.unlimited')
                     ) : (
                       <>
                         {formatVnd(c.budgetConsumedVnd + c.budgetReservedVnd)} /{' '}
@@ -502,23 +559,33 @@ function CampaignList() {
                       </>
                     )}
                   </td>
-                  <td className="py-3 pr-4">{c.status}</td>
-                  <td className="py-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(c)}
-                      className="text-xs underline text-ink"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void toggleStatus(c)}
-                      className="text-xs underline text-ink-2"
-                    >
-                      {c.status === 'ACTIVE' ? 'Pause' : 'Resume'}
-                    </button>
+                  <td className="py-3 pr-4">
+                    <StatusBadge tone={c.status === 'ACTIVE' ? 'success' : 'warning'}>
+                      {t(STATUS_KEYS[c.status])}
+                    </StatusBadge>
+                  </td>
+                  <td className="py-3">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(c)}
+                        className="btn-row"
+                      >
+                        {t('admin.catalog.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void toggleStatus(c)}
+                        className="btn-row"
+                      >
+                        {t(
+                          c.status === 'ACTIVE'
+                            ? 'admin.catalog.promotions.pause'
+                            : 'admin.catalog.promotions.resume'
+                        )}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -11,24 +11,29 @@ import {
 } from '@/catalog/admin-products-api'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n } from '@/i18n'
 import { formatDate } from '@/utils/format'
 import type { ProductStatus } from '@/types/catalog'
 import { AdminPanel } from './admin-panel'
 import { catalogFailureMessage } from './catalog-errors'
-import { STATUS_LABELS } from './product-editor-shared'
+import { PageHeader } from './page-header'
+import { STATUS_LABELS, STATUS_TONES } from './product-editor-shared'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 
 const PAGE_SIZE = 10
 
 export function ProductsAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role="PRODUCT_STAFF" what="manage products">
+    <StaffOnly role="PRODUCT_STAFF" what={t('admin.catalog.products.what')}>
       <ProductTable />
     </StaffOnly>
   )
 }
 
 function ProductTable() {
+  const { t, locale } = useI18n()
   const router = useRouter()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -54,35 +59,50 @@ function ProductTable() {
       router.push(`/admin/catalog/products/${product.id}`)
     } catch (error) {
       const field = (error as { fieldErrors?: Record<string, string[]> }).fieldErrors?.name?.[0]
-      setCreateError({ message: field ?? catalogFailureMessage(error), field })
+      setCreateError({ message: field ?? catalogFailureMessage(error, t), field })
     }
   }
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-end gap-4">
-        <button type="button" className="btn btn-primary" onClick={() => setIsCreating(true)}>
-          New product
-        </button>
-        <button
-          type="button"
-          disabled={reindexing}
-          className="btn btn-secondary"
-          onClick={async () => {
-            setReindexing(true)
-            setReindexStatus(undefined)
-            try {
-              const res = await reindexSearchCatalog()
-              setReindexStatus(`Indexed ${res.indexedCount} products into ${res.indexName}.`)
-            } catch (err) {
-              setReindexStatus(catalogFailureMessage(err))
-            } finally {
-              setReindexing(false)
-            }
-          }}
-        >
-          {reindexing ? 'Reindexing…' : 'Rebuild search index'}
-        </button>
+    <div>
+      <PageHeader
+        title={t('admin.catalog.products.title')}
+        intro={t('admin.catalog.products.intro')}
+        actions={
+          <>
+            <button
+              type="button"
+              disabled={reindexing}
+              className="btn btn-secondary"
+              onClick={async () => {
+                setReindexing(true)
+                setReindexStatus(undefined)
+                try {
+                  const res = await reindexSearchCatalog()
+                  setReindexStatus(
+                    t('admin.catalog.products.reindexed', {
+                      count: res.indexedCount,
+                      index: res.indexName,
+                    })
+                  )
+                } catch (err) {
+                  setReindexStatus(catalogFailureMessage(err, t))
+                } finally {
+                  setReindexing(false)
+                }
+              }}
+            >
+              {reindexing
+                ? t('admin.catalog.products.reindexing')
+                : t('admin.catalog.products.rebuild')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => setIsCreating(true)}>
+              {t('admin.catalog.products.new')}
+            </button>
+          </>
+        }
+      />
+      <div className="mt-6 flex flex-wrap items-end gap-3">
         <form
           role="search"
           onSubmit={(event) => {
@@ -94,17 +114,17 @@ function ProductTable() {
         >
           <div className="w-56">
             <TextField
-              label="Search products"
+              label={t('admin.catalog.products.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <button type="submit" className="btn btn-secondary">
-            Search
+            {t('admin.catalog.search')}
           </button>
         </form>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-label text-ink">Status</span>
+          <span className="font-label text-ink">{t('admin.catalog.status')}</span>
           <select
             value={status}
             onChange={(e) => {
@@ -113,10 +133,10 @@ function ProductTable() {
             }}
             className="h-11 border border-rule-2 bg-paper px-3 text-ink"
           >
-            <option value="">All statuses</option>
+            <option value="">{t('admin.catalog.products.allStatuses')}</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
@@ -130,18 +150,18 @@ function ProductTable() {
       )}
 
       {isCreating && (
-        <AdminPanel title="New product" onCancel={() => setIsCreating(false)}>
+        <AdminPanel title={t('admin.catalog.products.new')} onCancel={() => setIsCreating(false)}>
           <form onSubmit={create} noValidate className="mt-4 flex flex-col gap-5">
             {createError && !createError.field && <FormAlert message={createError.message} />}
             <TextField
-              label="Product name"
+              label={t('admin.catalog.products.name')}
               autoFocus
               value={newName}
               error={createError?.field}
               onChange={(e) => setNewName(e.target.value)}
             />
             <button type="submit" className="btn btn-primary self-start">
-              Create draft
+              {t('admin.catalog.products.createDraft')}
             </button>
           </form>
         </AdminPanel>
@@ -149,29 +169,29 @@ function ProductTable() {
 
       <div className="relative mt-8 overflow-x-auto">
         {products.isError ? (
-          <FormAlert message="We could not load the products. Please reload the page." />
+          <FormAlert message={t('admin.catalog.products.loadError')} />
         ) : !products.data ? (
           <p role="status" className="text-ink-2">
-            Loading products…
+            {t('admin.catalog.products.loading')}
           </p>
         ) : products.data.items.length === 0 ? (
-          <p className="text-ink-2">No products match.</p>
+          <p className="text-ink-2">{t('admin.catalog.products.empty')}</p>
         ) : (
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Products</caption>
+            <caption className="sr-only">{t('admin.catalog.products.title')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
                 <th scope="col" className="font-label py-3 pr-4">
-                  Product
+                  {t('admin.catalog.products.product')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Status
+                  {t('admin.catalog.status')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  SKUs
+                  {t('admin.catalog.products.skus')}
                 </th>
                 <th scope="col" className="font-label py-3">
-                  Updated
+                  {t('admin.catalog.products.updated')}
                 </th>
               </tr>
             </thead>
@@ -187,9 +207,17 @@ function ProductTable() {
                     </Link>
                     <span className="block text-muted">{product.brand}</span>
                   </th>
-                  <td className="py-3 pr-4">{STATUS_LABELS[product.status]}</td>
+                  <td className="py-3 pr-4">
+                    <StatusBadge tone={STATUS_TONES[product.status]}>
+                      {t(STATUS_LABELS[product.status])}
+                    </StatusBadge>
+                  </td>
                   <td className="py-3 pr-4">{product.skuCount ?? '—'}</td>
-                  <td className="py-3">{formatDate(product.updatedAt)}</td>
+                  <td className="py-3">
+                    {locale === 'vi'
+                      ? new Date(product.updatedAt).toLocaleDateString('vi-VN')
+                      : formatDate(product.updatedAt)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -198,17 +226,17 @@ function ProductTable() {
       </div>
 
       {products.data && products.data.pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
+        <nav aria-label={t('admin.pager.label')} className="mt-4 flex items-center gap-4 text-sm">
           <button
             type="button"
             className="btn btn-secondary"
             disabled={page <= 1}
             onClick={() => setPage((c) => c - 1)}
           >
-            Previous
+            {t('admin.pager.previous')}
           </button>
           <span>
-            Page {page} of {products.data.pageCount}
+            {t('admin.pager.position', { page, pageCount: products.data.pageCount })}
           </span>
           <button
             type="button"
@@ -216,7 +244,7 @@ function ProductTable() {
             disabled={page >= products.data.pageCount}
             onClick={() => setPage((c) => c + 1)}
           >
-            Next
+            {t('admin.pager.next')}
           </button>
         </nav>
       )}

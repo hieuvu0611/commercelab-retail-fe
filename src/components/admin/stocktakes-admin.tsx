@@ -11,8 +11,11 @@ import {
 } from '@/procurement/procurement-api'
 import type { Stocktake } from '@/types/procurement'
 import { WAREHOUSES } from '@/configs/roles'
+import { useI18n, type MessageKey } from '@/i18n'
 import { InventoryNav } from './inventory-nav'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 
 interface CountInput {
@@ -22,15 +25,24 @@ interface CountInput {
   unitCostVnd: number
 }
 
+const STATUS_KEYS: Record<Stocktake['status'], MessageKey> = {
+  IN_PROGRESS: 'admin.stk.status.IN_PROGRESS',
+  SUBMITTED: 'admin.stk.status.SUBMITTED',
+  COMPLETED: 'admin.stk.status.COMPLETED',
+  CANCELLED: 'admin.stk.status.CANCELLED',
+}
+
 export function StocktakesAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={WAREHOUSE_OPS_ROLES} what="perform warehouse stocktakes">
+    <StaffOnly role={WAREHOUSE_OPS_ROLES} what={t('admin.stk.what')}>
       <StocktakesAdminView />
     </StaffOnly>
   )
 }
 
 function StocktakesAdminView() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [showStartModal, setShowStartModal] = useState(false)
   const [selectedStocktake, setSelectedStocktake] = useState<Stocktake | null>(null)
@@ -59,7 +71,7 @@ function StocktakesAdminView() {
       setSelectedStocktake(newStk)
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to start stocktake'
+      const msg = err instanceof Error ? err.message : t('admin.stk.startFailed')
       setFormError(msg)
     },
   })
@@ -77,7 +89,7 @@ function StocktakesAdminView() {
       setSelectedStocktake(null)
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to submit count'
+      const msg = err instanceof Error ? err.message : t('admin.stk.submitFailed')
       setFormError(msg)
     },
   })
@@ -138,53 +150,47 @@ function StocktakesAdminView() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-ink">Warehouse Stocktakes</h1>
-          <p className="text-sm text-ink-2 mt-1">
-            Perform physical count audits and create discrepancy adjustments with automatic sales-blocking.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setShowStartModal(true)
-            setStartNotes('Routine cycle count audit')
-          }}
-          className="rounded-button bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          + Start Stocktake Session
-        </button>
-      </div>
+      <PageHeader
+        title={t('admin.stk.title')}
+        intro={t('admin.stk.intro')}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setShowStartModal(true)
+              setStartNotes(t('admin.stk.defaultNotes'))
+            }}
+            className="btn btn-primary"
+          >
+            {t('admin.stk.start')}
+          </button>
+        }
+      />
 
       <InventoryNav />
 
       {/* Policy Callout */}
-      <div className="rounded-card border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
-        <div className="font-semibold">Inventory protection</div>
-        <div>
-          When a stock count reveals a shortage (<code className="rounded bg-amber-100 px-1 py-0.5">counted &lt; system</code>),
-          the discrepancy is immediately quarantined to block storefront sales.
-          Adjustments must be independently approved by a second manager before stock ledger writes occur.
-        </div>
+      <div className="rounded-card border border-rule bg-warning-soft p-4 text-sm text-warning space-y-1">
+        <div className="font-semibold">{t('admin.stk.protectionTitle')}</div>
+        <div>{t('admin.stk.protection')}</div>
       </div>
 
       {/* Start Modal */}
       {showStartModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-          <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-xl space-y-4 text-xs">
-            <h3 className="font-heading text-lg font-bold text-ink">Start Stocktake Session</h3>
+          <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-xl space-y-4 text-sm">
+            <h3 className="font-heading text-lg font-bold text-ink">{t('admin.stk.startTitle')}</h3>
             {formError && (
-              <div className="rounded-card border border-red-200 bg-red-50 p-3 text-red-700">
+              <div className="rounded-card border border-error bg-error-soft p-3 text-error">
                 {formError}
               </div>
             )}
             <div>
-              <label className="block font-semibold text-ink mb-1">Warehouse</label>
+              <label className="block font-semibold text-ink mb-1">{t('admin.inv.warehouse')}</label>
               <select
                 value={warehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}
-                className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
+                className="w-full"
               >
                 {WAREHOUSES.map((wh) => (
                   <option key={wh} value={wh}>
@@ -194,30 +200,30 @@ function StocktakesAdminView() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-ink mb-1">Session Notes</label>
+              <label className="block font-semibold text-ink mb-1">{t('admin.stk.sessionNotes')}</label>
               <input
                 type="text"
                 value={startNotes}
                 onChange={(e) => setStartNotes(e.target.value)}
-                className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
-                placeholder="e.g. End of month wall-to-wall count"
+                className="w-full"
+                placeholder={t('admin.stk.notesPlaceholder')}
               />
             </div>
             <div className="flex justify-end gap-3 pt-3 border-t border-rule">
               <button
                 type="button"
                 onClick={() => setShowStartModal(false)}
-                className="rounded-button border border-rule-2 bg-paper px-4 py-2 font-medium text-ink hover:bg-paper-2"
+                className="btn btn-secondary"
               >
-                Cancel
+                {t('admin.panel.cancel')}
               </button>
               <button
                 type="button"
                 onClick={() => startMutation.mutate()}
                 disabled={startMutation.isPending}
-                className="rounded-button bg-accent px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="btn btn-primary"
               >
-                {startMutation.isPending ? 'Starting...' : 'Start Session'}
+                {startMutation.isPending ? t('admin.stk.starting') : t('admin.stk.startSession')}
               </button>
             </div>
           </div>
@@ -231,35 +237,37 @@ function StocktakesAdminView() {
             <div className="flex items-center justify-between border-b border-rule pb-3">
               <div>
                 <h3 className="font-heading text-lg font-bold text-ink">
-                  Enter Physical Counts: {selectedStocktake.stocktakeId}
+                  {t('admin.stk.countTitle', { id: selectedStocktake.stocktakeId })}
                 </h3>
-                <p className="text-xs text-ink-2">Warehouse: {selectedStocktake.warehouseId}</p>
+                <p className="text-sm text-ink-2">
+                  {t('admin.stk.countWarehouse', { warehouse: selectedStocktake.warehouseId })}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedStocktake(null)}
-                className="text-ink-2 hover:text-ink text-sm font-semibold"
+                className="btn-row"
               >
-                ✕ Close
+                {t('admin.inv.close')}
               </button>
             </div>
 
             {formError && (
-              <div className="rounded-card border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <div className="rounded-card border border-error bg-error-soft p-3 text-xs text-error">
                 {formError}
               </div>
             )}
 
-            <form onSubmit={handleSubmitCounts} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmitCounts} className="space-y-4 text-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="border-b border-rule bg-paper-2 text-ink font-semibold">
                     <tr>
-                      <th className="p-2">SKU</th>
-                      <th className="p-2">System OnHand</th>
-                      <th className="p-2">Counted Physical</th>
-                      <th className="p-2">Difference</th>
-                      <th className="p-2">Impact / Action</th>
+                      <th className="p-2">{t('admin.inv.sku')}</th>
+                      <th className="p-2">{t('admin.stk.systemOnHand')}</th>
+                      <th className="p-2">{t('admin.stk.counted')}</th>
+                      <th className="p-2">{t('admin.stk.difference')}</th>
+                      <th className="p-2">{t('admin.stk.impact')}</th>
                       <th className="p-2 text-right"></th>
                     </tr>
                   </thead>
@@ -267,17 +275,17 @@ function StocktakesAdminView() {
                     {countInputs.map((line, idx) => {
                       const diff = line.countedOnHand - line.systemOnHand
                       return (
-                        <tr key={idx} className={diff < 0 ? 'bg-amber-50/60' : diff > 0 ? 'bg-blue-50/60' : ''}>
+                        <tr key={idx} className={diff < 0 ? 'bg-warning-soft' : diff > 0 ? 'bg-paper-2' : ''}>
                           <td className="p-2">
                             <input
                               type="text"
                               value={line.skuId}
                               onChange={(e) => handleUpdateLine(idx, 'skuId', e.target.value)}
-                              className="rounded border border-rule-2 bg-paper px-2 py-1 font-mono text-xs w-36"
+                              className="font-mono w-44"
                               required
                             />
                           </td>
-                          <td className="p-2 text-ink-2 font-medium">{line.systemOnHand}</td>
+                          <td className="p-2 text-ink-2 font-medium">{line.systemOnHand.toLocaleString(locale)}</td>
                           <td className="p-2">
                             <input
                               type="number"
@@ -286,39 +294,37 @@ function StocktakesAdminView() {
                               onChange={(e) =>
                                 handleUpdateLine(idx, 'countedOnHand', Number(e.target.value))
                               }
-                              className="w-20 rounded border border-rule-2 bg-paper px-2 py-1 text-xs"
+                              className="w-20"
                               required
                             />
                           </td>
                           <td className="p-2 font-semibold">
                             {diff === 0 ? (
-                              <span className="text-gray-500">0</span>
+                              <span className="text-muted">0</span>
                             ) : diff > 0 ? (
-                              <span className="text-blue-700">+{diff} (surplus)</span>
+                              <span className="text-ink">{t('admin.stk.surplus', { qty: diff.toLocaleString(locale) })}</span>
                             ) : (
-                              <span className="text-red-600 font-bold">{diff} (shortage)</span>
+                              <span className="text-error font-bold">
+                                {t('admin.stk.shortage', { qty: diff.toLocaleString(locale) })}
+                              </span>
                             )}
                           </td>
                           <td className="p-2">
                             {diff < 0 ? (
-                              <span className="inline-block rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-800">
-                                🔒 Sales Blocked for Discrepancy
-                              </span>
+                              <StatusBadge tone="danger">{t('admin.stk.blocked')}</StatusBadge>
                             ) : diff > 0 ? (
-                              <span className="inline-block rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
-                                Pending Adjustment
-                              </span>
+                              <StatusBadge tone="warning">{t('admin.stk.pending')}</StatusBadge>
                             ) : (
-                              <span className="text-gray-400 text-[11px]">Match</span>
+                              <span className="text-muted text-xs">{t('admin.stk.match')}</span>
                             )}
                           </td>
                           <td className="p-2 text-right">
                             <button
                               type="button"
                               onClick={() => handleRemoveLine(idx)}
-                              className="text-red-500 hover:text-red-700 text-xs font-semibold"
+                              className="btn-row text-error"
                             >
-                              Remove
+                              {t('admin.stk.remove')}
                             </button>
                           </td>
                         </tr>
@@ -332,9 +338,9 @@ function StocktakesAdminView() {
                 <button
                   type="button"
                   onClick={handleAddLine}
-                  className="rounded border border-rule-2 bg-paper px-3 py-1.5 font-medium text-ink hover:bg-paper-2"
+                  className="btn btn-secondary"
                 >
-                  + Add SKU Line
+                  {t('admin.stk.addLine')}
                 </button>
               </div>
 
@@ -342,16 +348,16 @@ function StocktakesAdminView() {
                 <button
                   type="button"
                   onClick={() => setSelectedStocktake(null)}
-                  className="rounded-button border border-rule-2 bg-paper px-4 py-2 font-medium text-ink hover:bg-paper-2"
+                  className="btn btn-secondary"
                 >
-                  Cancel
+                  {t('admin.panel.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={countMutation.isPending}
-                  className="rounded-button bg-accent px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-primary"
                 >
-                  {countMutation.isPending ? 'Submitting...' : 'Submit Counts & Quarantine Shortages'}
+                  {countMutation.isPending ? t('admin.stk.submitting') : t('admin.stk.submit')}
                 </button>
               </div>
             </form>
@@ -361,22 +367,22 @@ function StocktakesAdminView() {
 
       {/* Stocktakes List */}
       <div className="rounded-card border border-rule bg-paper p-5 space-y-4">
-        <h2 className="font-heading text-lg font-semibold text-ink">Stocktake Sessions</h2>
+        <h2 className="font-heading text-lg font-semibold text-ink">{t('admin.stk.sessions')}</h2>
         {loadingStocktakes ? (
-          <p className="text-sm text-ink-2">Loading stocktakes...</p>
+          <p className="text-sm text-ink-2">{t('admin.stk.loading')}</p>
         ) : stocktakes.length === 0 ? (
-          <p className="text-sm text-ink-2">No stocktake sessions recorded.</p>
+          <p className="text-sm text-ink-2">{t('admin.stk.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
-                  <th className="px-3 py-2.5">Stocktake ID</th>
-                  <th className="px-3 py-2.5">Warehouse</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Started By</th>
-                  <th className="px-3 py-2.5">Discrepancies</th>
-                  <th className="px-3 py-2.5 text-right">Action</th>
+                  <th className="px-3 py-2.5">{t('admin.stk.id')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.warehouse')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.status')}</th>
+                  <th className="px-3 py-2.5">{t('admin.stk.startedBy')}</th>
+                  <th className="px-3 py-2.5">{t('admin.stk.discrepancies')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('admin.inv.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
@@ -387,28 +393,24 @@ function StocktakesAdminView() {
                       <td className="px-3 py-2.5 font-medium text-ink">{stk.stocktakeId}</td>
                       <td className="px-3 py-2.5 text-ink-2">{stk.warehouseId}</td>
                       <td className="px-3 py-2.5">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            stk.status === 'SUBMITTED' || stk.status === 'COMPLETED'
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+                        <StatusBadge
+                          tone={stk.status === 'SUBMITTED' || stk.status === 'COMPLETED' ? 'success' : 'warning'}
                         >
-                          {stk.status}
-                        </span>
+                          {t(STATUS_KEYS[stk.status])}
+                        </StatusBadge>
                       </td>
                       <td className="px-3 py-2.5 text-ink-2">{stk.startedBy}</td>
                       <td className="px-3 py-2.5 text-xs">
                         {stk.lines && stk.lines.length > 0 ? (
                           hasDiscrepancy ? (
-                            <span className="font-semibold text-amber-700">
-                              Discrepancy found (adjustments created)
+                            <span className="font-semibold text-warning">
+                              {t('admin.stk.found')}
                             </span>
                           ) : (
-                            <span className="text-green-700 font-medium">100% Match</span>
+                            <span className="text-success font-medium">{t('admin.stk.fullMatch')}</span>
                           )
                         ) : (
-                          <span className="text-ink-2">Counts pending</span>
+                          <span className="text-ink-2">{t('admin.stk.countsPending')}</span>
                         )}
                       </td>
                       <td className="px-3 py-2.5 text-right">
@@ -416,16 +418,16 @@ function StocktakesAdminView() {
                           <button
                             type="button"
                             onClick={() => openCountModal(stk)}
-                            className="rounded-button bg-accent px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+                            className="btn-row"
                           >
-                            Enter Counts
+                            {t('admin.stk.enterCounts')}
                           </button>
                         ) : (
                           <Link
                             href="/admin/inventory/adjustments"
-                            className="text-accent hover:underline text-xs font-medium"
+                            className="btn-row"
                           >
-                            View Adjustments →
+                            {t('admin.stk.viewAdjustments')}
                           </Link>
                         )}
                       </td>

@@ -27,33 +27,30 @@ import {
   isFullyPicked,
   isPickable,
   isStaleVersion,
-  shipmentProblem,
-  shipmentStatusLabel,
 } from '@/fulfillment/shipment-state'
 import { ApiError } from '@/services/api/api-error'
 import type { ShipmentDetail } from '@/types/fulfillment'
-import { formatDateTime } from '@/utils/format'
 import { formatVnd } from '@/catalog/money'
+import { PageHeader } from './page-header'
 import { ParcelReturnPanel } from './parcel-return-panel'
+import { SHIPMENT_STATUS_TONES, useDateTime, useShipmentProblem } from './sales-display'
 import { ShortagePanel } from './shipment-shortage-panel'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import { StopAlertBanner } from './stop-alert-banner'
 import { useI18n } from '@/i18n'
 
+const PICK_COLUMNS = ['sku', 'ordered', 'picked', 'left'] as const
+
 export function ShipmentAdminDetail({ shipmentId }: { shipmentId: string }) {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={SHIPMENT_ROLES} what="work the shipment queue">
+    <StaffOnly role={SHIPMENT_ROLES} what={t('admin.sales.shipments.what')}>
       <StopAlertBanner />
       <ShipmentWorkbench shipmentId={shipmentId} />
     </StaffOnly>
   )
 }
-
-const backLink = (
-  <Link href="/admin/shipments" className="underline">
-    Back to shipments
-  </Link>
-)
 
 function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
   const queryClient = useQueryClient()
@@ -65,6 +62,13 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; message: string }>()
   const [panel, setPanel] = useState<'handover' | 'shortage' | null>(null)
   const { t } = useI18n()
+  const dateTime = useDateTime()
+  const shipmentProblem = useShipmentProblem()
+  const backLink = (
+    <Link href="/admin/shipments" className="btn-row">
+      {t('admin.sales.shipment.back')}
+    </Link>
+  )
   const [skuCode, setSkuCode] = useState('')
   const [quantity, setQuantity] = useState('1')
   const skuRef = useRef<HTMLInputElement>(null)
@@ -92,7 +96,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
     mutationFn: (input: { skuId: string; quantity: number }) =>
       scanSku(shipmentId, { ...input, version }),
     onSuccess: (updated, input) => {
-      settle.onSuccess(updated, `Picked ${input.quantity} × ${input.skuId}`)
+      settle.onSuccess(updated, t('admin.sales.shipment.msg.picked', { quantity: input.quantity, sku: input.skuId }))
       setSkuCode('')
       setQuantity('1')
     },
@@ -101,24 +105,24 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
   })
   const pack = useMutation({
     mutationFn: () => packShipment(shipmentId, version),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment packed'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.packed')),
     onError: settle.onError,
   })
   const handOver = useMutation({
     mutationFn: () => handOverShipment(shipmentId, version),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment handed to the carrier'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.handedOver')),
     onError: settle.onError,
     onSettled: () => setPanel(null),
   })
   const collectCod = useMutation({
     mutationFn: () => deliverShipment(shipmentId, version),
     onSuccess: (updated) =>
-      settle.onSuccess(updated, 'Carrier COD collection confirmed successfully'),
+      settle.onSuccess(updated, t('admin.sales.shipment.msg.cod')),
     onError: settle.onError,
   })
   const confirmDelivery = useMutation({
     mutationFn: () => deliverShipment(shipmentId, version),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Delivery confirmed'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.delivered')),
     onError: settle.onError,
   })
   const cancelCod = useMutation({
@@ -128,44 +132,40 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
         version,
         'Carrier delivery failed or customer rejected parcel'
       ),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Delivery marked failed'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.failed')),
     onError: settle.onError,
   })
   const redeliver = useMutation({
     mutationFn: () => redeliverShipment(shipmentId, version),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment is in transit again'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.redeliver')),
     onError: settle.onError,
   })
   const sendBack = useMutation({
     mutationFn: () => returnShipmentToSender(shipmentId, version, returnReason.trim()),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Shipment is returning to the warehouse'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.returning')),
     onError: settle.onError,
   })
   const stopBlocked = useMutation({
     mutationFn: () => stopBlockedShipment(shipmentId, version),
-    onSuccess: (updated) => settle.onSuccess(updated, 'Blocked parcel stopped'),
+    onSuccess: (updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.stopped')),
     onError: settle.onError,
   })
 
   if (shipment.isError) {
     const isScope = shipment.error instanceof ApiError && shipment.error.status === 403
     return (
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
+        <PageHeader title={t('admin.sales.shipment.genericTitle')} actions={backLink} />
         <FormAlert
-          message={
-            isScope
-              ? shipmentProblem(shipment.error)
-              : 'We could not load this shipment. Please reload the page.'
-          }
+          message={isScope ? shipmentProblem(shipment.error) : t('admin.sales.shipment.loadError')}
         />
-        {backLink}
       </div>
     )
   }
   if (!shipment.data)
     return (
       <p role="status" className="mt-6 text-ink-2">
-        Loading shipment…
+        {t('admin.sales.shipment.loading')}
       </p>
     )
 
@@ -187,55 +187,58 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
     event.preventDefault()
     const skuId = skuCode.trim()
     const count = Number(quantity)
-    if (!skuId) return setFeedback({ kind: 'error', message: 'Scan or type a SKU code first.' })
+    if (!skuId) return setFeedback({ kind: 'error', message: t('admin.sales.shipment.needSku') })
     if (!Number.isInteger(count) || count < 1)
       return setFeedback({
         kind: 'error',
-        message: 'Quantity must be a whole number of 1 or more.',
+        message: t('admin.sales.shipment.badQuantity'),
       })
     scan.mutate({ skuId, quantity: count })
   }
 
   return (
-    <div className="mt-6">
-      <p className="mb-4 text-sm">{backLink}</p>
-      <h2 className="text-2xl">Shipment {data.shipmentId}</h2>
-      <dl className="mt-2 grid max-w-[34rem] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-        <dt className="text-ink-2">Order</dt>
+    <div>
+      <PageHeader title={t('admin.sales.shipment.title', { id: data.shipmentId })} actions={backLink} />
+      <dl className="mt-4 grid max-w-[34rem] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+        <dt className="text-ink-2">{t('admin.sales.shipment.order')}</dt>
         <dd>{data.orderId}</dd>
-        <dt className="text-ink-2">Warehouse</dt>
+        <dt className="text-ink-2">{t('admin.sales.shipment.warehouse')}</dt>
         <dd>{data.warehouseId}</dd>
-        <dt className="text-ink-2">Status</dt>
-        <dd className="font-label text-ink">{shipmentStatusLabel(data.status)}</dd>
-        <dt className="text-ink-2">Payment</dt>
+        <dt className="text-ink-2">{t('admin.sales.shipment.status')}</dt>
+        <dd>
+          <StatusBadge tone={SHIPMENT_STATUS_TONES[data.status]}>
+            {t(`admin.sales.shipmentStatus.${data.status}`)}
+          </StatusBadge>
+        </dd>
+        <dt className="text-ink-2">{t('admin.sales.shipment.payment')}</dt>
         <dd>
           {data.paymentMethod === 'COD' ? (
-            <span className="font-semibold text-amber-800">
-              Cash on Delivery (COD) — Collect {formatVnd(data.codAmountToCollect ?? 0)}
+            <span className="font-semibold text-warning">
+              {t('admin.sales.shipment.codCollect', { amount: formatVnd(data.codAmountToCollect ?? 0) })}
             </span>
           ) : data.paymentMethod === 'EXCHANGE' ? (
             t('order.exchange.method')
           ) : (
-            'Prepaid Online'
+            t('admin.sales.shipment.prepaidOnline')
           )}
         </dd>
         {data.dueAt && (
           <>
-            <dt className="text-ink-2">Due</dt>
-            <dd>{formatDateTime(data.dueAt)}</dd>
+            <dt className="text-ink-2">{t('admin.sales.shipment.due')}</dt>
+            <dd>{dateTime(data.dueAt)}</dd>
           </>
         )}
         {data.handedOverAt && (
           <>
-            <dt className="text-ink-2">Handed over</dt>
-            <dd>{formatDateTime(data.handedOverAt)}</dd>
+            <dt className="text-ink-2">{t('admin.sales.shipment.handedOver')}</dt>
+            <dd>{dateTime(data.handedOverAt)}</dd>
           </>
         )}
       </dl>
 
       {data.status === 'PICK_BLOCKED' && (
         <p className="mt-4 max-w-[40rem] border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink">
-          Shortage reported: {data.failureReason}. This shipment will not be dispatched.
+          {t('admin.sales.shipment.shortageReported', { reason: data.failureReason ?? '' })}
         </p>
       )}
 
@@ -256,17 +259,17 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
           <div className="w-64">
             <TextField
               ref={skuRef}
-              label="SKU code"
+              label={t('admin.sales.shipment.sku')}
               value={skuCode}
               onChange={(event) => setSkuCode(event.target.value)}
               autoComplete="off"
               autoFocus
-              hint="Scan the barcode or type the code, then press Enter."
+              hint={t('admin.sales.shipment.skuHint')}
             />
           </div>
           <div className="w-24">
             <TextField
-              label="Quantity"
+              label={t('admin.sales.shipment.quantity')}
               type="number"
               inputMode="numeric"
               min={1}
@@ -275,19 +278,19 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             />
           </div>
           <button type="submit" className="btn btn-primary" disabled={isBusy}>
-            Verify and pick
+            {t('admin.sales.shipment.pick')}
           </button>
         </form>
       )}
 
       <div className="relative mt-8 overflow-x-auto">
         <table className="w-full min-w-[30rem] max-w-[44rem] border-collapse text-left text-sm">
-          <caption className="sr-only">Pick list</caption>
+          <caption className="sr-only">{t('admin.sales.shipment.pickList')}</caption>
           <thead>
             <tr className="border-b border-rule-2 text-ink">
-              {['SKU', 'Ordered', 'Picked', 'Left'].map((heading) => (
-                <th key={heading} scope="col" className="font-label py-3 pr-4">
-                  {heading}
+              {PICK_COLUMNS.map((column) => (
+                <th key={column} scope="col" className="font-label py-3 pr-4">
+                  {t(`admin.sales.shipment.col.${column}`)}
                 </th>
               ))}
             </tr>
@@ -317,7 +320,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             disabled={isBusy || !isFullyPicked(data)}
             onClick={() => pack.mutate()}
           >
-            Mark as packed
+            {t('admin.sales.shipment.pack')}
           </button>
         )}
         {canHandover && (
@@ -327,12 +330,12 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             disabled={isBusy}
             onClick={() => setPanel('handover')}
           >
-            Hand over to carrier
+            {t('admin.sales.shipment.handover')}
           </button>
         )}
         {canPick && (
           <button type="button" className="btn btn-secondary" onClick={() => setPanel('shortage')}>
-            Report a shortage
+            {t('admin.sales.shipment.shortage')}
           </button>
         )}
         {(data.status === 'HANDED_OVER' || data.status === 'IN_TRANSIT') && (
@@ -344,7 +347,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
                 disabled={isBusy}
                 onClick={() => collectCod.mutate()}
               >
-                Confirm COD Collected / Xác nhận đã thu tiền
+                {t('admin.sales.shipment.confirmCod')}
               </button>
             ) : (
               <button
@@ -353,7 +356,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
                 disabled={isBusy}
                 onClick={() => confirmDelivery.mutate()}
               >
-                Confirm delivered / Xác nhận đã giao
+                {t('admin.sales.shipment.confirmDelivered')}
               </button>
             )}
             <button
@@ -362,13 +365,13 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
               disabled={isBusy}
               onClick={() => cancelCod.mutate()}
             >
-              Delivery failed
+              {t('admin.sales.shipment.deliveryFailed')}
             </button>
           </>
         )}
         {data.status === 'PICK_BLOCKED' && worksWarehouse && data.stopAllowed && (
           <button type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => stopBlocked.mutate()}>
-            Stop blocked parcel
+            {t('admin.sales.shipment.stopBlocked')}
           </button>
         )}
       </div>
@@ -381,10 +384,10 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             disabled={isBusy}
             onClick={() => redeliver.mutate()}
           >
-            Redeliver
+            {t('admin.sales.shipment.redeliver')}
           </button>
           <TextField
-            label="Reason for returning"
+            label={t('admin.sales.shipment.returnReason')}
             value={returnReason}
             maxLength={500}
             onChange={(event) => setReturnReason(event.target.value)}
@@ -395,7 +398,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
             disabled={isBusy || !returnReason.trim()}
             onClick={() => sendBack.mutate()}
           >
-            Return to warehouse
+            {t('admin.sales.shipment.returnToWarehouse')}
           </button>
         </div>
       )}
@@ -403,24 +406,24 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
       {data.status === 'RETURN_TO_SENDER' && worksWarehouse && (
         <ParcelReturnPanel
           shipment={data}
-          onReceived={(updated) => settle.onSuccess(updated, 'Returned parcel received')}
+          onReceived={(updated) => settle.onSuccess(updated, t('admin.sales.shipment.msg.returned'))}
           onFailed={settle.onError}
         />
       )}
       {canPick && !isFullyPicked(data) && (
-        <p className="mt-2 text-sm text-muted">Pick every line before packing.</p>
+        <p className="mt-2 text-sm text-muted">{t('admin.sales.shipment.pickAll')}</p>
       )}
 
       {canHandover && panel === 'handover' && (
         <ConfirmDialog
-          title="Hand over to the carrier?"
-          confirmLabel="Hand over"
+          title={t('admin.sales.shipment.dialogTitle')}
+          confirmLabel={t('admin.sales.shipment.dialogConfirm')}
+          cancelLabel={t('admin.sales.shipment.dialogCancel')}
           isBusy={handOver.isPending}
           onConfirm={() => handOver.mutate()}
           onCancel={() => setPanel(null)}
         >
-          Parcel for order {data.orderId} will be released to the carrier and stock will be taken
-          off the shelf. This cannot be undone.
+          {t('admin.sales.shipment.dialogBody', { id: data.orderId })}
         </ConfirmDialog>
       )}
       {panel === 'shortage' && (
@@ -430,7 +433,7 @@ function ShipmentWorkbench({ shipmentId }: { shipmentId: string }) {
           version={data.version}
           onCancel={() => setPanel(null)}
           onDone={(updated) => {
-            settle.onSuccess(updated, 'Shortage reported. The shipment is blocked.')
+            settle.onSuccess(updated, t('admin.sales.shipment.msg.shortage'))
             if ((updated.totalParcels ?? 1) > 1)
               void queryClient.invalidateQueries({ queryKey: shipmentKey(shipmentId) })
             setPanel(null)
