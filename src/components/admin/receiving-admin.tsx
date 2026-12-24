@@ -10,9 +10,23 @@ import {
   RECEIVING_INSPECTIONS_KEY,
   recordReceivingInspection,
 } from '@/procurement/procurement-api'
-import type { PurchaseOrder } from '@/types/procurement'
+import type { POStatus, PurchaseOrder } from '@/types/procurement'
+import { useI18n, type MessageKey } from '@/i18n'
 import { InventoryNav } from './inventory-nav'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
+
+const PO_STATUS_KEYS: Record<POStatus, MessageKey> = {
+  DRAFT: 'admin.recv.status.DRAFT',
+  PENDING_APPROVAL: 'admin.recv.status.PENDING_APPROVAL',
+  APPROVED: 'admin.recv.status.APPROVED',
+  REJECTED: 'admin.recv.status.REJECTED',
+  ORDERED: 'admin.recv.status.ORDERED',
+  PARTIALLY_RECEIVED: 'admin.recv.status.PARTIALLY_RECEIVED',
+  COMPLETED: 'admin.recv.status.COMPLETED',
+  CANCELLED: 'admin.recv.status.CANCELLED',
+}
 
 interface LineInspectionInput {
   skuId: string
@@ -23,14 +37,16 @@ interface LineInspectionInput {
 }
 
 export function ReceivingAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={WAREHOUSE_OPS_ROLES} what="inspect and receive goods">
+    <StaffOnly role={WAREHOUSE_OPS_ROLES} what={t('admin.recv.what')}>
       <ReceivingAdminView />
     </StaffOnly>
   )
 }
 
 function ReceivingAdminView() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null)
   const [lineInputs, setLineInputs] = useState<LineInspectionInput[]>([])
@@ -51,7 +67,7 @@ function ReceivingAdminView() {
 
   const openInspectionModal = (po: PurchaseOrder) => {
     setSelectedPO(po)
-    setNotes(`Inbound delivery inspection for ${po.poId}`)
+    setNotes(t('admin.recv.defaultNotes', { id: po.poId }))
     setFormError('')
     setLineInputs(
       (po.lines ?? []).map((l) => ({
@@ -73,7 +89,7 @@ function ReceivingAdminView() {
       setFormError('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to record inspection'
+      const msg = err instanceof Error ? err.message : t('admin.recv.failed')
       setFormError(msg)
     },
   })
@@ -99,13 +115,20 @@ function ReceivingAdminView() {
     setFormError('')
     if (!selectedPO) return
     if (lineInputs.length === 0) {
-      setFormError("This purchase order has no lines to inspect.")
+      setFormError(t('admin.recv.noLines'))
       return
     }
 
     for (const l of lineInputs) {
       if (l.deliveredQty !== l.passedQty + l.damagedQty) {
-        setFormError(`Line ${l.skuId}: Delivered (${l.deliveredQty}) must equal Passed (${l.passedQty}) + Damaged (${l.damagedQty})`)
+        setFormError(
+          t('admin.recv.lineMismatch', {
+            sku: l.skuId,
+            delivered: l.deliveredQty,
+            passed: l.passedQty,
+            damaged: l.damagedQty,
+          })
+        )
         return
       }
     }
@@ -124,35 +147,30 @@ function ReceivingAdminView() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-ink">Inbound Receiving & QC</h1>
-        <p className="text-sm text-ink-2 mt-1">
-          Perform physical count and quality inspection on delivered purchase orders.
-        </p>
-      </div>
+      <PageHeader title={t('admin.recv.title')} intro={t('admin.recv.intro')} />
 
       <InventoryNav />
 
       {/* Ready POs section */}
       <div className="rounded-card border border-rule bg-paper p-5 space-y-4">
         <h2 className="font-heading text-lg font-semibold text-ink">
-          Approved Purchase Orders Awaiting Receipt
+          {t('admin.recv.awaiting')}
         </h2>
         {loadingPOs ? (
-          <p className="text-sm text-ink-2">Loading purchase orders...</p>
+          <p className="text-sm text-ink-2">{t('admin.recv.loadingOrders')}</p>
         ) : approvedPOs.length === 0 ? (
-          <p className="text-sm text-ink-2">No approved purchase orders awaiting receipt.</p>
+          <p className="text-sm text-ink-2">{t('admin.recv.noOrders')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
-                  <th className="px-3 py-2.5">PO Number</th>
-                  <th className="px-3 py-2.5">Supplier</th>
-                  <th className="px-3 py-2.5">Warehouse</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Items</th>
-                  <th className="px-3 py-2.5 text-right">Action</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.poNumber')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.supplier')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.warehouse')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.status')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.items')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('admin.inv.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
@@ -162,9 +180,9 @@ function ReceivingAdminView() {
                     <td className="px-3 py-2.5 text-ink">{po.supplierName || po.supplierId}</td>
                     <td className="px-3 py-2.5 text-ink-2">{po.warehouseId}</td>
                     <td className="px-3 py-2.5">
-                      <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
-                        {po.status}
-                      </span>
+                      <StatusBadge tone={po.status === 'PARTIALLY_RECEIVED' ? 'warning' : 'neutral'}>
+                        {t(PO_STATUS_KEYS[po.status])}
+                      </StatusBadge>
                     </td>
                     <td className="px-3 py-2.5 text-ink-2">
                       {(po.lines ?? []).map((l) => `${l.skuId} (x${l.orderedQty})`).join(', ')}
@@ -173,9 +191,9 @@ function ReceivingAdminView() {
                       <button
                         type="button"
                         onClick={() => openInspectionModal(po)}
-                        className="rounded-button bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                        className="btn-row"
                       >
-                        Receive & Inspect
+                        {t('admin.recv.receive')}
                       </button>
                     </td>
                   </tr>
@@ -193,53 +211,48 @@ function ReceivingAdminView() {
             <div className="flex items-center justify-between border-b border-rule pb-3">
               <div>
                 <h3 className="font-heading text-lg font-bold text-ink">
-                  Inbound QC Inspection: {selectedPO.poId}
+                  {t('admin.recv.modalTitle', { id: selectedPO.poId })}
                 </h3>
                 <p className="text-xs text-ink-2">
-                  Warehouse: {selectedPO.warehouseId} · Supplier: {selectedPO.supplierName || selectedPO.supplierId}
+                  {t('admin.recv.modalSubtitle', {
+                    warehouse: selectedPO.warehouseId,
+                    supplier: selectedPO.supplierName || selectedPO.supplierId,
+                  })}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedPO(null)}
-                className="text-ink-2 hover:text-ink text-sm font-semibold"
+                className="btn-row"
               >
-                ✕ Close
+                {t('admin.inv.close')}
               </button>
             </div>
 
             {formError && (
-              <div className="rounded-card border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <div className="rounded-card border border-error bg-error-soft p-3 text-sm text-error">
                 {formError}
               </div>
             )}
 
             {/* SC09 & P01 Rule Callout */}
-            <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-              <div className="font-semibold">Receiving rule</div>
-              <div>
-                Ordered goods never enter <span className="font-semibold">Available</span> until physically received and inspected.
-              </div>
-              <div>
-                Delivered count = Passed + Damaged. On completion:
-                <code className="ml-1 rounded bg-blue-100 px-1 py-0.5">OnHand += Delivered</code>,
-                <code className="ml-1 rounded bg-blue-100 px-1 py-0.5">Unsellable += Damaged</code>,
-                <code className="ml-1 rounded bg-blue-100 px-1 py-0.5">Available += Passed</code>.
-                Any short quantity remains unreceived.
-              </div>
+            <div className="rounded-card border border-rule bg-paper-2 p-4 text-sm text-ink-2 space-y-1">
+              <div className="font-semibold text-ink">{t('admin.recv.ruleTitle')}</div>
+              <div>{t('admin.recv.ruleAvailable')}</div>
+              <div>{t('admin.recv.ruleMath')}</div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-sm">
                   <thead className="border-b border-rule bg-paper-2 text-ink font-semibold">
                     <tr>
-                      <th className="p-2">SKU</th>
-                      <th className="p-2">Ordered</th>
-                      <th className="p-2">Delivered</th>
-                      <th className="p-2">Passed (Good)</th>
-                      <th className="p-2">Damaged (Unsellable)</th>
-                      <th className="p-2">Short</th>
+                      <th className="p-2">{t('admin.inv.sku')}</th>
+                      <th className="p-2">{t('admin.recv.ordered')}</th>
+                      <th className="p-2">{t('admin.recv.delivered')}</th>
+                      <th className="p-2">{t('admin.recv.passed')}</th>
+                      <th className="p-2">{t('admin.recv.damaged')}</th>
+                      <th className="p-2">{t('admin.recv.short')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule">
@@ -247,16 +260,16 @@ function ReceivingAdminView() {
                       const short = Math.max(0, line.orderedQty - line.deliveredQty)
                       const mathValid = line.deliveredQty === line.passedQty + line.damagedQty
                       return (
-                        <tr key={line.skuId} className={mathValid ? '' : 'bg-red-50'}>
+                        <tr key={line.skuId} className={mathValid ? '' : 'bg-error-soft'}>
                           <td className="p-2 font-medium text-ink">{line.skuId}</td>
-                          <td className="p-2 text-ink-2">{line.orderedQty}</td>
+                          <td className="p-2 text-ink-2">{line.orderedQty.toLocaleString(locale)}</td>
                           <td className="p-2">
                             <input
                               type="number"
                               min="0"
                               value={line.deliveredQty}
                               onChange={(e) => handleUpdateLine(idx, 'deliveredQty', Number(e.target.value))}
-                              className="w-20 rounded border border-rule-2 px-2 py-1 text-xs"
+                              className="w-20"
                             />
                           </td>
                           <td className="p-2">
@@ -265,7 +278,7 @@ function ReceivingAdminView() {
                               min="0"
                               value={line.passedQty}
                               onChange={(e) => handleUpdateLine(idx, 'passedQty', Number(e.target.value))}
-                              className="w-20 rounded border border-rule-2 px-2 py-1 text-xs"
+                              className="w-20"
                             />
                           </td>
                           <td className="p-2">
@@ -274,11 +287,11 @@ function ReceivingAdminView() {
                               min="0"
                               value={line.damagedQty}
                               onChange={(e) => handleUpdateLine(idx, 'damagedQty', Number(e.target.value))}
-                              className="w-20 rounded border border-rule-2 px-2 py-1 text-xs text-red-600 font-medium"
+                              className="w-20 text-error font-medium"
                             />
                           </td>
-                          <td className="p-2 font-semibold text-amber-700">
-                            {short > 0 ? `${short} short` : '0'}
+                          <td className="p-2 font-semibold text-warning">
+                            {short > 0 ? t('admin.recv.shortCount', { count: short.toLocaleString(locale) }) : '0'}
                           </td>
                         </tr>
                       )
@@ -288,13 +301,13 @@ function ReceivingAdminView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Inspection Notes</label>
+                <label className="block text-sm font-semibold text-ink mb-1">{t('admin.recv.notesLabel')}</label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded border border-rule-2 bg-paper px-3 py-1.5 text-xs text-ink"
-                  placeholder="e.g. 5 damaged cartons, carrier packaging torn"
+                  className="w-full"
+                  placeholder={t('admin.recv.notesPlaceholder')}
                 />
               </div>
 
@@ -302,16 +315,16 @@ function ReceivingAdminView() {
                 <button
                   type="button"
                   onClick={() => setSelectedPO(null)}
-                  className="rounded-button border border-rule-2 bg-paper px-4 py-2 text-xs font-medium text-ink hover:bg-paper-2"
+                  className="btn btn-secondary"
                 >
-                  Cancel
+                  {t('admin.panel.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={receiveMutation.isPending}
-                  className="rounded-button bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-primary"
                 >
-                  {receiveMutation.isPending ? 'Recording...' : 'Confirm Inbound Receipt & QC'}
+                  {receiveMutation.isPending ? t('admin.recv.recording') : t('admin.recv.confirm')}
                 </button>
               </div>
             </form>
@@ -321,23 +334,23 @@ function ReceivingAdminView() {
 
       {/* Completed Inspections History */}
       <div className="rounded-card border border-rule bg-paper p-5 space-y-4">
-        <h2 className="font-heading text-lg font-semibold text-ink">Recent Receiving Inspections</h2>
+        <h2 className="font-heading text-lg font-semibold text-ink">{t('admin.recv.history')}</h2>
         {loadingInspections ? (
-          <p className="text-sm text-ink-2">Loading inspection history...</p>
+          <p className="text-sm text-ink-2">{t('admin.recv.loadingHistory')}</p>
         ) : inspections.length === 0 ? (
-          <p className="text-sm text-ink-2">No receiving inspections recorded yet.</p>
+          <p className="text-sm text-ink-2">{t('admin.recv.noHistory')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
-                  <th className="px-3 py-2.5">Inspection ID</th>
-                  <th className="px-3 py-2.5">PO Number</th>
-                  <th className="px-3 py-2.5">Warehouse</th>
-                  <th className="px-3 py-2.5">Inspector</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Lines Summary</th>
-                  <th className="px-3 py-2.5">Date</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.inspectionId')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.poNumber')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.warehouse')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.inspector')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.status')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.summary')}</th>
+                  <th className="px-3 py-2.5">{t('admin.recv.date')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
@@ -348,19 +361,24 @@ function ReceivingAdminView() {
                     <td className="px-3 py-2.5 text-ink-2">{insp.warehouseId}</td>
                     <td className="px-3 py-2.5 text-ink-2">{insp.inspectorId}</td>
                     <td className="px-3 py-2.5">
-                      <span className="inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
-                        {insp.status}
-                      </span>
+                      <StatusBadge tone="success">
+                        {insp.status === 'COMPLETED' ? t('admin.recv.status.COMPLETED') : insp.status}
+                      </StatusBadge>
                     </td>
                     <td className="px-3 py-2.5 text-xs text-ink-2">
                       {(insp.lines ?? []).map((l) => (
                         <div key={l.skuId}>
-                          {l.skuId}: {l.passedQty} passed, {l.damagedQty} damaged, {l.shortQty} short
+                          {t('admin.recv.lineSummary', {
+                            sku: l.skuId,
+                            passed: l.passedQty.toLocaleString(locale),
+                            damaged: l.damagedQty.toLocaleString(locale),
+                            short: l.shortQty.toLocaleString(locale),
+                          })}
                         </div>
                       ))}
                     </td>
                     <td className="px-3 py-2.5 text-ink-2 text-xs">
-                      {new Date(insp.createdAt).toLocaleString()}
+                      {new Date(insp.createdAt).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
                     </td>
                   </tr>
                 ))}

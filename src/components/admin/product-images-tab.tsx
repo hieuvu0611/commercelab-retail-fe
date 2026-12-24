@@ -9,14 +9,15 @@ import {
   uploadToPresignedUrl,
 } from '@/catalog/admin-products-api'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, type Product } from '@/types/catalog'
 import { SaveFeedback, type ProductSaver } from './product-editor-shared'
 
 /** Client-side check of the same rules the API enforces (P2-T07): JPEG, PNG or WebP, at most 5 MB. */
-export function imageFileProblem(file: { type: string; size: number }): string | undefined {
+export function imageFileProblem(file: { type: string; size: number }): MessageKey | undefined {
   if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type))
-    return 'Use a JPEG, PNG or WebP image.'
-  if (file.size > MAX_IMAGE_BYTES) return 'The image must be 5 MB or smaller.'
+    return 'admin.catalog.images.badType'
+  if (file.size > MAX_IMAGE_BYTES) return 'admin.catalog.images.tooLarge'
   return undefined
 }
 
@@ -29,8 +30,9 @@ export function ImagesTab({
   saver: ProductSaver
   isLocked: boolean
 }) {
+  const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
-  const [fileProblem, setFileProblem] = useState<string>()
+  const [fileProblem, setFileProblem] = useState<MessageKey>()
 
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -43,25 +45,29 @@ export function ImagesTab({
       const target = await requestUploadUrl(product.id, file)
       await uploadToPresignedUrl(target, file)
       return attachImage(product.id, product.version, target, product.name)
-    }, 'Image added.')
+    }, t('admin.catalog.images.added'))
   }
 
   function move(index: number, delta: -1 | 1) {
     const ids = product.images.map((image) => image.id)
     const [moved] = ids.splice(index, 1)
     ids.splice(index + delta, 0, moved)
-    void saver.save(() => reorderImages(product.id, product.version, ids), 'Image order saved.')
+    void saver.save(() => reorderImages(product.id, product.version, ids), t('admin.catalog.images.orderSaved'))
   }
 
   return (
     <div className="flex max-w-[40rem] flex-col gap-6">
       <SaveFeedback saver={saver} />
       <FormAlert
-        message={fileProblem ?? saver.fieldErrors.contentType?.[0] ?? saver.fieldErrors.size?.[0]}
+        message={
+          fileProblem
+            ? t(fileProblem)
+            : (saver.fieldErrors.contentType?.[0] ?? saver.fieldErrors.size?.[0])
+        }
       />
       <div>
         <label htmlFor="image-file" className="font-label block text-sm text-ink">
-          Add an image
+          {t('admin.catalog.images.add')}
         </label>
         <input
           id="image-file"
@@ -73,12 +79,12 @@ export function ImagesTab({
           className="mt-1 block min-h-11 text-sm"
         />
         <p className="mt-1 text-sm text-muted">
-          JPEG, PNG or WebP, up to 5 MB. The first image is the main one.
+          {t('admin.catalog.images.hint')}
         </p>
       </div>
 
       {product.images.length === 0 ? (
-        <p className="text-ink-2">No images yet.</p>
+        <p className="text-ink-2">{t('admin.catalog.images.empty')}</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {product.images.map((image, index) => (
@@ -89,26 +95,28 @@ export function ImagesTab({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={image.url} alt={image.alt ?? ''} className="size-16 object-cover" />
               <span className="text-sm text-ink">
-                {index === 0 ? 'Main image' : `Image ${index + 1}`}
+                {index === 0
+                  ? t('admin.catalog.images.main')
+                  : t('admin.catalog.images.numbered', { number: index + 1 })}
               </span>
-              <span className="ml-auto flex gap-3">
+              <span className="ml-auto flex gap-2">
                 <button
                   type="button"
                   disabled={index === 0 || saver.busy || isLocked}
                   onClick={() => move(index, -1)}
-                  aria-label={`Move image ${index + 1} up`}
-                  className="font-label min-h-11 underline disabled:opacity-40"
+                  aria-label={t('admin.catalog.images.moveUp', { number: index + 1 })}
+                  className="btn-row"
                 >
-                  Up
+                  {t('admin.catalog.images.up')}
                 </button>
                 <button
                   type="button"
                   disabled={index === product.images.length - 1 || saver.busy || isLocked}
                   onClick={() => move(index, 1)}
-                  aria-label={`Move image ${index + 1} down`}
-                  className="font-label min-h-11 underline disabled:opacity-40"
+                  aria-label={t('admin.catalog.images.moveDown', { number: index + 1 })}
+                  className="btn-row"
                 >
-                  Down
+                  {t('admin.catalog.images.down')}
                 </button>
                 <button
                   type="button"
@@ -116,13 +124,13 @@ export function ImagesTab({
                   onClick={() =>
                     void saver.save(
                       () => removeImage(product.id, product.version, image.id),
-                      'Image removed.'
+                      t('admin.catalog.images.removed')
                     )
                   }
-                  aria-label={`Remove image ${index + 1}`}
-                  className="font-label min-h-11 text-error underline disabled:opacity-40"
+                  aria-label={t('admin.catalog.images.removeNumbered', { number: index + 1 })}
+                  className="btn-row text-error"
                 >
-                  Remove
+                  {t('admin.catalog.remove')}
                 </button>
               </span>
             </li>

@@ -2,11 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
-import { useState } from 'react'
-import { ACCESS_ADMIN_ROLE, roleLabel } from '@/configs/roles'
+import { useState, type ReactNode } from 'react'
+import { ACCESS_ADMIN_ROLE } from '@/configs/roles'
 import { ApiError } from '@/services/api/api-error'
 import { storefrontApi } from '@/services/api/clients'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n, type MessageKey } from '@/i18n'
+import { PageHeader } from './page-header'
+import { Pager } from './pager'
 import {
   CreateStaffPanel,
   DeactivatePanel,
@@ -17,12 +20,11 @@ import {
   type AdminUser,
 } from './user-forms'
 import { ROLE_REQUESTS_KEY, RoleRequestsPanel } from './role-requests-panel'
+import { StatusBadge } from './status-badge'
+import { useRoleLabel } from './use-role-label'
 
 const PAGE_SIZE = 25
 const APPROVER_ROLE = 'OPS_MGR'
-const waitingNotice = (subject: string) =>
-  `Waiting for approval: another access administrator or an operations manager must approve ${subject}.`
-const WAITING_NOTICE = waitingNotice('the sensitive role')
 
 interface PendedChange {
   pendingRequestId?: string
@@ -41,17 +43,15 @@ interface UsersPage {
   pageCount: number
 }
 
-function describeGrant(role: string, warehouseId?: string): string {
-  return warehouseId ? `${roleLabel(role)} · ${warehouseId}` : roleLabel(role)
-}
-
 export function UsersAdmin() {
+  const { t } = useI18n()
+  const roleLabel = useRoleLabel()
   const { data: session, status } = useSession()
   const queryClient = useQueryClient()
   const [staffOnly, setStaffOnly] = useState(true)
   const [page, setPage] = useState(1)
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [notice, setNotice] = useState<string>()
+  const [notice, setNotice] = useState<MessageKey>()
 
   const isAdmin = Boolean(session?.user?.roles.includes(ACCESS_ADMIN_ROLE))
   const myId = session?.user?.id
@@ -125,7 +125,7 @@ export function UsersAdmin() {
       ),
   })
 
-  async function finish(message: string) {
+  async function finish(message: MessageKey) {
     setPanel(null)
     setNotice(message)
     await Promise.all([
@@ -134,17 +134,29 @@ export function UsersAdmin() {
     ])
   }
 
+  const header = (actions?: ReactNode) => (
+    <PageHeader
+      title={t('admin.users.title')}
+      intro={t('admin.users.intro')}
+      actions={actions}
+    />
+  )
+
   if (status === 'loading') {
     return (
-      <p role="status" className="mt-6 text-ink-2">
-        Loading…
-      </p>
+      <div>
+        {header()}
+        <p role="status" className="mt-6 text-ink-2">
+          {t('admin.common.loading')}
+        </p>
+      </div>
     )
   }
 
   if (!isAdmin && session?.user?.roles.includes(APPROVER_ROLE)) {
     return (
-      <div className="mt-6">
+      <div>
+        {header()}
         <RoleRequestsPanel />
       </div>
     )
@@ -152,21 +164,19 @@ export function UsersAdmin() {
 
   if (!isAdmin) {
     return (
-      <div className="mt-6 max-w-[40rem] border-t border-rule-2 bg-paper-2 px-6 py-8">
-        <p className="font-label text-lg text-ink">
-          You don&apos;t have permission to manage users
-        </p>
-        <p className="mt-2 max-w-[52ch] text-ink-2">
-          Only access administrators can create staff accounts and change roles. Ask an
-          administrator if you need access.
-        </p>
+      <div>
+        {header()}
+        <div className="rounded-card mt-6 max-w-[40rem] border border-rule bg-paper-2 px-6 py-8">
+          <p className="font-label text-lg text-ink">{t('admin.users.noPermissionTitle')}</p>
+          <p className="mt-2 max-w-[52ch] text-ink-2">{t('admin.users.noPermissionBody')}</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-4">
+    <div>
+      {header(
         <button
           type="button"
           className="btn btn-primary"
@@ -175,43 +185,41 @@ export function UsersAdmin() {
             setPanel({ kind: 'create' })
           }}
         >
-          Add staff user
+          {t('admin.users.add')}
         </button>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
-          <input
-            type="checkbox"
-            checked={!staffOnly}
-            onChange={(event) => {
-              setStaffOnly(!event.target.checked)
-              setPage(1)
-            }}
-            className="size-4 accent-accent"
-          />
-          Include customers
-        </label>
-      </div>
+      )}
+      <label className="mt-4 flex min-h-11 w-fit items-center gap-2 text-sm text-ink">
+        <input
+          type="checkbox"
+          checked={!staffOnly}
+          onChange={(event) => {
+            setStaffOnly(!event.target.checked)
+            setPage(1)
+          }}
+          className="size-4 accent-accent"
+        />
+        {t('admin.users.includeCustomers')}
+      </label>
 
       {notice && (
         <p
           role="status"
           className="mt-4 max-w-[40rem] border-l-4 border-success bg-paper-2 px-4 py-3 text-sm text-ink"
         >
-          {notice}
+          {t(notice)}
         </p>
       )}
 
       {panel?.kind === 'create' && (
         <CreateStaffPanel
-          title="Add staff user"
-          submitLabel="Create user"
-          busyLabel="Creating…"
+          title={t('admin.users.add')}
+          submitLabel={t('admin.users.create')}
+          busyLabel={t('admin.users.creating')}
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
             const { data } = await create.mutateAsync(values)
             await finish(
-              data?.pendingRequestId
-                ? `The user was created. ${WAITING_NOTICE}`
-                : 'The user was created.'
+              data?.pendingRequestId ? 'admin.users.createdPending' : 'admin.users.created'
             )
           }}
         />
@@ -222,7 +230,9 @@ export function UsersAdmin() {
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
             const { data } = await setRoles.mutateAsync({ id: panel.user.id, ...values })
-            await finish(data?.pendingRequestId ? WAITING_NOTICE : 'Roles were updated.')
+            await finish(
+              data?.pendingRequestId ? 'admin.users.pendingRole' : 'admin.users.rolesUpdated'
+            )
           }}
         />
       )}
@@ -232,7 +242,7 @@ export function UsersAdmin() {
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
             await deactivate.mutateAsync({ id: panel.user.id, reason: values.reason })
-            await finish('The account was deactivated.')
+            await finish('admin.users.deactivated')
           }}
         />
       )}
@@ -243,7 +253,7 @@ export function UsersAdmin() {
           onCancel={() => setPanel(null)}
           onSubmit={async (values) => {
             await resetMfa.mutateAsync({ id: panel.user.id, reason: values.reason })
-            await finish('Two-step verification was reset.')
+            await finish('admin.users.mfaReset')
           }}
         />
       )}
@@ -262,8 +272,10 @@ export function UsersAdmin() {
               ...values,
             })
             if (data?.pendingRequestId)
-              return finish(waitingNotice(reactivate ? 'the reactivation' : 'the reset'))
-            await finish(reactivate ? 'The account was reactivated.' : 'Password was reset.')
+              return finish(
+                reactivate ? 'admin.users.pendingReactivation' : 'admin.users.pendingReset'
+              )
+            await finish(reactivate ? 'admin.users.reactivated' : 'admin.users.passwordReset')
           }}
         />
       )}
@@ -273,32 +285,32 @@ export function UsersAdmin() {
       <div className="relative mt-8 overflow-x-auto">
         {users.isError ? (
           <FormAlert
-            message={
+            message={t(
               users.error instanceof ApiError && users.error.status === 403
-                ? 'You do not have permission to see users.'
-                : 'We could not load the users. Please reload the page.'
-            }
+                ? 'admin.users.forbidden'
+                : 'admin.users.loadFailed'
+            )}
           />
         ) : !users.data ? (
           <p role="status" className="text-ink-2">
-            Loading users…
+            {t('admin.users.loading')}
           </p>
         ) : (
-          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <caption className="sr-only">{staffOnly ? 'Staff users' : 'All users'}</caption>
+          <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+            <caption className="sr-only">{t(staffOnly ? 'admin.users.captionStaff' : 'admin.users.captionAll')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
                 <th scope="col" className="font-label py-3 pr-4">
-                  Name
+                  {t('admin.users.name')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Roles
+                  {t('admin.users.roles')}
                 </th>
                 <th scope="col" className="font-label py-3 pr-4">
-                  Status
+                  {t('admin.users.status')}
                 </th>
                 <th scope="col" className="font-label py-3">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('admin.users.actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -315,69 +327,80 @@ export function UsersAdmin() {
                       <ul className="flex flex-col gap-1">
                         {user.roles.map((grant) => (
                           <li key={`${grant.role}@${grant.warehouseId ?? ''}`}>
-                            {describeGrant(grant.role, grant.warehouseId)}
+                            {grant.warehouseId
+                              ? `${roleLabel(grant.role)} · ${grant.warehouseId}`
+                              : roleLabel(grant.role)}
                           </li>
                         ))}
                       </ul>
                     </td>
-                    <td className="py-3 pr-4">{user.isActive ? 'Active' : 'Deactivated'}</td>
+                    <td className="py-3 pr-4">
+                      <StatusBadge tone={user.isActive ? 'success' : 'neutral'}>
+                        {t(user.isActive ? 'admin.users.active' : 'admin.users.inactive')}
+                      </StatusBadge>
+                    </td>
                     <td className="py-3">
                       {isMe ? (
-                        <span className="text-muted">You can&apos;t change your own access</span>
+                        <span className="text-muted">{t('admin.users.ownAccess')}</span>
                       ) : (
-                        <div className="flex flex-wrap gap-x-4">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            className="font-label min-h-11 text-ink underline"
+                            className="btn-row"
                             onClick={() => {
                               setNotice(undefined)
                               setPanel({ kind: 'roles', user })
                             }}
-                            aria-label={`Change roles for ${user.fullName}`}
+                            aria-label={t('admin.users.changeRolesFor', { name: user.fullName })}
                           >
-                            Change roles
+                            {t('admin.users.changeRoles')}
                           </button>
                           {user.roles.some((grant) => grant.role !== 'CUSTOMER') && (
                             <button
                               type="button"
-                              className="font-label min-h-11 text-ink underline"
+                              className="btn-row"
                               onClick={() => {
                                 setNotice(undefined)
                                 setPanel({ kind: 'reset-mfa', user })
                               }}
-                              aria-label={`Reset verification for ${user.fullName}`}
+                              aria-label={t('admin.users.resetMfaFor', { name: user.fullName })}
                             >
-                              Reset verification
+                              {t('admin.users.resetMfa')}
                             </button>
                           )}
                           {user.roles.some((grant) => grant.role !== 'CUSTOMER') && (
                             <button
                               type="button"
-                              className="font-label min-h-11 text-ink underline"
+                              className="btn-row"
                               onClick={() => {
                                 setNotice(undefined)
                                 setPanel({ kind: 'password', user })
                               }}
-                              aria-label={
+                              aria-label={t(
                                 user.isActive
-                                  ? `Reset password for ${user.fullName}`
-                                  : `Reactivate ${user.fullName}`
-                              }
+                                  ? 'admin.users.resetPasswordFor'
+                                  : 'admin.users.reactivateName',
+                                { name: user.fullName }
+                              )}
                             >
-                              {user.isActive ? 'Reset password' : 'Reactivate'}
+                              {t(
+                                user.isActive
+                                  ? 'admin.users.resetPassword'
+                                  : 'admin.users.reactivate'
+                              )}
                             </button>
                           )}
                           {user.isActive && (
                             <button
                               type="button"
-                              className="font-label min-h-11 text-error underline"
+                              className="btn-row text-error"
                               onClick={() => {
                                 setNotice(undefined)
                                 setPanel({ kind: 'deactivate', user })
                               }}
-                              aria-label={`Deactivate ${user.fullName}`}
+                              aria-label={t('admin.users.deactivateName', { name: user.fullName })}
                             >
-                              Deactivate
+                              {t('admin.users.deactivate')}
                             </button>
                           )}
                         </div>
@@ -391,29 +414,7 @@ export function UsersAdmin() {
         )}
       </div>
 
-      {users.data && users.data.pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((current) => current - 1)}
-          >
-            Previous
-          </button>
-          <span>
-            Page {page} of {users.data.pageCount}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page >= users.data.pageCount}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            Next
-          </button>
-        </nav>
-      )}
+      <Pager page={page} pageCount={users.data?.pageCount ?? 1} onPageChange={setPage} />
     </div>
   )
 }

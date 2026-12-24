@@ -2,15 +2,7 @@
 
 import { FINANCE_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  FileSpreadsheet,
-  RefreshCw,
-  Scale,
-  UploadCloud,
-  X,
-} from 'lucide-react'
+import { RefreshCw, UploadCloud } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { formatVnd } from '@/catalog/money'
@@ -33,21 +25,23 @@ import {
   rejectResolution,
   settlementLinesKey,
 } from '@/finance/finance-api'
+import { useI18n, type MessageKey } from '@/i18n'
 import type { ReconciliationCase, SettlementBatch, SettlementSource } from '@/types/finance'
+import { FinanceAccountsTab } from './finance-accounts-tab'
+import { FinanceBatchesTab } from './finance-batches-tab'
 import { FinanceCaseDialog, type CaseAction } from './finance-case-dialog'
-import { Pager } from './pager'
+import { FinanceCasesTab } from './finance-cases-tab'
+import { FinanceImportDialog } from './finance-import-dialog'
+import { FinanceJournalTab } from './finance-journal-tab'
+import { FinanceLinesDialog } from './finance-lines-dialog'
+import { FinanceOverview } from './finance-overview'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 
-const SC11_SAMPLE_CSV = `transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at
-TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00
-TX-VNPAY-100K,O-100K,COLLECTION,100000,1000,99000,2026-11-16T16:00:00+07:00`
-
-const CASE_FILTERS = ['ALL', 'OPEN', 'PENDING_APPROVAL', 'RESOLVED']
-
-const CASE_ACTION_MESSAGES: Record<CaseAction['type'], string> = {
-  propose: 'Resolution submitted for approval',
-  approve: 'Case resolved and adjustment posted',
-  reject: 'Proposal rejected, the case is open again',
+const CASE_ACTION_MESSAGES: Record<CaseAction['type'], MessageKey> = {
+  propose: 'admin.fin.toast.propose',
+  approve: 'admin.fin.toast.approve',
+  reject: 'admin.fin.toast.reject',
 }
 
 function runCaseAction(caseId: string, action: CaseAction): Promise<unknown> {
@@ -62,8 +56,9 @@ function runCaseAction(caseId: string, action: CaseAction): Promise<unknown> {
 }
 
 export function FinanceLedgerAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={FINANCE_ROLES} what="view and manage finance ledger and reconciliations">
+    <StaffOnly role={FINANCE_ROLES} what={t('admin.fin.what')}>
       <FinanceLedgerContent />
     </StaffOnly>
   )
@@ -72,6 +67,7 @@ export function FinanceLedgerAdmin() {
 type TabType = 'discrepancies' | 'batches' | 'ledger' | 'accounts'
 
 function FinanceLedgerContent() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<TabType>('discrepancies')
   const [selectedBatch, setSelectedBatch] = useState<SettlementBatch | null>(null)
@@ -132,12 +128,15 @@ function FinanceLedgerContent() {
     mutationFn: importSettlementCsv,
     onSuccess: (data) => {
       if (data.alreadyImported) {
-        toast.info('Settlement CSV already imported (idempotent)', {
-          description: `Batch ${data.batch.batchId} with ${data.linesCount} lines returned with 0 duplicates.`,
+        toast.info(t('admin.fin.toast.alreadyImported'), {
+          description: t('admin.fin.toast.alreadyImportedDetail', {
+            batchId: data.batch.batchId,
+            count: data.linesCount,
+          }),
         })
       } else {
-        toast.success('Settlement CSV imported successfully', {
-          description: `Batch ${data.batch.batchId} created with ${data.linesCount} lines.`,
+        toast.success(t('admin.fin.toast.imported'), {
+          description: t('admin.fin.toast.importedDetail', { batchId: data.batch.batchId, count: data.linesCount }),
         })
       }
       setIsImportOpen(false)
@@ -146,15 +145,19 @@ function FinanceLedgerContent() {
       void queryClient.invalidateQueries({ queryKey: RECONCILIATION_OVERVIEW_KEY })
     },
     onError: (err: Error) => {
-      toast.error('Import failed', { description: err.message || 'Invalid CSV data' })
+      toast.error(t('admin.fin.toast.importFailed'), { description: err.message || t('admin.fin.toast.invalidCsv') })
     },
   })
 
   const matchMutation = useMutation({
     mutationFn: matchSettlementBatch,
     onSuccess: (summary) => {
-      toast.success(`Batch ${summary.batchId} reconciled`, {
-        description: `Matched: ${summary.matchedLines}, Discrepancies: ${summary.discrepancyLines}, Shortfall: ${formatVnd(summary.totalDiscrepancyVnd)}`,
+      toast.success(t('admin.fin.toast.reconciled', { batchId: summary.batchId }), {
+        description: t('admin.fin.toast.reconciledDetail', {
+          matched: summary.matchedLines.toLocaleString(locale),
+          discrepancies: summary.discrepancyLines.toLocaleString(locale),
+          shortfall: formatVnd(summary.totalDiscrepancyVnd),
+        }),
       })
       void queryClient.invalidateQueries({ queryKey: SETTLEMENT_BATCHES_KEY })
       void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
@@ -166,7 +169,7 @@ function FinanceLedgerContent() {
       }
     },
     onError: (err: Error) => {
-      toast.error('Reconciliation failed', { description: err.message })
+      toast.error(t('admin.fin.toast.reconcileFailed'), { description: err.message })
     },
   })
 
@@ -174,7 +177,7 @@ function FinanceLedgerContent() {
     mutationFn: ({ caseId, action }: { caseId: string; action: CaseAction }) =>
       runCaseAction(caseId, action),
     onSuccess: (_, { action }) => {
-      toast.success(CASE_ACTION_MESSAGES[action.type])
+      toast.success(t(CASE_ACTION_MESSAGES[action.type]))
       setResolvingCase(null)
       void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
       void queryClient.invalidateQueries({ queryKey: JOURNAL_ENTRIES_KEY })
@@ -185,736 +188,128 @@ function FinanceLedgerContent() {
       }
     },
     onError: (err: Error) => {
-      toast.error('Resolution failed', { description: err.message })
+      toast.error(t('admin.fin.toast.resolutionFailed'), { description: err.message })
       void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
     },
   })
 
+  const openCount = overview?.openDiscrepancies ?? 0
+  const tabs: { id: TabType; label: string }[] = [
+    { id: 'discrepancies', label: t('admin.fin.tab.cases') },
+    { id: 'batches', label: t('admin.fin.tab.batches', { count: batchTotal }) },
+    { id: 'ledger', label: t('admin.fin.tab.ledger', { count: entryTotal }) },
+    { id: 'accounts', label: t('admin.fin.tab.accounts', { count: accounts.length }) },
+  ]
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-heading text-2xl font-semibold text-ink">
-              Finance & Sổ Cái Kép (Ledger)
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-ink-2">
-            Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history.
-          </p>
-        </div>
+      <PageHeader
+        title={t('admin.fin.title')}
+        intro={t('admin.fin.intro')}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                void refetchOverview()
+                void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
+                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_BATCHES_KEY })
+                void queryClient.invalidateQueries({ queryKey: JOURNAL_ENTRIES_KEY })
+                void queryClient.invalidateQueries({ queryKey: LEDGER_ACCOUNTS_KEY })
+              }}
+              className="btn btn-secondary"
+            >
+              <RefreshCw className="h-4 w-4" />
+              {t('admin.fin.refresh')}
+            </button>
+            <button type="button" onClick={() => setIsImportOpen(true)} className="btn btn-primary">
+              <UploadCloud className="h-4 w-4" />
+              {t('admin.fin.importButton')}
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              void refetchOverview()
-              void queryClient.invalidateQueries({ queryKey: DISCREPANCY_CASES_KEY })
-              void queryClient.invalidateQueries({ queryKey: SETTLEMENT_BATCHES_KEY })
-              void queryClient.invalidateQueries({ queryKey: JOURNAL_ENTRIES_KEY })
-              void queryClient.invalidateQueries({ queryKey: LEDGER_ACCOUNTS_KEY })
-            }}
-            className="flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-2 text-sm font-medium text-ink hover:bg-paper-2"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </button>
+      <FinanceOverview overview={overview} batchTotal={batchTotal} entryTotal={entryTotal} />
 
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink/90"
-          >
-            <UploadCloud className="h-4 w-4" />
-            Import Settlement CSV
-          </button>
-        </div>
-      </div>
-
-      {/* Overview Metric Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
-          <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium">Settlement Batches</span>
-            <FileSpreadsheet className="h-4 w-4 text-ink-2" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-ink">
-              {overview?.totalBatches ?? batchTotal}
-            </span>
-            <span className="text-xs text-ink-2">
-              ({overview?.reconciledBatches ?? 0} reconciled, {overview?.pendingBatches ?? 0} pending)
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
-          <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium">Reconciled Lines</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-ink">
-              {overview?.matchedLines ?? 0}
-            </span>
-            <span className="text-xs text-ink-2">
-              / {overview?.totalLinesProcessed ?? 0} processed
-            </span>
-          </div>
-        </div>
-
-        <div
-          className={`rounded-xl border p-4 shadow-xs ${
-            (overview?.openDiscrepancies ?? 0) > 0
-              ? 'border-amber-300 bg-amber-50/50'
-              : 'border-line bg-paper'
-          }`}
-        >
-          <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium">Open Discrepancies</span>
-            <AlertTriangle
-              className={`h-4 w-4 ${
-                (overview?.openDiscrepancies ?? 0) > 0 ? 'text-amber-600' : 'text-ink-2'
-              }`}
-            />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span
-              className={`text-2xl font-semibold ${
-                (overview?.openDiscrepancies ?? 0) > 0 ? 'text-amber-700' : 'text-ink'
+      <div className="border-b border-rule">
+        <nav className="flex gap-6 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-medium ${
+                activeTab === tab.id ? 'border-accent text-ink' : 'border-transparent text-ink-2 hover:text-ink'
               }`}
             >
-              {overview?.openDiscrepancies ?? 0}
-            </span>
-            <span className="text-xs font-medium text-amber-700">
-              Gap: {formatVnd(overview?.totalDiscrepancyVnd ?? 0)}
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
-          <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium">Double-Entry Balance</span>
-            <Scale className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-sm font-semibold text-emerald-700">∑ Debit = ∑ Credit</span>
-            <span className="text-xs text-ink-2">({entryTotal} entries verified)</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-line">
-        <nav className="flex gap-6">
-          <button
-            type="button"
-            onClick={() => setActiveTab('discrepancies')}
-            className={`pb-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'discrepancies'
-                ? 'border-ink text-ink'
-                : 'border-transparent text-ink-2 hover:text-ink'
-            }`}
-          >
-            Discrepancy Cases
-            {(overview?.openDiscrepancies ?? 0) > 0 && (
-              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                {overview?.openDiscrepancies}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('batches')}
-            className={`pb-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'batches'
-                ? 'border-ink text-ink'
-                : 'border-transparent text-ink-2 hover:text-ink'
-            }`}
-          >
-            Settlement Batches ({batchTotal})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('ledger')}
-            className={`pb-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'ledger'
-                ? 'border-ink text-ink'
-                : 'border-transparent text-ink-2 hover:text-ink'
-            }`}
-          >
-            General Ledger ({entryTotal})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('accounts')}
-            className={`pb-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === 'accounts'
-                ? 'border-ink text-ink'
-                : 'border-transparent text-ink-2 hover:text-ink'
-            }`}
-          >
-            Chart of Accounts ({accounts.length})
-          </button>
+              {tab.label}
+              {tab.id === 'discrepancies' && openCount > 0 && (
+                <span className="rounded-control ml-2 bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                  {openCount}
+                </span>
+              )}
+            </button>
+          ))}
         </nav>
       </div>
 
-      {/* TAB 1: Discrepancy Cases */}
       {activeTab === 'discrepancies' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {CASE_FILTERS.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setCaseFilter(st)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    caseFilter === st
-                      ? 'bg-ink text-paper'
-                      : 'border border-line bg-paper text-ink-2 hover:bg-paper-2'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
-
-            <span className="text-xs text-ink-2">
-              Showing {cases.length} discrepancy {cases.length === 1 ? 'case' : 'cases'}
-            </span>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
-                  <tr>
-                    <th className="px-4 py-3">Case ID</th>
-                    <th className="px-4 py-3">Kind</th>
-                    <th className="px-4 py-3">Order ID</th>
-                    <th className="px-4 py-3">Transaction Ref</th>
-                    <th className="px-4 py-3 text-right">Expected Payout</th>
-                    <th className="px-4 py-3 text-right">Partner Actual</th>
-                    <th className="px-4 py-3 text-right">Difference</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Root Cause</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {isLoadingCases ? (
-                    <tr>
-                      <td colSpan={10} className="px-4 py-8 text-center text-ink-2">
-                        Loading discrepancy cases...
-                      </td>
-                    </tr>
-                  ) : cases.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="px-4 py-8 text-center text-ink-2">
-                        No discrepancy cases found.
-                      </td>
-                    </tr>
-                  ) : (
-                    cases.map((c) => (
-                      <tr key={c.caseId} className="hover:bg-paper-2/50 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                          {c.caseId}
-                        </td>
-                        <td className="px-4 py-3 text-xs font-medium text-ink">{c.kind}</td>
-                        <td className="px-4 py-3 font-medium text-ink">{c.orderId}</td>
-                        <td className="px-4 py-3 font-mono text-xs text-ink-2">
-                          {c.transactionRef || '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right text-ink">
-                          {formatVnd(c.expectedPayoutVnd)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-medium text-ink">
-                          {formatVnd(c.actualPayoutVnd)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold text-amber-700">
-                          {formatVnd(c.discrepancyVnd)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              c.status === 'RESOLVED'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {c.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink-2">
-                          <div>
-                            <span className="font-medium text-ink">{c.causeCategory}</span>
-                            {c.resolutionNotes && (
-                              <p className="mt-0.5 max-w-[200px] truncate text-ink-2" title={c.resolutionNotes}>
-                                {c.resolutionNotes}
-                              </p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {c.status === 'OPEN' || c.status === 'PENDING_APPROVAL' ? (
-                            <button
-                              type="button"
-                              onClick={() => setResolvingCase(c)}
-                              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 transition-colors"
-                            >
-                              {c.status === 'OPEN' ? 'Resolve' : 'Review'}
-                            </button>
-                          ) : (
-                            <span className="text-xs text-emerald-700 font-medium">{c.status}</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <FinanceCasesTab
+          cases={cases}
+          isLoading={isLoadingCases}
+          filter={caseFilter}
+          onFilterChange={setCaseFilter}
+          onResolve={setResolvingCase}
+        />
       )}
-
-      {/* TAB 2: Settlement Batches */}
       {activeTab === 'batches' && (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
-                  <tr>
-                    <th className="px-4 py-3">Batch ID</th>
-                    <th className="px-4 py-3">Filename / Key</th>
-                    <th className="px-4 py-3 text-right">Rows</th>
-                    <th className="px-4 py-3 text-right">Gross Total</th>
-                    <th className="px-4 py-3 text-right">Net Payout</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Imported At</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {isLoadingBatches ? (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-ink-2">
-                        Loading settlement batches...
-                      </td>
-                    </tr>
-                  ) : batches.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-ink-2">
-                        No settlement batches imported yet. Click &quot;Import Settlement CSV&quot; above.
-                      </td>
-                    </tr>
-                  ) : (
-                    batches.map((b) => (
-                      <tr key={b.batchId} className="hover:bg-paper-2/50 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                          {b.batchId}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink">{b.filename}</td>
-                        <td className="px-4 py-3 text-right font-medium text-ink">{b.totalRows}</td>
-                        <td className="px-4 py-3 text-right text-ink">{formatVnd(b.totalGrossVnd)}</td>
-                        <td className="px-4 py-3 text-right font-medium text-ink">{formatVnd(b.totalNetVnd)}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              b.status === 'RECONCILED'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : b.status === 'PARTIALLY_RECONCILED'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-blue-100 text-blue-800'
-                            }`}
-                          >
-                            {b.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink-2">
-                          {new Date(b.importedAt).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedBatch(b)}
-                              className="rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper-2 transition-colors"
-                            >
-                              Lines
-                            </button>
-                            {b.status === 'IMPORTED' && (
-                              <button
-                                type="button"
-                                disabled={matchMutation.isPending}
-                                onClick={() => matchMutation.mutate(b.batchId)}
-                                className="rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-paper hover:bg-ink/90 transition-colors disabled:opacity-50"
-                              >
-                                {matchMutation.isPending ? 'Matching...' : 'Match & Reconcile'}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <Pager page={batchPage} pageCount={batchResult?.pageCount ?? 1} onPageChange={setBatchPage} />
-        </div>
+        <FinanceBatchesTab
+          batches={batches}
+          isLoading={isLoadingBatches}
+          isMatching={matchMutation.isPending}
+          page={batchPage}
+          pageCount={batchResult?.pageCount ?? 1}
+          onPageChange={setBatchPage}
+          onShowLines={setSelectedBatch}
+          onMatch={(batchId) => matchMutation.mutate(batchId)}
+        />
       )}
-
-      {/* TAB 3: General Ledger */}
       {activeTab === 'ledger' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="rounded-xl border border-line bg-paper-2 p-3 text-xs text-ink-2 max-w-2xl">
-              <span className="font-semibold text-ink">Double-entry rule:</span>{' '}
-              Every transaction maintains strictly equal Total Debits and Total Credits. Collections, refunds, 3PL COD settlements (Account 1310), and gap receivables are fully audited.
-            </div>
-            <div className="flex items-center gap-2">
-              <label htmlFor="ledger-filter" className="text-xs font-medium text-ink-2">Filter by Account:</label>
-              <select
-                id="ledger-filter"
-                value={ledgerAccountFilter}
-                onChange={(e) => setLedgerAccountFilter(e.target.value)}
-                className="h-9 rounded-lg border border-line bg-paper px-2.5 text-xs text-ink shadow-xs"
-              >
-                <option value="ALL">All Accounts</option>
-                <option value="1310">1310 - 3PL COD Receivables</option>
-                <option value="1110">1110 - Cash in Bank</option>
-                <option value="1120">1120 - Payment Gateway Receivables</option>
-                <option value="6420">6420 - Carrier COD Processing Fees</option>
-                <option value="5110">5110 - Gross Sales Revenue</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
-                  <tr>
-                    <th className="px-4 py-3">Entry ID</th>
-                    <th className="px-4 py-3">Event Type</th>
-                    <th className="px-4 py-3">Reference</th>
-                    <th className="px-4 py-3">Description</th>
-                    <th className="px-4 py-3">Postings (Debit vs Credit)</th>
-                    <th className="px-4 py-3">Posted At</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {isLoadingEntries ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-ink-2">
-                        Loading journal entries...
-                      </td>
-                    </tr>
-                  ) : entries.filter((e) =>
-                      ledgerAccountFilter === 'ALL'
-                        ? true
-                        : e.postings.some((p) => p.accountCode === ledgerAccountFilter)
-                    ).length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-ink-2">
-                        No journal entries match account {ledgerAccountFilter}.
-                      </td>
-                    </tr>
-                  ) : (
-                    entries
-                      .filter((e) =>
-                        ledgerAccountFilter === 'ALL'
-                          ? true
-                          : e.postings.some((p) => p.accountCode === ledgerAccountFilter)
-                      )
-                      .map((entry) => (
-                      <tr key={entry.entryId} className="hover:bg-paper-2/50 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                          {entry.entryId}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-ink text-xs">
-                          <span className="rounded bg-paper-3 px-2 py-0.5">
-                            {entry.eventType}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs text-ink-2">
-                          {entry.referenceId}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink max-w-[280px]">
-                          {entry.description}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="space-y-1">
-                            {entry.postings.map((p, idx) => (
-                              <div
-                                key={idx}
-                                className="flex items-center justify-between text-xs font-mono"
-                              >
-                                <span className="font-semibold text-ink">
-                                  {p.accountCode}{' '}
-                                  <span
-                                    className={
-                                      p.direction === 'DEBIT'
-                                        ? 'text-blue-600 font-bold'
-                                        : 'text-emerald-600 font-bold'
-                                    }
-                                  >
-                                    [{p.direction}]
-                                  </span>
-                                </span>
-                                <span className="text-ink font-medium">
-                                  {formatVnd(p.amountVnd)}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink-2">
-                          {new Date(entry.postedAt).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <Pager page={entryPage} pageCount={entryResult?.pageCount ?? 1} onPageChange={setEntryPage} />
-        </div>
+        <FinanceJournalTab
+          entries={entries}
+          isLoading={isLoadingEntries}
+          account={ledgerAccountFilter}
+          onAccountChange={setLedgerAccountFilter}
+          page={entryPage}
+          pageCount={entryResult?.pageCount ?? 1}
+          onPageChange={setEntryPage}
+        />
       )}
+      {activeTab === 'accounts' && <FinanceAccountsTab accounts={accounts} isLoading={isLoadingAccounts} />}
 
-      {/* TAB 4: Chart of Accounts */}
-      {activeTab === 'accounts' && (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
-                  <tr>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Account Name</th>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3 text-right">Balance (VND)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {isLoadingAccounts ? (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-ink-2">
-                        Loading chart of accounts...
-                      </td>
-                    </tr>
-                  ) : (
-                    accounts.map((acc) => (
-                      <tr key={acc.accountCode} className="hover:bg-paper-2/50 transition-colors">
-                        <td className="px-4 py-3 font-mono font-bold text-ink">
-                          {acc.accountCode}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-ink">{acc.accountName}</td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-full bg-paper-3 px-2.5 py-0.5 text-xs font-medium text-ink">
-                            {acc.accountType}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold text-ink">
-                          {formatVnd(acc.balanceVnd)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: Import Settlement CSV */}
       {isImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-xl rounded-2xl border border-line bg-paper p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-line pb-4">
-              <h2 className="font-heading text-lg font-semibold text-ink">
-                Import Partner Settlement CSV
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsImportOpen(false)}
-                className="text-ink-2 hover:text-ink"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label htmlFor="settlement-source" className="block text-xs font-medium text-ink-2">
-                  Source
-                </label>
-                <select
-                  id="settlement-source"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value as SettlementSource)}
-                  className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink"
-                >
-                  <option value="GATEWAY">Payment gateway</option>
-                  <option value="CARRIER">Carrier</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-ink-2">S3 Key / File identifier</label>
-                <input
-                  type="text"
-                  value={s3Key}
-                  onChange={(e) => setS3Key(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-hidden focus:border-ink"
-                  placeholder="settlements/2026-11-16.csv"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-ink-2">CSV Content</label>
-                  <button
-                    type="button"
-                    onClick={() => setCsvContent(SC11_SAMPLE_CSV)}
-                    className="text-xs text-blue-600 hover:underline font-medium"
-                  >
-                    Load sample CSV (660k gross, 650k net, 3.4k gap)
-                  </button>
-                </div>
-                <textarea
-                  rows={6}
-                  value={csvContent}
-                  onChange={(e) => setCsvContent(e.target.value)}
-                  placeholder="Paste CSV rows here..."
-                  className="mt-1 w-full font-mono text-xs rounded-lg border border-line bg-paper px-3 py-2 text-ink outline-hidden focus:border-ink"
-                />
-              </div>
-
-              <div className="rounded-lg bg-paper-2 p-3 text-xs text-ink-2">
-                <strong>Idempotency Rule:</strong> Uploading the same CSV content computes a duplicate SHA-256 hash and immediately returns the existing batch with 0 duplicate rows written.
-              </div>
-            </div>
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsImportOpen(false)}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={importMutation.isPending || !csvContent.trim()}
-                onClick={() => importMutation.mutate({ source, s3Key, content: csvContent })}
-                className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
-              >
-                {importMutation.isPending ? 'Importing...' : 'Confirm Import'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <FinanceImportDialog
+          source={source}
+          s3Key={s3Key}
+          content={csvContent}
+          isPending={importMutation.isPending}
+          onSourceChange={setSource}
+          onS3KeyChange={setS3Key}
+          onContentChange={setCsvContent}
+          onConfirm={() => importMutation.mutate({ source, s3Key, content: csvContent })}
+          onClose={() => setIsImportOpen(false)}
+        />
       )}
-
-      {/* MODAL: View Batch Lines */}
       {selectedBatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-4xl max-h-[85vh] flex flex-col rounded-2xl border border-line bg-paper p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-line pb-4">
-              <div>
-                <h2 className="font-heading text-lg font-semibold text-ink">
-                  Batch Lines: {selectedBatch.batchId}
-                </h2>
-                <p className="text-xs text-ink-2">{selectedBatch.filename} · {batchLines.length} rows</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedBatch(null)}
-                className="text-ink-2 hover:text-ink"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex-1 overflow-y-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 sticky top-0">
-                  <tr>
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Order ID</th>
-                    <th className="px-3 py-2">Tx Ref</th>
-                    <th className="px-3 py-2 text-right">Gross</th>
-                    <th className="px-3 py-2 text-right">Fee</th>
-                    <th className="px-3 py-2 text-right">Net</th>
-                    <th className="px-3 py-2">Match Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {isLoadingLines ? (
-                    <tr>
-                      <td colSpan={7} className="px-3 py-6 text-center text-ink-2">
-                        Loading lines...
-                      </td>
-                    </tr>
-                  ) : batchLines.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-3 py-6 text-center text-ink-2">
-                        No lines found in batch.
-                      </td>
-                    </tr>
-                  ) : (
-                    batchLines.map((line) => (
-                      <tr key={line.lineNumber} className="hover:bg-paper-2/50 text-xs">
-                        <td className="px-3 py-2 font-mono">{line.lineNumber}</td>
-                        <td className="px-3 py-2 font-medium">{line.orderId}</td>
-                        <td className="px-3 py-2 font-mono text-ink-2">{line.transactionRef}</td>
-                        <td className="px-3 py-2 text-right">{formatVnd(line.grossAmountVnd)}</td>
-                        <td className="px-3 py-2 text-right text-ink-2">{formatVnd(line.feeAmountVnd)}</td>
-                        <td className="px-3 py-2 text-right font-medium">{formatVnd(line.netAmountVnd)}</td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                              line.matchStatus === 'MATCHED' || line.matchStatus === 'RESOLVED'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : line.matchStatus === 'DISCREPANCY_OPEN'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-paper-3 text-ink-2'
-                            }`}
-                          >
-                            {line.matchStatus}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedBatch(null)}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <FinanceLinesDialog
+          batch={selectedBatch}
+          lines={batchLines}
+          isLoading={isLoadingLines}
+          onClose={() => setSelectedBatch(null)}
+        />
       )}
-
       {resolvingCase && (
         <FinanceCaseDialog
           key={resolvingCase.caseId}

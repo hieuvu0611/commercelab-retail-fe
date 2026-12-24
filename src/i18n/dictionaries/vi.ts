@@ -1,5 +1,12 @@
 import type { MessageKey } from './en'
 
+import { sharedVi } from './admin/shared'
+import { salesVi } from './admin/sales'
+import { warehouseVi } from './admin/warehouse'
+import { catalogVi } from './admin/catalog'
+import { financeVi } from './admin/finance'
+import { accessVi } from './admin/access'
+
 export const vi: Record<MessageKey, string> = {
   'common.skipToContent': 'Chuyển tới nội dung chính',
   'common.language': 'Ngôn ngữ',
@@ -76,6 +83,8 @@ export const vi: Record<MessageKey, string> = {
   'approvals.status.APPROVED': 'Đã duyệt',
   'approvals.status.EXECUTED': 'Đã thực hiện',
   'approvals.status.REJECTED': 'Đã từ chối',
+  'approvals.type.REFUND': 'Hoàn tiền',
+  'approvals.type.STOCK_ADJUSTMENT': 'Điều chỉnh tồn kho',
   'approvals.type.RETURN_REFUND': 'Hoàn tiền trả hàng',
   'approvals.type.EXCEPTION_REFUND': 'Hoàn tiền ngoại lệ',
   'approvals.loadError': 'Không thể tải danh sách phê duyệt.',
@@ -85,7 +94,7 @@ export const vi: Record<MessageKey, string> = {
   'approvals.reference': 'Mã tham chiếu:',
   'approvals.amount': 'Số tiền / Số lượng:',
   'approvals.units': '{count} sản phẩm',
-  'approvals.maker': 'Người yêu cầu (Maker):',
+  'approvals.maker': 'Người yêu cầu:',
   'approvals.reason': 'Lý do yêu cầu:',
   'approvals.self.title': 'Cần người thứ hai duyệt:',
   'approvals.self.body':
@@ -144,13 +153,13 @@ export const vi: Record<MessageKey, string> = {
   'cases.dialog.saving': 'Đang lưu…',
   'cases.resolveDialog.title': 'Đóng Hồ sơ Ngoại lệ (Kèm Bằng chứng)',
   'cases.resolveDialog.body':
-    'Mục 17 quy định: Hồ sơ không bao giờ tự đóng bằng timeout. Bắt buộc cung cấp tài liệu hoặc chứng từ giải quyết cho {id}.',
+    'Hồ sơ không bao giờ tự đóng bằng timeout. Bắt buộc cung cấp tài liệu hoặc chứng từ giải quyết cho {id}.',
   'cases.resolveDialog.urlLabel': 'URL Chứng từ / Biên bản (S3 Link):',
   'cases.resolveDialog.urlPlaceholder': 'https://s3.ap-southeast-1.amazonaws.com/.../bien-ban.pdf',
   'cases.resolveDialog.noteLabel': 'Kết luận giải quyết vụ việc:',
   'cases.resolveDialog.notePlaceholder': 'Nhập giải trình chi tiết về cách khắc phục sự cố…',
   'cases.resolveDialog.confirm': 'Xác nhận giải quyết',
-  'cases.resolved': 'Hồ sơ {id} đã được đóng với bằng chứng xác thực thành công (Mục 17).',
+  'cases.resolved': 'Hồ sơ {id} đã được đóng với bằng chứng xác thực thành công.',
   'cases.resolveFailed': 'Không thể đóng hồ sơ ngoại lệ.',
 
   'account.sectionsLabel': 'Mục tài khoản',
@@ -239,9 +248,9 @@ export const vi: Record<MessageKey, string> = {
   'admin.nav.link.approvals': 'Phê duyệt',
   'admin.nav.link.staffUsers': 'Nhân sự',
 
-  'admin.dashboard.title': 'Báo cáo Quản trị Điều hành (Executive Dashboard)',
+  'admin.dashboard.title': 'Báo cáo Quản trị Điều hành',
   'admin.dashboard.subtitle':
-    'Tổng hợp dữ liệu tập trung về Tiền - Hàng - Đơn - Giao vận và Tuổi thọ sự cố ngoại lệ theo Mục 18.',
+    'Tổng hợp dữ liệu tập trung về Tiền - Hàng - Đơn - Giao vận và Tuổi thọ sự cố ngoại lệ.',
   'admin.dashboard.period.today': 'Hôm nay',
   'admin.dashboard.period.7d': '7 Ngày',
   'admin.dashboard.period.30d': '30 Ngày',
@@ -253,7 +262,7 @@ export const vi: Record<MessageKey, string> = {
   'admin.dashboard.updatedAtLabel': 'Cập nhật lúc:',
   'admin.dashboard.loadError': 'Không thể tải số liệu báo cáo điều hành.',
   'admin.dashboard.loading': 'Đang nạp số liệu báo cáo...',
-  'admin.dashboard.kpi.netCollection': 'Thực thu ròng (Net Collection)',
+  'admin.dashboard.kpi.netCollection': 'Thực thu ròng',
   'admin.dashboard.kpi.collected': 'Thu',
   'admin.dashboard.kpi.refunded': 'Hoàn',
   'admin.dashboard.kpi.confirmationRate': 'Tỷ lệ xác nhận đơn',
@@ -264,7 +273,7 @@ export const vi: Record<MessageKey, string> = {
   'admin.dashboard.kpi.noParcelsDue': 'Không có kiện đến hạn',
   'admin.dashboard.kpi.onTimeDelivery': 'Tỷ lệ giao đúng hẹn',
   'admin.dashboard.kpi.warehouseDeliveryNote': 'Vận hành giao vận bưu phẩm WH-HCM-01',
-  'admin.dashboard.caseAging.title': 'Tuổi thọ Sự cố Ngoại lệ (Case Aging - Mục 17)',
+  'admin.dashboard.caseAging.title': 'Thời gian tồn đọng của hồ sơ ngoại lệ',
   'admin.dashboard.caseAging.openCount': '{count} vụ việc đang mở',
   'admin.dashboard.caseAging.under2h': '< 2 Giờ',
   'admin.dashboard.caseAging.between2And24h': '2 - 24 Giờ',
@@ -508,4 +517,10 @@ export const vi: Record<MessageKey, string> = {
   'reliability.scenario.broker-outage.name': 'Mất message broker',
   'reliability.scenario.broker-outage.description':
     'Broker dừng rồi chạy lại. Hệ thống phải phục hồi.',
+  ...sharedVi,
+  ...salesVi,
+  ...warehouseVi,
+  ...catalogVi,
+  ...financeVi,
+  ...accessVi,
 }

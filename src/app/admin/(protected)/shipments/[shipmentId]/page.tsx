@@ -11,7 +11,6 @@ export default async function AdminShipmentPage({
   const { shipmentId } = await params
   return (
     <section className="max-w-[64rem]">
-      <h1 className="text-3xl">Shipment</h1>
       <ShipmentAdminDetail shipmentId={shipmentId} />
     </section>
   )

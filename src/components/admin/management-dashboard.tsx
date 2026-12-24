@@ -25,8 +25,9 @@ import { cn } from '@/utils/tw-merge'
 import { StaffOnly } from './staff-only'
 
 export function ManagementDashboard() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={METRICS_ROLES} what="view management metrics">
+    <StaffOnly role={METRICS_ROLES} what={t('admin.metrics.what')}>
       <ManagementDashboardView />
     </StaffOnly>
   )

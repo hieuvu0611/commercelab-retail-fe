@@ -12,32 +12,45 @@ import {
   receiveTransfer,
   TRANSFERS_KEY,
   type TransferReceiveLine,
+  type TransferStatus,
   type WarehouseTransfer,
 } from '@/inventory/transfers-api'
 import { warehousesInScope } from '@/inventory/scope'
 import { WAREHOUSES } from '@/configs/roles'
 import { ApiError } from '@/services/api/api-error'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useI18n, type MessageKey } from '@/i18n'
 import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
+import { StatusBadge, type StatusTone } from './status-badge'
 
-const STATUS_STYLE: Record<string, string> = {
-  DRAFT: 'bg-paper-2 text-ink-2',
-  IN_TRANSIT: 'bg-amber-100 text-amber-800',
-  RECEIVED: 'bg-emerald-100 text-emerald-800',
-  RECEIVED_WITH_DISCREPANCY: 'bg-rose-100 text-rose-800',
-  CANCELLED: 'bg-paper-2 text-muted',
+const STATUS_KEYS: Record<TransferStatus, MessageKey> = {
+  DRAFT: 'admin.trf.status.DRAFT',
+  IN_TRANSIT: 'admin.trf.status.IN_TRANSIT',
+  RECEIVED: 'admin.trf.status.RECEIVED',
+  RECEIVED_WITH_DISCREPANCY: 'admin.trf.status.RECEIVED_WITH_DISCREPANCY',
+  CANCELLED: 'admin.trf.status.CANCELLED',
+}
+
+const STATUS_TONES: Record<TransferStatus, StatusTone> = {
+  DRAFT: 'neutral',
+  IN_TRANSIT: 'warning',
+  RECEIVED: 'success',
+  RECEIVED_WITH_DISCREPANCY: 'danger',
+  CANCELLED: 'neutral',
 }
 
 export function TransfersAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={WAREHOUSE_ROLES} what="manage inter-warehouse transfers">
+    <StaffOnly role={WAREHOUSE_ROLES} what={t('admin.trf.what')}>
       <TransfersPanel />
     </StaffOnly>
   )
 }
 
 function TransfersPanel() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const scopedWarehouses = warehousesInScope(session?.user?.warehouseScopes ?? [])
@@ -48,7 +61,8 @@ function TransfersPanel() {
   )
   const [skuId, setSkuId] = useState('SKU-BALO-BLACK-20L')
   const [quantity, setQuantity] = useState('4')
-  const [notes, setNotes] = useState('Stock rebalancing between HCM and HN')
+  const [editedNotes, setNotes] = useState<string>()
+  const notes = editedNotes ?? t('admin.trf.defaultNotes')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [receiving, setReceiving] = useState<WarehouseTransfer | null>(null)
@@ -73,20 +87,26 @@ function TransfersPanel() {
       }),
     onSuccess: (created) => {
       setErrorMsg(null)
-      setNotice(`Transfer ${created.transferId} created (${created.fromWarehouseId} -> ${created.toWarehouseId}).`)
+      setNotice(
+        t('admin.trf.created', {
+          id: created.transferId,
+          from: created.fromWarehouseId,
+          to: created.toWarehouseId,
+        })
+      )
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : 'Failed to create transfer'),
+    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.createFailed')),
   })
 
   const dispatchMut = useMutation({
     mutationFn: (id: string) => dispatchTransfer(id),
     onSuccess: (trf) => {
       setErrorMsg(null)
-      setNotice(`Transfer ${trf.transferId} dispatched: goods are now IN_TRANSIT and unsellable at both warehouses.`)
+      setNotice(t('admin.trf.dispatched', { id: trf.transferId }))
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : 'Failed to dispatch transfer'),
+    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.dispatchFailed')),
   })
 
   const receiveMut = useMutation({
@@ -96,15 +116,18 @@ function TransfersPanel() {
       setErrorMsg(null)
       setReceiving(null)
       if (trf.status === 'RECEIVED_WITH_DISCREPANCY') {
+        const discrepancy = t('admin.trf.discrepancy', { id: trf.transferId })
         setNotice(
-          `Transfer ${trf.transferId} received with discrepancy.${trf.exceptionCaseId ? ` Exception case ${trf.exceptionCaseId} opened.` : ''}`
+          trf.exceptionCaseId
+            ? `${discrepancy} ${t('admin.trf.caseOpened', { id: trf.exceptionCaseId })}`
+            : discrepancy
         )
       } else {
-        setNotice(`Transfer ${trf.transferId} received cleanly into destination stock.`)
+        setNotice(t('admin.trf.receivedClean', { id: trf.transferId }))
       }
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : 'Failed to receive transfer'),
+    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.receiveFailed')),
   })
 
   const openReceiveModal = (trf: WarehouseTransfer) => {
@@ -124,10 +147,8 @@ function TransfersPanel() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-ink">Inter-Warehouse Stock Transfers</h2>
-        <p className="mt-1 text-sm text-ink-2">
-          Move goods between <strong>WH-HCM-01</strong> and <strong>WH-HN-01</strong>. Goods in transit cannot be sold at either warehouse, and any shortage or damage on receipt automatically opens an exception case.
-        </p>
+        <h2 className="text-2xl font-bold text-ink">{t('admin.trf.title')}</h2>
+        <p className="mt-1 max-w-[70ch] text-sm text-ink-2">{t('admin.trf.intro')}</p>
       </div>
 
       {errorMsg && <FormAlert message={errorMsg} />}
@@ -146,14 +167,13 @@ function TransfersPanel() {
         }}
         className="rounded-card border border-rule bg-paper p-5 space-y-4"
       >
-        <h3 className="font-label text-base font-semibold text-ink">Create New Transfer</h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <h3 className="font-label text-base font-semibold text-ink">{t('admin.trf.createTitle')}</h3>
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-4">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-label text-ink">From Warehouse</span>
+            <span className="font-label text-ink">{t('admin.trf.from')}</span>
             <select
               value={fromWh}
               onChange={(e) => setFromWh(e.target.value)}
-              className="h-10 rounded border border-rule-2 bg-paper px-3 text-ink"
             >
               {(hasAll ? WAREHOUSES : scopedWarehouses).map((w) => (
                 <option key={w} value={w}>{w}</option>
@@ -162,11 +182,10 @@ function TransfersPanel() {
           </label>
 
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-label text-ink">To Warehouse</span>
+            <span className="font-label text-ink">{t('admin.trf.to')}</span>
             <select
               value={toWh}
               onChange={(e) => setToWh(e.target.value)}
-              className="h-10 rounded border border-rule-2 bg-paper px-3 text-ink"
             >
               {WAREHOUSES.map((w) => (
                 <option key={w} value={w}>{w}</option>
@@ -175,45 +194,42 @@ function TransfersPanel() {
           </label>
 
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-label text-ink">SKU ID</span>
+            <span className="font-label text-ink">{t('admin.trf.skuId')}</span>
             <input
               type="text"
               value={skuId}
               onChange={(e) => setSkuId(e.target.value)}
               required
-              className="h-10 rounded border border-rule-2 bg-paper px-3 text-ink"
             />
           </label>
 
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-label text-ink">Quantity</span>
+            <span className="font-label text-ink">{t('admin.inv.quantity')}</span>
             <input
               type="number"
               min={1}
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               required
-              className="h-10 rounded border border-rule-2 bg-paper px-3 text-ink"
             />
           </label>
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="flex-1 min-w-[16rem] flex flex-col gap-1 text-sm">
-            <span className="font-label text-ink">Notes</span>
+            <span className="font-label text-ink">{t('admin.inv.notes')}</span>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="h-10 rounded border border-rule-2 bg-paper px-3 text-ink"
             />
           </label>
           <button
             type="submit"
             disabled={createMut.isPending || fromWh === toWh}
-            className="btn btn-primary h-10"
+            className="btn btn-primary"
           >
-            {createMut.isPending ? 'Creating...' : 'Create Draft Transfer'}
+            {createMut.isPending ? t('admin.trf.creating') : t('admin.trf.createDraft')}
           </button>
         </div>
       </form>
@@ -221,19 +237,19 @@ function TransfersPanel() {
       {/* Transfers List */}
       <div className="rounded-card border border-rule bg-paper overflow-x-auto">
         {transfersQuery.isLoading ? (
-          <p className="p-6 text-sm text-ink-2">Loading transfers...</p>
+          <p className="p-6 text-sm text-ink-2">{t('admin.trf.loading')}</p>
         ) : (transfersQuery.data?.items ?? []).length === 0 ? (
-          <p className="p-6 text-sm text-ink-2">No inter-warehouse transfers recorded yet.</p>
+          <p className="p-6 text-sm text-ink-2">{t('admin.trf.empty')}</p>
         ) : (
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-rule bg-paper-2 text-xs text-ink-2">
-                <th className="px-4 py-3">Transfer ID</th>
-                <th className="px-4 py-3">Route</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Case</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t('admin.trf.id')}</th>
+                <th className="px-4 py-3">{t('admin.trf.route')}</th>
+                <th className="px-4 py-3">{t('admin.trf.items')}</th>
+                <th className="px-4 py-3">{t('admin.inv.status')}</th>
+                <th className="px-4 py-3">{t('admin.trf.case')}</th>
+                <th className="px-4 py-3 text-right">{t('admin.inv.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -253,19 +269,21 @@ function TransfersPanel() {
                     <td className="px-4 py-3 text-ink-2">
                       {trf.items.map((it) => (
                         <div key={it.skuId}>
-                          {it.skuId} &times; {it.quantity}
+                          {it.skuId} &times; {it.quantity.toLocaleString(locale)}
                           {trf.status.startsWith('RECEIVED') && (
                             <span className="ml-2 text-xs text-muted">
-                              (good {it.receivedGoodQty}, damaged {it.damagedQty}, missing {it.missingQty})
+                              {t('admin.trf.receivedBreakdown', {
+                                good: it.receivedGoodQty.toLocaleString(locale),
+                                damaged: it.damagedQty.toLocaleString(locale),
+                                missing: it.missingQty.toLocaleString(locale),
+                              })}
                             </span>
                           )}
                         </div>
                       ))}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[trf.status] ?? 'bg-paper-2'}`}>
-                        {trf.status}
-                      </span>
+                      <StatusBadge tone={STATUS_TONES[trf.status]}>{t(STATUS_KEYS[trf.status])}</StatusBadge>
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {trf.exceptionCaseId ? (
@@ -282,18 +300,18 @@ function TransfersPanel() {
                           type="button"
                           onClick={() => dispatchMut.mutate(trf.transferId)}
                           disabled={dispatchMut.isPending}
-                          className="btn btn-secondary px-3 py-1 text-xs"
+                          className="btn-row"
                         >
-                          Dispatch (In Transit)
+                          {t('admin.trf.dispatch')}
                         </button>
                       )}
                       {canReceive && (
                         <button
                           type="button"
                           onClick={() => openReceiveModal(trf)}
-                          className="btn btn-primary px-3 py-1 text-xs"
+                          className="btn-row"
                         >
-                          Receive &amp; QC
+                          {t('admin.trf.receive')}
                         </button>
                       )}
                     </td>
@@ -309,13 +327,17 @@ function TransfersPanel() {
 
       {/* Receive & QC Modal */}
       {receiving && (
-        <div role="dialog" aria-label="Receive transfer QC" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-label={t('admin.trf.dialogLabel')} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div className="w-full max-w-lg rounded-card border border-rule bg-paper p-6 space-y-4 shadow-xl">
             <h3 className="text-lg font-bold text-ink">
-              Receive &amp; QC Transfer {receiving.transferId} ({receiving.fromWarehouseId} &rarr; {receiving.toWarehouseId})
+              {t('admin.trf.dialogTitle', {
+                id: receiving.transferId,
+                from: receiving.fromWarehouseId,
+                to: receiving.toWarehouseId,
+              })}
             </h3>
             <p className="text-xs text-ink-2">
-              Good + Damaged + Missing must equal dispatched quantity. Any missing or damaged units will open an exception case instead of altering the count.
+              {t('admin.trf.dialogHint')}
             </p>
             <div className="space-y-3">
               {receiving.items.map((it) => {
@@ -334,40 +356,40 @@ function TransfersPanel() {
                 return (
                   <div key={it.skuId} className="rounded border border-rule p-3 space-y-2 text-sm">
                     <div className="font-semibold text-ink">
-                      {it.skuId} (Dispatched: {it.quantity})
+                      {t('admin.trf.lineTitle', { sku: it.skuId, qty: it.quantity.toLocaleString(locale) })}
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <label className="text-xs">
-                        Good
+                        {t('admin.trf.good')}
                         <input
                           type="number"
                           min={0}
                           max={it.quantity}
                           value={line.receivedGoodQty}
                           onChange={(e) => updateField('receivedGoodQty', Number(e.target.value))}
-                          className="mt-1 w-full rounded border border-rule-2 px-2 py-1"
+                          className="mt-1 w-full"
                         />
                       </label>
                       <label className="text-xs">
-                        Damaged
+                        {t('admin.trf.damaged')}
                         <input
                           type="number"
                           min={0}
                           max={it.quantity}
                           value={line.damagedQty}
                           onChange={(e) => updateField('damagedQty', Number(e.target.value))}
-                          className="mt-1 w-full rounded border border-rule-2 px-2 py-1"
+                          className="mt-1 w-full"
                         />
                       </label>
                       <label className="text-xs">
-                        Missing
+                        {t('admin.trf.missing')}
                         <input
                           type="number"
                           min={0}
                           max={it.quantity}
                           value={line.missingQty}
                           onChange={(e) => updateField('missingQty', Number(e.target.value))}
-                          className="mt-1 w-full rounded border border-rule-2 px-2 py-1"
+                          className="mt-1 w-full"
                         />
                       </label>
                     </div>
@@ -379,9 +401,9 @@ function TransfersPanel() {
               <button
                 type="button"
                 onClick={() => setReceiving(null)}
-                className="btn btn-secondary px-4 py-1.5 text-sm"
+                className="btn btn-secondary"
               >
-                Cancel
+                {t('admin.panel.cancel')}
               </button>
               <button
                 type="button"
@@ -392,9 +414,9 @@ function TransfersPanel() {
                     lines: Object.values(receiveLines),
                   })
                 }
-                className="btn btn-primary px-4 py-1.5 text-sm"
+                className="btn btn-primary"
               >
-                {receiveMut.isPending ? 'Recording...' : 'Confirm Receipt & QC'}
+                {receiveMut.isPending ? t('admin.trf.recording') : t('admin.trf.confirm')}
               </button>
             </div>
           </div>

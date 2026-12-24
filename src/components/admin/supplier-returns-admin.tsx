@@ -12,19 +12,31 @@ import {
 } from '@/procurement/procurement-api'
 import type { SupplierReturn } from '@/types/procurement'
 import { WAREHOUSES } from '@/configs/roles'
+import { useI18n, type MessageKey } from '@/i18n'
 import { InventoryNav } from './inventory-nav'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 
+const STATUS_KEYS: Record<SupplierReturn['status'], MessageKey> = {
+  DRAFT: 'admin.rtv.status.DRAFT',
+  DISPATCHED: 'admin.rtv.status.DISPATCHED',
+  COMPLETED: 'admin.rtv.status.COMPLETED',
+  CANCELLED: 'admin.rtv.status.CANCELLED',
+}
+
 export function SupplierReturnsAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={WAREHOUSE_OPS_ROLES} what="manage supplier returns">
+    <StaffOnly role={WAREHOUSE_OPS_ROLES} what={t('admin.rtv.what')}>
       <SupplierReturnsAdminView />
     </StaffOnly>
   )
 }
 
 function SupplierReturnsAdminView() {
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [dispatchReturnItem, setDispatchReturnItem] = useState<SupplierReturn | null>(null)
@@ -33,7 +45,8 @@ function SupplierReturnsAdminView() {
   const [warehouseId, setWarehouseId] = useState(WAREHOUSES[0] || 'WH-HCM-01')
   const [skuId, setSkuId] = useState('SKU-BACKPACK-BLK')
   const [quantity, setQuantity] = useState(5)
-  const [reason, setReason] = useState('Damaged on delivery (inbound QC reject)')
+  const [editedReason, setReason] = useState<string>()
+  const reason = editedReason ?? t('admin.rtv.defaultReason')
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState('')
 
@@ -56,7 +69,7 @@ function SupplierReturnsAdminView() {
       setNotes('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to create return record'
+      const msg = err instanceof Error ? err.message : t('admin.rtv.createFailed')
       setFormError(msg)
     },
   })
@@ -70,7 +83,7 @@ function SupplierReturnsAdminView() {
       setTrackingNumber('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to dispatch return'
+      const msg = err instanceof Error ? err.message : t('admin.rtv.dispatchFailed')
       setFormError(msg)
     },
   })
@@ -79,11 +92,11 @@ function SupplierReturnsAdminView() {
     e.preventDefault()
     setFormError('')
     if (!supplierId) {
-      setFormError('Please select a supplier')
+      setFormError(t('admin.rtv.selectSupplierError'))
       return
     }
     if (!skuId.trim() || quantity <= 0) {
-      setFormError('Valid SKU and quantity > 0 are required')
+      setFormError(t('admin.rtv.invalidLine'))
       return
     }
 
@@ -111,36 +124,31 @@ function SupplierReturnsAdminView() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-ink">Supplier Returns (RTV)</h1>
-          <p className="text-sm text-ink-2 mt-1">
-            Manage returns to vendor for damaged and unsellable inventory.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setShowCreateModal(true)
-            if (suppliers.length > 0 && !supplierId) {
-              setSupplierId(suppliers[0].supplierId)
-            }
-          }}
-          className="rounded-button bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          + Create Supplier Return
-        </button>
-      </div>
+      <PageHeader
+        title={t('admin.rtv.title')}
+        intro={t('admin.rtv.intro')}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setShowCreateModal(true)
+              if (suppliers.length > 0 && !supplierId) {
+                setSupplierId(suppliers[0].supplierId)
+              }
+            }}
+            className="btn btn-primary"
+          >
+            {t('admin.rtv.create')}
+          </button>
+        }
+      />
 
       <InventoryNav />
 
       {/* Return to vendor policy alert */}
-      <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-        <div className="font-semibold">Return to vendor: accounting rule</div>
-        <div>
-          Returning unsellable damaged goods reduces <code className="rounded bg-blue-100 px-1 py-0.5">OnHand -= qty</code> and <code className="rounded bg-blue-100 px-1 py-0.5">Unsellable -= qty</code>.
-          Customer-facing <code className="rounded bg-blue-100 px-1 py-0.5">Available</code> remains strictly unaffected.
-        </div>
+      <div className="rounded-card border border-rule bg-paper-2 p-4 text-sm text-ink-2 space-y-1">
+        <div className="font-semibold text-ink">{t('admin.rtv.ruleTitle')}</div>
+        <div>{t('admin.rtv.rule')}</div>
       </div>
 
       {/* Create Modal */}
@@ -148,32 +156,32 @@ function SupplierReturnsAdminView() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div className="w-full max-w-lg rounded-card border border-rule bg-paper p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-rule pb-3">
-              <h3 className="font-heading text-lg font-bold text-ink">New Supplier Return Dossier</h3>
+              <h3 className="font-heading text-lg font-bold text-ink">{t('admin.rtv.newTitle')}</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="text-ink-2 hover:text-ink text-sm font-semibold"
+                className="btn-row"
               >
-                ✕ Close
+                {t('admin.inv.close')}
               </button>
             </div>
 
             {formError && (
-              <div className="rounded-card border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <div className="rounded-card border border-error bg-error-soft p-3 text-xs text-error">
                 {formError}
               </div>
             )}
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateSubmit} className="space-y-4 text-sm">
               <div>
-                <label className="block font-semibold text-ink mb-1">Target Supplier</label>
+                <label className="block font-semibold text-ink mb-1">{t('admin.rtv.targetSupplier')}</label>
                 <select
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
-                  className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
+                  className="w-full"
                   required
                 >
-                  <option value="">Select Supplier...</option>
+                  <option value="">{t('admin.rtv.selectSupplier')}</option>
                   {suppliers.map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
                       {s.name} ({s.code})
@@ -183,11 +191,11 @@ function SupplierReturnsAdminView() {
               </div>
 
               <div>
-                <label className="block font-semibold text-ink mb-1">Warehouse</label>
+                <label className="block font-semibold text-ink mb-1">{t('admin.inv.warehouse')}</label>
                 <select
                   value={warehouseId}
                   onChange={(e) => setWarehouseId(e.target.value)}
-                  className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
+                  className="w-full"
                 >
                   {WAREHOUSES.map((wh) => (
                     <option key={wh} value={wh}>
@@ -199,49 +207,49 @@ function SupplierReturnsAdminView() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-ink mb-1">SKU</label>
+                  <label className="block font-semibold text-ink mb-1">{t('admin.inv.sku')}</label>
                   <input
                     type="text"
                     value={skuId}
                     onChange={(e) => setSkuId(e.target.value)}
-                    className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink font-mono"
+                    className="w-full font-mono"
                     placeholder="SKU-BACKPACK-BLK"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-ink mb-1">Return Quantity</label>
+                  <label className="block font-semibold text-ink mb-1">{t('admin.rtv.quantity')}</label>
                   <input
                     type="number"
                     min="1"
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
-                    className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
+                    className="w-full"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-ink mb-1">Return Reason</label>
+                <label className="block font-semibold text-ink mb-1">{t('admin.rtv.reason')}</label>
                 <input
                   type="text"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
-                  placeholder="Defective stitching, zipper jammed"
+                  className="w-full"
+                  placeholder={t('admin.rtv.reasonPlaceholder')}
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-ink mb-1">Notes</label>
+                <label className="block font-semibold text-ink mb-1">{t('admin.inv.notes')}</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
-                  placeholder="Reference original PO / Inbound QC inspection"
+                  className="w-full"
+                  placeholder={t('admin.rtv.notesPlaceholder')}
                 />
               </div>
 
@@ -249,16 +257,16 @@ function SupplierReturnsAdminView() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-button border border-rule-2 bg-paper px-4 py-2 font-medium text-ink hover:bg-paper-2"
+                  className="btn btn-secondary"
                 >
-                  Cancel
+                  {t('admin.panel.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="rounded-button bg-accent px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-primary"
                 >
-                  {createMutation.isPending ? 'Saving...' : 'Create Return Record'}
+                  {createMutation.isPending ? t('admin.rtv.saving') : t('admin.rtv.submit')}
                 </button>
               </div>
             </form>
@@ -269,23 +277,27 @@ function SupplierReturnsAdminView() {
       {/* Dispatch Modal */}
       {dispatchReturnItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-          <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-xl space-y-4 text-xs">
+          <div className="w-full max-w-md rounded-card border border-rule bg-paper p-6 shadow-xl space-y-4 text-sm">
             <h3 className="font-heading text-lg font-bold text-ink">
-              Dispatch Return: {dispatchReturnItem.returnId}
+              {t('admin.rtv.dispatchTitle', { id: dispatchReturnItem.returnId })}
             </h3>
             <p className="text-ink-2">
-              Confirm physical dispatch to {dispatchReturnItem.supplierName || dispatchReturnItem.supplierId}.
-              This deducts {(dispatchReturnItem.lines ?? []).reduce((s, l) => s + l.quantity, 0)} units from Unsellable stock.
+              {t('admin.rtv.dispatchText', {
+                supplier: dispatchReturnItem.supplierName || dispatchReturnItem.supplierId,
+                qty: (dispatchReturnItem.lines ?? [])
+                  .reduce((s, l) => s + l.quantity, 0)
+                  .toLocaleString(locale),
+              })}
             </p>
 
             <div>
-              <label className="block font-semibold text-ink mb-1">Carrier Tracking Number (Optional)</label>
+              <label className="block font-semibold text-ink mb-1">{t('admin.rtv.trackingLabel')}</label>
               <input
                 type="text"
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value)}
                 placeholder="VNPOST-RTV-987654"
-                className="w-full rounded border border-rule-2 bg-paper px-3 py-2 text-ink"
+                className="w-full"
               />
             </div>
 
@@ -293,17 +305,17 @@ function SupplierReturnsAdminView() {
               <button
                 type="button"
                 onClick={() => setDispatchReturnItem(null)}
-                className="rounded-button border border-rule-2 bg-paper px-4 py-2 font-medium text-ink hover:bg-paper-2"
+                className="btn btn-secondary"
               >
-                Cancel
+                {t('admin.panel.cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDispatch}
                 disabled={dispatchMutation.isPending}
-                className="rounded-button bg-accent px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="btn btn-primary"
               >
-                {dispatchMutation.isPending ? 'Dispatching...' : 'Confirm Dispatch'}
+                {dispatchMutation.isPending ? t('admin.rtv.dispatching') : t('admin.rtv.confirmDispatch')}
               </button>
             </div>
           </div>
@@ -312,23 +324,23 @@ function SupplierReturnsAdminView() {
 
       {/* Returns List */}
       <div className="rounded-card border border-rule bg-paper p-5 space-y-4">
-        <h2 className="font-heading text-lg font-semibold text-ink">Supplier Return Dossiers</h2>
+        <h2 className="font-heading text-lg font-semibold text-ink">{t('admin.rtv.list')}</h2>
         {loadingReturns ? (
-          <p className="text-sm text-ink-2">Loading supplier returns...</p>
+          <p className="text-sm text-ink-2">{t('admin.rtv.loading')}</p>
         ) : returns.length === 0 ? (
-          <p className="text-sm text-ink-2">No supplier returns created yet.</p>
+          <p className="text-sm text-ink-2">{t('admin.rtv.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
-                  <th className="px-3 py-2.5">Return ID</th>
-                  <th className="px-3 py-2.5">Supplier</th>
-                  <th className="px-3 py-2.5">Warehouse</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Returned SKUs</th>
-                  <th className="px-3 py-2.5">Tracking #</th>
-                  <th className="px-3 py-2.5 text-right">Action</th>
+                  <th className="px-3 py-2.5">{t('admin.rtv.id')}</th>
+                  <th className="px-3 py-2.5">{t('admin.rtv.supplier')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.warehouse')}</th>
+                  <th className="px-3 py-2.5">{t('admin.inv.status')}</th>
+                  <th className="px-3 py-2.5">{t('admin.rtv.skus')}</th>
+                  <th className="px-3 py-2.5">{t('admin.rtv.tracking')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('admin.inv.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
@@ -338,15 +350,9 @@ function SupplierReturnsAdminView() {
                     <td className="px-3 py-2.5 text-ink">{ret.supplierName || ret.supplierId}</td>
                     <td className="px-3 py-2.5 text-ink-2">{ret.warehouseId}</td>
                     <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          ret.status === 'DISPATCHED'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {ret.status}
-                      </span>
+                      <StatusBadge tone={ret.status === 'DISPATCHED' ? 'success' : 'warning'}>
+                        {t(STATUS_KEYS[ret.status])}
+                      </StatusBadge>
                     </td>
                     <td className="px-3 py-2.5 text-xs text-ink-2">
                       {(ret.lines ?? []).map((l) => (
@@ -363,9 +369,9 @@ function SupplierReturnsAdminView() {
                         <button
                           type="button"
                           onClick={() => setDispatchReturnItem(ret)}
-                          className="rounded border border-rule-2 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-paper-3"
+                          className="btn-row"
                         >
-                          Dispatch Return
+                          {t('admin.rtv.dispatch')}
                         </button>
                       )}
                     </td>

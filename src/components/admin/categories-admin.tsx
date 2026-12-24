@@ -13,11 +13,14 @@ import {
 import { flattenTree, subtreeIds } from '@/catalog/category-tree'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import type { CategoryNode } from '@/types/catalog'
 import { AdminPanel } from './admin-panel'
 import { catalogFailureMessage } from './catalog-errors'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 
 const MAX_DEPTH = 3
 const QUERY_KEY = ['admin-categories']
@@ -44,13 +47,14 @@ function ParentSelect({
   error?: string
   onChange: (value: string) => void
 }) {
+  const { t } = useI18n()
   const options = flattenTree(tree).filter(
     (node) => node.depth < MAX_DEPTH && !exclude?.has(node.id)
   )
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="parent-category" className="font-label text-sm text-ink">
-        Parent category
+        {t('admin.catalog.categories.parent')}
       </label>
       <select
         id="parent-category"
@@ -59,7 +63,7 @@ function ParentSelect({
         onChange={(event) => onChange(event.target.value)}
         className="h-11 w-full border border-rule-2 bg-paper px-3 text-ink"
       >
-        <option value="">Top level</option>
+        <option value="">{t('admin.catalog.categories.topLevel')}</option>
         {options.map((node) => (
           <option key={node.id} value={node.id}>
             {`${'– '.repeat(node.depth - 1)}${node.name}`}
@@ -86,7 +90,9 @@ function CategoryPanel({
   onSubmit: (values: FormValues) => Promise<void>
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const node = panel.kind === 'create' ? null : panel.node
+  const nodeName = { name: node?.name ?? '' }
   const [values, setValues] = useState<FormValues>({
     name: panel.kind === 'rename' ? panel.node.name : '',
     parentId:
@@ -101,19 +107,21 @@ function CategoryPanel({
   const [formError, setFormError] = useState<string>()
 
   const titles = {
-    create: 'Add category',
-    rename: `Rename “${node?.name}”`,
-    move: `Move “${node?.name}”`,
-    toggle: node?.isActive ? `Deactivate “${node?.name}”` : `Activate “${node?.name}”`,
-    delete: `Delete “${node?.name}”`,
-  } as const
+    create: t('admin.catalog.categories.title.create'),
+    rename: t('admin.catalog.categories.title.rename', nodeName),
+    move: t('admin.catalog.categories.title.move', nodeName),
+    toggle: node?.isActive
+      ? t('admin.catalog.categories.title.deactivate', nodeName)
+      : t('admin.catalog.categories.title.activate', nodeName),
+    delete: t('admin.catalog.categories.title.delete', nodeName),
+  }
   const submitLabels = {
-    create: 'Create category',
-    rename: 'Save name',
-    move: 'Move category',
-    toggle: node?.isActive ? 'Deactivate' : 'Activate',
-    delete: 'Delete category',
-  } as const
+    create: t('admin.catalog.categories.submit.create'),
+    rename: t('admin.catalog.categories.submit.rename'),
+    move: t('admin.catalog.categories.submit.move'),
+    toggle: node?.isActive ? t('admin.catalog.deactivate') : t('admin.catalog.activate'),
+    delete: t('admin.catalog.categories.submit.delete'),
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -126,7 +134,7 @@ function CategoryPanel({
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
         setFieldErrors({ ...error.fieldErrors })
       } else {
-        setFormError(catalogFailureMessage(error))
+        setFormError(catalogFailureMessage(error, t))
       }
       setBusy(false)
     }
@@ -139,18 +147,18 @@ function CategoryPanel({
         {panel.kind === 'toggle' && (
           <p className="text-ink-2">
             {node?.isActive
-              ? 'Customers will no longer see this category in the shop menu.'
-              : 'Customers will see this category in the shop menu again.'}
+              ? t('admin.catalog.categories.hideWarning')
+              : t('admin.catalog.categories.showNotice')}
           </p>
         )}
         {panel.kind === 'delete' && (
           <p className="text-ink-2">
-            This cannot be undone. A category with subcategories or products cannot be deleted.
+            {t('admin.catalog.categories.deleteWarning')}
           </p>
         )}
         {(panel.kind === 'create' || panel.kind === 'rename') && (
           <TextField
-            label="Name"
+            label={t('admin.catalog.categories.name')}
             autoComplete="off"
             autoFocus
             value={values.name}
@@ -172,7 +180,7 @@ function CategoryPanel({
           disabled={busy}
           className={`btn self-start ${panel.kind === 'delete' ? 'btn-secondary text-error' : 'btn-primary'}`}
         >
-          {busy ? 'Saving…' : submitLabels[panel.kind]}
+          {busy ? t('admin.catalog.saving') : submitLabels[panel.kind]}
         </button>
       </form>
     </AdminPanel>
@@ -180,6 +188,7 @@ function CategoryPanel({
 }
 
 function Branch({ nodes, onAction }: { nodes: CategoryNode[]; onAction: (panel: Panel) => void }) {
+  const { t } = useI18n()
   return (
     <ul>
       {nodes.map((node) => (
@@ -191,32 +200,32 @@ function Branch({ nodes, onAction }: { nodes: CategoryNode[]; onAction: (panel: 
               {node.name}
             </span>
             <span className="text-sm text-muted">/{node.path}</span>
-            {!node.isActive && <span className="text-sm text-muted">Inactive</span>}
-            <span className="ml-auto flex flex-wrap gap-x-3">
+            {!node.isActive && <StatusBadge>{t('admin.catalog.inactive')}</StatusBadge>}
+            <span className="ml-auto flex flex-wrap gap-2 py-1">
               {node.depth < MAX_DEPTH && (
                 <ActionButton
-                  label="Add subcategory"
+                  label={t('admin.catalog.categories.action.addSub')}
                   name={node.name}
                   onClick={() => onAction({ kind: 'create', parent: node })}
                 />
               )}
               <ActionButton
-                label="Rename"
+                label={t('admin.catalog.categories.action.rename')}
                 name={node.name}
                 onClick={() => onAction({ kind: 'rename', node })}
               />
               <ActionButton
-                label="Move"
+                label={t('admin.catalog.categories.action.move')}
                 name={node.name}
                 onClick={() => onAction({ kind: 'move', node })}
               />
               <ActionButton
-                label={node.isActive ? 'Deactivate' : 'Activate'}
+                label={node.isActive ? t('admin.catalog.deactivate') : t('admin.catalog.activate')}
                 name={node.name}
                 onClick={() => onAction({ kind: 'toggle', node })}
               />
               <ActionButton
-                label="Delete"
+                label={t('admin.catalog.categories.action.delete')}
                 name={node.name}
                 danger
                 onClick={() => onAction({ kind: 'delete', node })}
@@ -250,7 +259,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       aria-label={`${label} ${name}`}
-      className={`font-label min-h-11 text-sm underline ${danger ? 'text-error' : 'text-ink'}`}
+      className={danger ? 'btn-row text-error' : 'btn-row'}
     >
       {label}
     </button>
@@ -258,14 +267,16 @@ function ActionButton({
 }
 
 export function CategoriesAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role="PRODUCT_STAFF" what="manage categories">
+    <StaffOnly role="PRODUCT_STAFF" what={t('admin.catalog.categories.what')}>
       <CategoryTree />
     </StaffOnly>
   )
 }
 
 function CategoryTree() {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [panel, setPanel] = useState<Panel | null>(null)
   const [notice, setNotice] = useState<string>()
@@ -289,18 +300,18 @@ function CategoryTree() {
     },
   })
 
-  const NOTICES = {
-    create: 'The category was created.',
-    rename: 'The category was renamed.',
-    move: 'The category was moved.',
-    toggle: 'The category was updated.',
-    delete: 'The category was deleted.',
-  } as const
+  const NOTICES: Record<Panel['kind'], MessageKey> = {
+    create: 'admin.catalog.categories.created',
+    rename: 'admin.catalog.categories.renamed',
+    move: 'admin.catalog.categories.moved',
+    toggle: 'admin.catalog.categories.updated',
+    delete: 'admin.catalog.categories.deleted',
+  }
 
   async function submit(values: FormValues) {
     if (!panel) return
     await run.mutateAsync({ current: panel, values })
-    setNotice(NOTICES[panel.kind])
+    setNotice(t(NOTICES[panel.kind]))
     setPanel(null)
     await queryClient.invalidateQueries({ queryKey: QUERY_KEY })
   }
@@ -311,14 +322,20 @@ function CategoryTree() {
   }
 
   return (
-    <div className="mt-6">
-      <button
-        type="button"
-        className="btn btn-primary"
-        onClick={() => open({ kind: 'create', parent: null })}
-      >
-        Add top-level category
-      </button>
+    <div>
+      <PageHeader
+        title={t('admin.catalog.categories.title')}
+        intro={t('admin.catalog.categories.intro')}
+        actions={
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => open({ kind: 'create', parent: null })}
+          >
+            {t('admin.catalog.categories.addTop')}
+          </button>
+        }
+      />
 
       {notice && (
         <p
@@ -341,13 +358,13 @@ function CategoryTree() {
 
       <div className="mt-8">
         {categories.isError ? (
-          <FormAlert message="We could not load the categories. Please reload the page." />
+          <FormAlert message={t('admin.catalog.categories.loadError')} />
         ) : !categories.data ? (
           <p role="status" className="text-ink-2">
-            Loading categories…
+            {t('admin.catalog.categories.loading')}
           </p>
         ) : categories.data.length === 0 ? (
-          <p className="text-ink-2">There are no categories yet. Add the first one.</p>
+          <p className="text-ink-2">{t('admin.catalog.categories.empty')}</p>
         ) : (
           <Branch nodes={categories.data} onAction={open} />
         )}

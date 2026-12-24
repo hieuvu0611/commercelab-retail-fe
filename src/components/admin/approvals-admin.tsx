@@ -14,11 +14,16 @@ import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import type { ApprovalRecord } from '@/types/returns'
 import { REFUND_PAY_ROLES } from './exceptional-refund-panel'
+import { PageHeader } from './page-header'
+import { useDateTime } from './sales-display'
 import { StaffOnly } from './staff-only'
+import { StatusBadge, type StatusTone } from './status-badge'
 
 const REQUEST_TYPE_KEYS: Partial<Record<string, MessageKey>> = {
   RETURN_REFUND: 'approvals.type.RETURN_REFUND',
   EXCEPTION_REFUND: 'approvals.type.EXCEPTION_REFUND',
+  REFUND: 'approvals.type.REFUND',
+  STOCK_ADJUSTMENT: 'approvals.type.STOCK_ADJUSTMENT',
 }
 
 const TAB_KEYS = {
@@ -36,6 +41,13 @@ const STATUS_KEYS: Record<ApprovalRecord['status'], MessageKey> = {
   REJECTED: 'approvals.status.REJECTED',
 }
 
+const STATUS_TONES: Record<ApprovalRecord['status'], StatusTone> = {
+  PENDING: 'warning',
+  APPROVED: 'success',
+  EXECUTED: 'success',
+  REJECTED: 'neutral',
+}
+
 function referenceHref(approval: ApprovalRecord): string | undefined {
   if (approval.requestType === 'RETURN_REFUND') return `/admin/returns/${encodeURIComponent(approval.referenceId || approval.rmaId)}`
   if (approval.orderId) return `/admin/orders/${encodeURIComponent(approval.orderId)}`
@@ -43,15 +55,17 @@ function referenceHref(approval: ApprovalRecord): string | undefined {
 }
 
 export function ApprovalsAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={APPROVAL_ROLES} what="review and manage approval requests">
+    <StaffOnly role={APPROVAL_ROLES} what={t('admin.sales.approvals.what')}>
       <ApprovalsAdminView />
     </StaffOnly>
   )
 }
 
 function ApprovalsAdminView() {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
+  const dateTime = useDateTime()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
@@ -92,12 +106,7 @@ function ApprovalsAdminView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-ink">{t('approvals.title')}</h1>
-        <p className="text-sm text-ink-2">
-          {t('approvals.intro')}
-        </p>
-      </div>
+      <PageHeader title={t('approvals.title')} intro={t('approvals.intro')} />
 
       {feedback && (
         <div
@@ -108,7 +117,7 @@ function ApprovalsAdminView() {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs text-ink-2 hover:text-ink hover:underline"
+            className="btn-row"
           >
             {t('approvals.close')}
           </button>
@@ -116,7 +125,7 @@ function ApprovalsAdminView() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-rule gap-6">
+      <div className="flex flex-wrap gap-6 border-b border-rule">
         {(['PENDING', 'APPROVED', 'EXECUTED', 'REJECTED', 'ALL'] as const).map((value) => (
           <button
             key={value}
@@ -157,23 +166,12 @@ function ApprovalsAdminView() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-ink">{app.id}</span>
-                    <span
-                      className={cn(
-                        'rounded-xs px-2 py-0.5 text-xs font-bold',
-                        app.status === 'PENDING' && 'bg-warn-soft text-warn',
-                        (app.status === 'APPROVED' || app.status === 'EXECUTED') && 'bg-ok-soft text-ok',
-                        app.status === 'REJECTED' && 'bg-paper-2 text-ink-2'
-                      )}
-                    >
-                      {t(STATUS_KEYS[app.status])}
-                    </span>
-                    <span className="rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink-2">
-                      {typeKey ? t(typeKey) : app.requestType}
-                    </span>
+                    <StatusBadge tone={STATUS_TONES[app.status]}>{t(STATUS_KEYS[app.status])}</StatusBadge>
+                    <StatusBadge>{typeKey ? t(typeKey) : app.requestType}</StatusBadge>
                   </div>
 
                   <span className="text-xs text-muted">
-                    {t('approvals.createdAt', { time: new Date(app.createdAt).toLocaleString(locale) })}
+                    {t('approvals.createdAt', { time: dateTime(app.createdAt) })}
                   </span>
                 </div>
 
@@ -209,7 +207,7 @@ function ApprovalsAdminView() {
                 {isSelfProposed && app.status === 'PENDING' && (
                   <div
                     data-testid="self-approval-warning"
-                    className="flex items-center gap-2 rounded-control border border-warn bg-warn-soft p-3 text-xs text-warn"
+                    className="flex items-center gap-2 rounded-control border border-warning bg-warning-soft p-3 text-xs text-warning"
                   >
                     <ShieldAlert className="size-4 shrink-0" />
                     <span>
@@ -224,7 +222,7 @@ function ApprovalsAdminView() {
                       type="button"
                       disabled={payMutation.isPending}
                       onClick={() => payMutation.mutate(app.referenceId || app.rmaId)}
-                      className="btn btn-primary text-xs px-4 py-1.5"
+                      className="btn btn-primary"
                     >
                       {t('approvals.pay')}
                     </button>
@@ -241,7 +239,7 @@ function ApprovalsAdminView() {
                         setSelectedApproval(app)
                         setDecisionAction('REJECT')
                       }}
-                      className="btn btn-secondary text-xs px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="btn btn-secondary"
                     >
                       <XCircle className="size-3.5" />
                       <span>{t('approvals.reject')}</span>
@@ -254,7 +252,7 @@ function ApprovalsAdminView() {
                         setSelectedApproval(app)
                         setDecisionAction('APPROVE')
                       }}
-                      className="btn btn-primary text-xs px-4 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="btn btn-primary"
                     >
                       <CheckCircle2 className="size-3.5" />
                       <span>{t('approvals.approve')}</span>
@@ -317,7 +315,7 @@ function ApprovalsAdminView() {
                 disabled={decideMutation.isPending}
                 className={cn(
                   'btn text-sm px-4',
-                  decisionAction === 'APPROVE' ? 'btn-primary' : 'bg-warn text-white hover:bg-warn/90'
+                  decisionAction === 'APPROVE' ? 'btn-primary' : 'border-error bg-error text-paper'
                 )}
               >
                 {t(decideMutation.isPending ? 'approvals.dialog.saving' : 'approvals.dialog.confirm')}

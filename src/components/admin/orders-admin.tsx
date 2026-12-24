@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
 import { useI18n } from '@/i18n'
-import { orderStatusLabel } from '@/orders/order-state'
 import {
   STAFF_ORDERS_KEY,
   getStaffOrder,
@@ -17,11 +16,21 @@ import {
 } from '@/orders/staff-orders-api'
 import { listOrderShipments } from '@/fulfillment/shipments-api'
 import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
-import { ORDER_STATUSES, type OrderStatus, type PaymentStatus, type StaffOrderDetail } from '@/types/order'
+import { ORDER_STATUSES, type OrderStatus, type StaffOrderDetail } from '@/types/order'
 import type { ShipmentRow } from '@/types/fulfillment'
 import { ExceptionalRefundPanel } from './exceptional-refund-panel'
+import { PageHeader } from './page-header'
+import { Pager } from './pager'
+import {
+  ORDER_STATUS_TONES,
+  PAYMENT_STATUS_TONES,
+  SHIPMENT_STATUS_TONES,
+  isMessageKey,
+  useDateTime,
+} from './sales-display'
 import { StaffCancelDialog } from './staff-cancel-dialog'
 import { StaffOnly } from './staff-only'
+import { StatusBadge } from './status-badge'
 
 const PAGE_SIZE = 15
 
@@ -32,32 +41,23 @@ const DELIVERED_PARCELS = ['DELIVERED', 'PARTIALLY_DELIVERED']
 const SENT_PARCELS = [...DELIVERED_PARCELS, 'HANDED_OVER', 'IN_TRANSIT', 'DELIVERY_FAILED', 'RETURN_TO_SENDER']
 const UNDELIVERED_PARCELS = ['RETURNED_TO_WAREHOUSE', 'STOPPED_FOR_CANCEL']
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-
-const PAYMENT_LABELS: Record<PaymentStatus, string> = {
-  UNPAID: 'Unpaid',
-  PROCESSING: 'Processing',
-  UNKNOWN_30M: 'Unknown (30-minute window)',
-  CAPTURED: 'Captured',
-  FAILED: 'Failed',
-  REFUND_PENDING: 'Refund pending',
-  REFUNDED: 'Refunded',
-  PARTIALLY_REFUNDED: 'Partially refunded',
-  COD_PENDING: 'COD Pending',
-  COLLECTED: 'Cash Collected',
-  COD_CANCELLED: 'COD Cancelled',
-}
+const COLUMNS = ['order', 'placed', 'recipient', 'items', 'total', 'status', 'payment'] as const
 
 export function OrdersAdmin() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={ORDER_VIEW_ROLES} what="view orders">
-      <OrderList />
-    </StaffOnly>
+    <>
+      <PageHeader title={t('admin.sales.orders.title')} intro={t('admin.sales.orders.intro')} />
+      <StaffOnly role={ORDER_VIEW_ROLES} what={t('admin.sales.orders.what')}>
+        <OrderList />
+      </StaffOnly>
+    </>
   )
 }
 
 function OrderList() {
   const { t } = useI18n()
+  const dateTime = useDateTime()
   const [status, setStatus] = useState<OrderStatus | ''>('')
   const [page, setPage] = useState(1)
   const orders = useQuery({
@@ -68,10 +68,10 @@ function OrderList() {
 
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="order-status" className="font-label text-sm text-ink">
-            Status
+            {t('admin.sales.orders.status')}
           </label>
           <select
             id="order-status"
@@ -82,10 +82,10 @@ function OrderList() {
             }}
             className="h-11 rounded-control border border-rule-2 bg-paper px-3 text-ink"
           >
-            <option value="">All</option>
+            <option value="">{t('admin.sales.all')}</option>
             {ORDER_STATUSES.map((value) => (
               <option key={value} value={value}>
-                {orderStatusLabel(value)}
+                {t(`admin.sales.orderStatus.${value}`)}
               </option>
             ))}
           </select>
@@ -94,25 +94,23 @@ function OrderList() {
 
       <div className="relative mt-8 overflow-x-auto">
         {orders.isError ? (
-          <FormAlert message="We could not load the orders. Please reload the page." />
+          <FormAlert message={t('admin.sales.orders.loadError')} />
         ) : !orders.data ? (
           <p role="status" className="text-ink-2">
-            Loading orders…
+            {t('admin.sales.orders.loading')}
           </p>
         ) : orders.data.items.length === 0 ? (
-          <p className="text-ink-2">No orders match.</p>
+          <p className="text-ink-2">{t('admin.sales.orders.empty')}</p>
         ) : (
           <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Orders</caption>
+            <caption className="sr-only">{t('admin.sales.orders.title')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                {['Order', 'Placed', 'Recipient', 'Items', 'Total', 'Status', 'Payment'].map(
-                  (heading) => (
-                    <th key={heading} scope="col" className="font-label py-3 pr-4">
-                      {heading}
-                    </th>
-                  )
-                )}
+                {COLUMNS.map((column) => (
+                  <th key={column} scope="col" className="font-label py-3 pr-4">
+                    {t(`admin.sales.orders.col.${column}`)}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -123,20 +121,28 @@ function OrderList() {
                       {order.orderId}
                     </Link>
                   </th>
-                  <td className="py-3 pr-4">{dateFormat.format(new Date(order.createdAt))}</td>
+                  <td className="py-3 pr-4">{dateTime(order.createdAt)}</td>
                   <td className="py-3 pr-4">{order.shipTo?.recipient ?? '—'}</td>
                   <td className="py-3 pr-4">{order.itemCount}</td>
                   <td className="py-3 pr-4">{formatVnd(order.totalPayableVnd)}</td>
-                  <td className="py-3 pr-4">{orderStatusLabel(order.status)}</td>
+                  <td className="py-3 pr-4">
+                    <StatusBadge tone={ORDER_STATUS_TONES[order.status]}>
+                      {t(`admin.sales.orderStatus.${order.status}`)}
+                    </StatusBadge>
+                  </td>
                   <td className="py-3 pr-4">
                     {order.paymentMethod === 'COD' && (
-                      <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-                        COD
+                      <span className="mr-1.5">
+                        <StatusBadge>COD</StatusBadge>
                       </span>
                     )}
-                    {order.paymentMethod === 'EXCHANGE'
-                      ? t('order.exchange.method')
-                      : PAYMENT_LABELS[order.paymentStatus]}
+                    {order.paymentMethod === 'EXCHANGE' ? (
+                      t('order.exchange.method')
+                    ) : (
+                      <StatusBadge tone={PAYMENT_STATUS_TONES[order.paymentStatus]}>
+                        {t(`admin.sales.paymentStatus.${order.paymentStatus}`)}
+                      </StatusBadge>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -145,36 +151,15 @@ function OrderList() {
         )}
       </div>
 
-      {orders.data && orders.data.pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((current) => current - 1)}
-          >
-            Previous
-          </button>
-          <span>
-            Page {page} of {orders.data.pageCount}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page >= orders.data.pageCount}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            Next
-          </button>
-        </nav>
-      )}
+      {orders.data && <Pager page={page} pageCount={orders.data.pageCount} onPageChange={setPage} />}
     </div>
   )
 }
 
 export function OrderAdminDetail({ orderId }: { orderId: string }) {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={ORDER_VIEW_ROLES} what="view orders">
+    <StaffOnly role={ORDER_VIEW_ROLES} what={t('admin.sales.orders.what')}>
       <OrderDetail orderId={orderId} />
     </StaffOnly>
   )
@@ -182,6 +167,7 @@ export function OrderAdminDetail({ orderId }: { orderId: string }) {
 
 function OrderDetail({ orderId }: { orderId: string }) {
   const { t } = useI18n()
+  const dateTime = useDateTime()
   const order = useQuery({
     queryKey: staffOrderKey(orderId),
     queryFn: () => getStaffOrder(orderId),
@@ -191,89 +177,97 @@ function OrderDetail({ orderId }: { orderId: string }) {
     queryFn: () => listOrderShipments(orderId),
   })
 
+  const backLink = (
+    <Link href="/admin/orders" className="btn-row">
+      {t('admin.sales.order.back')}
+    </Link>
+  )
+
   if (order.isError)
     return (
-      <div className="mt-6 flex flex-col gap-3">
-        <FormAlert message="We could not load this order. Please reload the page." />
-        <Link href="/admin/orders" className="underline">
-          Back to orders
-        </Link>
+      <div className="flex flex-col gap-3">
+        <PageHeader title={t('admin.sales.order.genericTitle')} actions={backLink} />
+        <FormAlert message={t('admin.sales.order.loadError')} />
       </div>
     )
   if (!order.data)
     return (
       <p role="status" className="mt-6 text-ink-2">
-        Loading order…
+        {t('admin.sales.loadingOrder')}
       </p>
     )
 
   const data = order.data
   const isExchange = data.paymentMethod === 'EXCHANGE'
+  const cancelReasonText = (code: string) => {
+    const key = `admin.sales.cancelReasonCode.${code}`
+    return isMessageKey(key) ? t(key) : code
+  }
   return (
-    <div className="mt-6 flex flex-col gap-8">
-      <div>
-        <Link href="/admin/orders" className="text-sm underline">
-          Back to orders
-        </Link>
-        <h2 className="mt-3 text-2xl">Order {data.orderId}</h2>
-        <p className="mt-1 text-sm text-muted">
-          Placed {dateFormat.format(new Date(data.createdAt))}
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title={t('admin.sales.order.title', { id: data.orderId })}
+        intro={t('admin.sales.order.placedAt', { time: dateTime(data.createdAt) })}
+        actions={backLink}
+      />
 
       <dl className="grid max-w-[32rem] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-        <dt className="text-ink-2">Status</dt>
-        <dd>{orderStatusLabel(data.status)}</dd>
-        <dt className="text-ink-2">Payment method</dt>
+        <dt className="text-ink-2">{t('admin.sales.order.status')}</dt>
         <dd>
-          {data.paymentMethod === 'COD' ? (
-            <span className="font-medium text-amber-800">Cash on Delivery (COD)</span>
-          ) : isExchange ? (
-            t('order.exchange.method')
-          ) : (
-            'Prepaid Online'
-          )}
+          <StatusBadge tone={ORDER_STATUS_TONES[data.status]}>
+            {t(`admin.sales.orderStatus.${data.status}`)}
+          </StatusBadge>
+        </dd>
+        <dt className="text-ink-2">{t('admin.sales.order.paymentMethod')}</dt>
+        <dd>
+          {data.paymentMethod === 'COD'
+            ? t('admin.sales.order.cod')
+            : isExchange
+              ? t('order.exchange.method')
+              : t('admin.sales.order.prepaid')}
         </dd>
         {!isExchange && (
           <>
-            <dt className="text-ink-2">Payment status</dt>
+            <dt className="text-ink-2">{t('admin.sales.order.paymentStatus')}</dt>
             <dd>
               {data.paymentMethod === 'COD' && (
-                <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-                  COD
+                <span className="mr-1.5">
+                  <StatusBadge>COD</StatusBadge>
                 </span>
               )}
-              {PAYMENT_LABELS[data.paymentStatus]}
+              <StatusBadge tone={PAYMENT_STATUS_TONES[data.paymentStatus]}>
+                {t(`admin.sales.paymentStatus.${data.paymentStatus}`)}
+              </StatusBadge>
             </dd>
           </>
         )}
         {data.failureCode && (
           <>
-            <dt className="text-ink-2">Failure code</dt>
+            <dt className="text-ink-2">{t('admin.sales.order.failureCode')}</dt>
             <dd>{data.failureCode}</dd>
           </>
         )}
         {data.cancelReason && (
           <>
-            <dt className="text-ink-2">Cancel reason</dt>
-            <dd>{data.cancelReason}</dd>
+            <dt className="text-ink-2">{t('admin.sales.order.cancelReason')}</dt>
+            <dd>{cancelReasonText(data.cancelReason)}</dd>
           </>
         )}
         {data.refundObligationVnd > 0 && (
           <>
-            <dt className="text-ink-2">Refund owed</dt>
+            <dt className="text-ink-2">{t('admin.sales.order.refundOwed')}</dt>
             <dd>{formatVnd(data.refundObligationVnd)}</dd>
           </>
         )}
         {data.paymentAttemptId && (
           <>
-            <dt className="text-ink-2">Payment attempt</dt>
+            <dt className="text-ink-2">{t('admin.sales.order.paymentAttempt')}</dt>
             <dd>{data.paymentAttemptId}</dd>
           </>
         )}
       </dl>
 
-      <ul aria-label="Items" className="max-w-[44rem] divide-y divide-rule border-y border-rule">
+      <ul aria-label={t('admin.sales.order.items')} className="max-w-[44rem] divide-y divide-rule border-y border-rule">
         {data.lines.map((line) => (
           <li key={line.skuId} className="py-3 text-sm">
             <p className="font-label text-ink">{line.skuName}</p>
@@ -286,34 +280,38 @@ function OrderDetail({ orderId }: { orderId: string }) {
             </p>
             {line.lineDiscountVnd > 0 && (
               <p className="flex justify-between text-ink-2">
-                <span>{isExchange ? t('order.exchange.credit') : 'Voucher share'}</span>
+                <span>{isExchange ? t('order.exchange.credit') : t('admin.sales.order.voucherShare')}</span>
                 <span>−{formatVnd(line.lineDiscountVnd)}</span>
               </p>
             )}
-            <p className="text-muted">Paid {formatVnd(line.allocatedUnitPaidVnd)} per unit</p>
+            <p className="text-muted">
+              {t('admin.sales.order.paidPerUnit', { amount: formatVnd(line.allocatedUnitPaidVnd) })}
+            </p>
           </li>
         ))}
       </ul>
 
       <dl className="flex max-w-[24rem] flex-col gap-1 text-sm">
         <div className="flex justify-between">
-          <dt className="text-ink-2">Goods</dt>
+          <dt className="text-ink-2">{t('admin.sales.order.goods')}</dt>
           <dd>{formatVnd(data.subtotalVnd)}</dd>
         </div>
         {data.discountVnd > 0 && (
           <div className="flex justify-between">
             <dt className="text-ink-2">
-              {isExchange ? t('order.exchange.credit') : `Voucher ${data.voucherCode ?? ''}`}
+              {isExchange
+                ? t('order.exchange.credit')
+                : t('admin.sales.order.voucher', { code: data.voucherCode ?? '' })}
             </dt>
             <dd>−{formatVnd(data.discountVnd)}</dd>
           </div>
         )}
         <div className="flex justify-between">
-          <dt className="text-ink-2">Shipping</dt>
-          <dd>{data.shippingFeeVnd === 0 ? 'Free' : formatVnd(data.shippingFeeVnd)}</dd>
+          <dt className="text-ink-2">{t('admin.sales.order.shipping')}</dt>
+          <dd>{data.shippingFeeVnd === 0 ? t('admin.sales.order.free') : formatVnd(data.shippingFeeVnd)}</dd>
         </div>
         <div className="font-label mt-2 flex justify-between border-t border-rule-2 pt-3 text-lg text-ink">
-          <dt>Total</dt>
+          <dt>{t('admin.sales.order.total')}</dt>
           <dd>{formatVnd(data.totalPayableVnd)}</dd>
         </div>
       </dl>
@@ -321,23 +319,33 @@ function OrderDetail({ orderId }: { orderId: string }) {
       {shipments.data && shipments.data.length > 0 && (
         <section aria-labelledby="parcels-heading">
           <h3 id="parcels-heading" className="font-label text-lg text-ink">
-            Fulfillment parcels ({shipments.data.length})
+            {t('admin.sales.order.parcels', { count: shipments.data.length })}
           </h3>
           <ul className="mt-2 grid max-w-[44rem] gap-3 sm:grid-cols-2">
             {shipments.data.map((parcel) => (
               <li key={parcel.shipmentId} className="rounded border border-rule bg-paper-2 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <Link href={`/admin/shipments/${parcel.shipmentId}`} className="font-label underline">
+                  <Link href={`/admin/shipments/${parcel.shipmentId}`} className="btn-row">
                     {parcel.shipmentId}
                   </Link>
                   <span className="text-xs text-muted">{parcel.warehouseId}</span>
                 </div>
+                <p className="mt-1">
+                  <StatusBadge tone={SHIPMENT_STATUS_TONES[parcel.status]}>
+                    {t(`admin.sales.shipmentStatus.${parcel.status}`)}
+                  </StatusBadge>
+                </p>
                 <p className="mt-1 text-xs text-ink-2">
-                  Parcel {parcel.parcelIndex ?? 1}/{parcel.totalParcels ?? 1} · {parcel.status} · {parcel.itemCount} item(s)
+                  {t('admin.sales.order.parcel', {
+                    index: parcel.parcelIndex ?? 1,
+                    total: parcel.totalParcels ?? 1,
+                    status: t(`admin.sales.shipmentStatus.${parcel.status}`),
+                    count: parcel.itemCount,
+                  })}
                 </p>
                 {parcel.paymentMethod === 'COD' && (parcel.codAmountToCollect ?? 0) > 0 && (
-                  <p className="mt-1 text-xs font-medium text-amber-800">
-                    COD share: {formatVnd(parcel.codAmountToCollect ?? 0)}
+                  <p className="mt-1 text-xs font-medium text-warning">
+                    {t('admin.sales.order.codShare', { amount: formatVnd(parcel.codAmountToCollect ?? 0) })}
                   </p>
                 )}
               </li>
@@ -353,7 +361,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
       {data.shipTo && (
         <section aria-labelledby="ship-heading">
           <h3 id="ship-heading" className="font-label text-lg text-ink">
-            Deliver to
+            {t('admin.sales.order.deliverTo')}
           </h3>
           <p className="mt-1 text-sm text-ink-2">
             {data.shipTo.recipient} · {data.shipTo.phone}
@@ -361,7 +369,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
             {data.shipTo.district}, {data.shipTo.province}
           </p>
           <p className="mt-1 text-sm text-muted">
-            Full address and phone are shown only where delivery needs them.
+            {t('admin.sales.order.addressNote')}
           </p>
         </section>
       )}
@@ -370,6 +378,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
 }
 
 function OrderActions({ order, parcels }: { order: StaffOrderDetail; parcels: ShipmentRow[] }) {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const roles: string[] = session?.user?.roles ?? []
@@ -399,17 +408,17 @@ function OrderActions({ order, parcels }: { order: StaffOrderDetail; parcels: Sh
   return (
     <section aria-labelledby="order-actions-heading" className="flex max-w-[44rem] flex-col items-start gap-3">
       <h3 id="order-actions-heading" className="font-label text-lg text-ink">
-        Actions
+        {t('admin.sales.order.actions')}
       </h3>
       {canCancel && (
         <button type="button" className="btn btn-secondary text-error" onClick={() => setIsCancelling(true)}>
-          Cancel order
+          {t('admin.sales.order.cancel')}
         </button>
       )}
       {refundable.length > 0 && (
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={sellerFault} onChange={(event) => setSellerFault(event.target.checked)} />
-          Seller fault
+          {t('admin.sales.order.sellerFault')}
         </label>
       )}
       {refundable.map((parcel) => (
@@ -420,13 +429,13 @@ function OrderActions({ order, parcels }: { order: StaffOrderDetail; parcels: Sh
           disabled={refund.isPending}
           onClick={() => refund.mutate(parcel.shipmentId)}
         >
-          Refund undelivered units of {parcel.shipmentId}
+          {t('admin.sales.order.refundUndelivered', { id: parcel.shipmentId })}
         </button>
       ))}
       {refund.isError && <FormAlert message={refund.error.message} />}
       {refund.data && (
         <Link href={`/admin/returns/${encodeURIComponent(refund.data.returnId)}`} className="underline">
-          Open return case {refund.data.returnId}
+          {t('admin.sales.order.openReturn', { id: refund.data.returnId })}
         </Link>
       )}
       {isCancelling && (

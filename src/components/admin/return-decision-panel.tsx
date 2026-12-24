@@ -3,8 +3,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { decideReturnRefund } from '@/returns/backoffice-returns-api'
-import { returnProblem } from '@/returns/return-state'
+import { useI18n } from '@/i18n'
 import type { BackofficeReturnDetail } from '@/types/returns'
+import { useReturnProblem } from './sales-display'
 
 interface ReturnDecisionPanelProps {
   rma: BackofficeReturnDetail
@@ -13,6 +14,8 @@ interface ReturnDecisionPanelProps {
 }
 
 export function ReturnDecisionPanel({ rma, onSaved, onError }: ReturnDecisionPanelProps) {
+  const { t } = useI18n()
+  const returnProblem = useReturnProblem()
   const [accepted, setAccepted] = useState<Record<string, number>>({})
   const [sellerFault, setSellerFault] = useState(false)
   const [note, setNote] = useState('')
@@ -24,26 +27,26 @@ export function ReturnDecisionPanel({ rma, onSaved, onError }: ReturnDecisionPan
         sellerFault,
         note: note.trim(),
       }),
-    onSuccess: () => onSaved('Refund decision saved.'),
+    onSuccess: () => onSaved(t('admin.sales.decision.saved')),
     onError: (err) => onError(returnProblem(err)),
   })
 
   return (
     <div className="w-full rounded-control bg-paper-2 p-4">
-      <h3 className="font-label text-sm text-ink">Refund decision</h3>
+      <h3 className="font-label text-sm text-ink">{t('admin.sales.decision.title')}</h3>
       <p className="mt-1 text-xs text-muted">
-        Passed units are accepted by default. Confirm a seller fault to accept failed units and refund shipping.
+        {t('admin.sales.decision.hint')}
       </p>
       <div className="mt-3 space-y-3">
         {rma.lines.map((l) => (
           <label key={l.skuId} className="flex flex-wrap items-center gap-3 text-sm text-ink">
             <span className="font-label">{l.skuName}</span>
             <span className="text-xs text-muted">
-              received {l.receivedQuantity} · passed {l.passedQuantity}
+              {t('admin.sales.decision.counts', { received: l.receivedQuantity, passed: l.passedQuantity })}
             </span>
             <input
               type="number"
-              aria-label={`Accepted ${l.skuName}`}
+              aria-label={t('admin.sales.decision.accepted', { name: l.skuName })}
               min={0}
               max={sellerFault ? l.receivedQuantity : l.passedQuantity}
               value={accepted[l.skuId] ?? l.passedQuantity}
@@ -58,10 +61,10 @@ export function ReturnDecisionPanel({ rma, onSaved, onError }: ReturnDecisionPan
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm text-ink">
         <input type="checkbox" checked={sellerFault} onChange={(e) => setSellerFault(e.target.checked)} />
-        Seller fault confirmed
+        {t('admin.sales.decision.sellerFault')}
       </label>
       <label className="mt-3 block text-sm text-ink">
-        Note
+        {t('admin.sales.decision.note')}
         <textarea
           rows={2}
           maxLength={500}
@@ -76,7 +79,7 @@ export function ReturnDecisionPanel({ rma, onSaved, onError }: ReturnDecisionPan
         onClick={() => decision.mutate()}
         className="btn btn-primary mt-3"
       >
-        {decision.isPending ? 'Saving…' : 'Save decision'}
+        {t(decision.isPending ? 'admin.sales.decision.saving' : 'admin.sales.decision.save')}
       </button>
     </div>
   )

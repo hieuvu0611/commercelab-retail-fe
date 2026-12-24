@@ -2,14 +2,20 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
-import { AUDIT_SOURCES, fetchAuditPage, type AuditFilters } from '@/audit/audit-api'
+import { Suspense, useState, type FormEvent } from 'react'
+import {
+  AUDIT_READER_ROLES,
+  AUDIT_SOURCES,
+  fetchAuditPage,
+  type AuditFilters,
+} from '@/audit/audit-api'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
-import { useI18n } from '@/i18n/context'
-import type { MessageKey } from '@/i18n/dictionaries/en'
+import { useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
-import { formatDateTime } from '@/utils/format'
+import { PageHeader } from './page-header'
+import { StaffOnly } from './staff-only'
+import { StatusBadge, type StatusTone } from './status-badge'
 
 const DEFAULT_SOURCE = 'IAM'
 const FILTER_NAMES = ['source', 'actorId', 'event', 'from', 'to'] as const
@@ -19,6 +25,34 @@ const OUTCOME_KEYS: Partial<Record<string, MessageKey>> = {
   BLOCKED: 'audit.outcome.BLOCKED',
   REJECTED: 'audit.outcome.REJECTED',
   PENDING: 'audit.outcome.PENDING',
+}
+const OUTCOME_TONES: Partial<Record<string, StatusTone>> = {
+  SUCCESS: 'success',
+  FAILURE: 'danger',
+  BLOCKED: 'danger',
+  REJECTED: 'danger',
+  PENDING: 'warning',
+}
+const SOURCE_KEYS: Record<(typeof AUDIT_SOURCES)[number]['value'], MessageKey> = {
+  IAM: 'admin.auditLog.sourceAccounts',
+  APPROVAL: 'admin.auditLog.sourceApprovals',
+  RETURNS: 'admin.auditLog.sourceReturns',
+  CASES: 'admin.auditLog.sourceCases',
+}
+const HEADINGS: MessageKey[] = [
+  'admin.auditLog.time',
+  'admin.auditLog.event',
+  'admin.auditLog.who',
+  'admin.auditLog.target',
+  'admin.auditLog.outcome',
+  'admin.auditLog.reason',
+]
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
 }
 
 function readFilters(params: URLSearchParams): AuditFilters {
@@ -51,6 +85,7 @@ function FilterForm({
   onApply: (filters: AuditFilters) => void
   onReset: () => void
 }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(initial)
   const field = (name: keyof AuditFilters) => ({
     value: draft[name],
@@ -64,10 +99,10 @@ function FilterForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="audit-source" className="font-label text-sm text-ink">
-          Source
+          {t('admin.auditLog.source')}
         </label>
         <select
           id="audit-source"
@@ -76,20 +111,28 @@ function FilterForm({
         >
           {AUDIT_SOURCES.map((source) => (
             <option key={source.value} value={source.value}>
-              {source.label}
+              {t(SOURCE_KEYS[source.value])}
             </option>
           ))}
         </select>
       </div>
-      <TextField label="Person ID" {...field('actorId')} />
-      <TextField label="Event" {...field('event')} />
-      <TextField label="From" type="date" {...field('from')} />
-      <TextField label="To" type="date" {...field('to')} />
+      <div className="w-44">
+        <TextField label={t('admin.auditLog.actorId')} {...field('actorId')} />
+      </div>
+      <div className="w-44">
+        <TextField label={t('admin.auditLog.event')} {...field('event')} />
+      </div>
+      <div className="w-40">
+        <TextField label={t('admin.auditLog.from')} type="date" {...field('from')} />
+      </div>
+      <div className="w-40">
+        <TextField label={t('admin.auditLog.to')} type="date" {...field('to')} />
+      </div>
       <button type="submit" className="btn btn-primary">
-        Apply
+        {t('admin.auditLog.apply')}
       </button>
       <button type="button" className="btn btn-secondary" onClick={onReset}>
-        Reset
+        {t('admin.auditLog.reset')}
       </button>
     </form>
   )
@@ -97,6 +140,20 @@ function FilterForm({
 
 export function AuditLogAdmin() {
   const { t } = useI18n()
+  return (
+    <div>
+      <PageHeader title={t('admin.auditLog.title')} intro={t('admin.auditLog.intro')} />
+      <StaffOnly role={AUDIT_READER_ROLES} what={t('admin.auditLog.what')}>
+        <Suspense>
+          <AuditLogList />
+        </Suspense>
+      </StaffOnly>
+    </div>
+  )
+}
+
+function AuditLogList() {
+  const { t, locale } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -126,32 +183,32 @@ export function AuditLogAdmin() {
         {entries.isError ? (
           <div className="flex flex-col items-start gap-3">
             <FormAlert
-              message={
+              message={t(
                 entries.error instanceof ApiError && entries.error.status === 403
-                  ? 'You do not have permission to see the audit log.'
-                  : 'We could not load the audit log.'
-              }
+                  ? 'admin.auditLog.forbidden'
+                  : 'admin.auditLog.loadFailed'
+              )}
             />
             <button type="button" className="btn btn-secondary" onClick={() => entries.refetch()}>
-              Retry
+              {t('admin.auditLog.retry')}
             </button>
           </div>
         ) : !entries.data ? (
           <p role="status" className="text-ink-2">
-            Loading audit entries…
+            {t('admin.auditLog.loading')}
           </p>
         ) : entries.data.items.length === 0 ? (
           <p role="status" className="text-ink-2">
-            No audit entries
+            {t('admin.auditLog.empty')}
           </p>
         ) : (
           <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Audit entries, newest first</caption>
+            <caption className="sr-only">{t('admin.auditLog.caption')}</caption>
             <thead>
               <tr className="border-b border-rule-2 text-ink">
-                {['Time', 'Event', 'Who', 'Target', 'Outcome', 'Reason'].map((heading) => (
+                {HEADINGS.map((heading) => (
                   <th key={heading} scope="col" className="font-label py-3 pr-4">
-                    {heading}
+                    {t(heading)}
                   </th>
                 ))}
               </tr>
@@ -161,11 +218,20 @@ export function AuditLogAdmin() {
                 const outcomeKey = OUTCOME_KEYS[entry.outcome]
                 return (
                   <tr key={entry.id} className="border-b border-rule align-top">
-                    <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(entry.at)}</td>
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      {new Date(entry.at).toLocaleString(
+                        locale === 'vi' ? 'vi-VN' : 'en-US',
+                        DATE_FORMAT
+                      )}
+                    </td>
                     <td className="py-3 pr-4">{entry.event}</td>
                     <td className="py-3 pr-4">{entry.actorUserId}</td>
                     <td className="py-3 pr-4">{entry.targetId}</td>
-                    <td className="py-3 pr-4">{outcomeKey ? t(outcomeKey) : entry.outcome}</td>
+                    <td className="py-3 pr-4">
+                      <StatusBadge tone={OUTCOME_TONES[entry.outcome]}>
+                        {outcomeKey ? t(outcomeKey) : entry.outcome}
+                      </StatusBadge>
+                    </td>
                     <td className="py-3 pr-4">{entry.reason}</td>
                   </tr>
                 )
@@ -176,17 +242,17 @@ export function AuditLogAdmin() {
       </div>
 
       {entries.data && (entries.data.pageCount > 1 || page > 1) && (
-        <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
+        <nav aria-label={t('admin.pager.label')} className="mt-4 flex items-center gap-4 text-sm">
           <button
             type="button"
             className="btn btn-secondary"
             disabled={page <= 1}
             onClick={() => show(filters, page - 1)}
           >
-            Previous
+            {t('admin.pager.previous')}
           </button>
           <span>
-            Page {page} of {entries.data.pageCount}
+            {t('admin.pager.position', { page, pageCount: entries.data.pageCount })}
           </span>
           <button
             type="button"
@@ -194,7 +260,7 @@ export function AuditLogAdmin() {
             disabled={page >= entries.data.pageCount}
             onClick={() => show(filters, page + 1)}
           >
-            Next
+            {t('admin.pager.next')}
           </button>
         </nav>
       )}

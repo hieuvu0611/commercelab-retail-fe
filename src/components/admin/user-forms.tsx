@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Controller, useForm, type Path } from 'react-hook-form'
 import { FormAlert } from '@/components/auth/form-alert'
 import { TextField } from '@/components/forms/text-field'
+import { DEFAULT_LOCALE, translate, useI18n, type MessageKey } from '@/i18n'
 import { ApiError } from '@/services/api/api-error'
 import {
   CreateStaffFormSchema,
@@ -30,27 +31,51 @@ export interface AdminUser {
 
 export const USERS_KEY = 'admin-users'
 
-const GENERIC_ERROR = 'We could not complete this change. Please try again.'
+const VALIDATION_MESSAGES: Record<string, MessageKey> = Object.fromEntries(
+  (
+    [
+      'admin.userForm.emailExists',
+      'admin.userForm.invalid.reasonMin',
+      'admin.userForm.invalid.reasonMax',
+      'admin.userForm.invalid.roleRequired',
+      'admin.userForm.invalid.roleUnknown',
+      'admin.userForm.invalid.nameRequired',
+      'admin.userForm.invalid.nameMax',
+      'admin.userForm.invalid.emailRequired',
+      'admin.userForm.invalid.emailFormat',
+      'admin.userForm.invalid.initialPasswordMin',
+      'admin.userForm.invalid.initialPasswordMax',
+      'admin.userForm.invalid.temporaryPasswordMin',
+      'admin.userForm.invalid.temporaryPasswordMax',
+    ] satisfies MessageKey[]
+  ).map((key) => [translate(DEFAULT_LOCALE, key), key])
+)
+
+function useValidationMessage(): (message: string | undefined) => string | undefined {
+  const { t } = useI18n()
+  return (message) =>
+    message && VALIDATION_MESSAGES[message] ? t(VALIDATION_MESSAGES[message]) : message
+}
 
 /** Plain-words message for a failed administration call. */
-export function adminFailureMessage(error: unknown): string {
+export function adminFailureMessage(error: unknown): MessageKey {
   if (error instanceof ApiError) {
     if (error.code === 'CANNOT_MODIFY_OWN_ACCESS')
-      return "You can't change your own access. Ask another administrator."
+      return 'admin.userError.ownAccess'
     if (error.code === 'NO_APPROVER_AVAILABLE')
-      return 'Nobody else can approve this yet. Grant the access administrator or operations manager role first.'
+      return 'admin.userError.noApprover'
     if (error.code === 'ACCOUNT_INACTIVE')
-      return 'This account is deactivated. Reactivate it instead.'
-    if (error.code === 'ACCOUNT_ALREADY_ACTIVE') return 'This account is already active.'
-    if (error.code === 'NOT_STAFF_ACCOUNT') return 'Only staff accounts can be changed this way.'
-    if (error.status === 403) return 'You do not have permission to do this.'
-    if (error.status === 404) return 'This user no longer exists. Reload the list.'
-    if (error.status === 429) return 'Too many attempts. Wait a few minutes and try again.'
+      return 'admin.userError.inactive'
+    if (error.code === 'ACCOUNT_ALREADY_ACTIVE') return 'admin.userError.alreadyActive'
+    if (error.code === 'NOT_STAFF_ACCOUNT') return 'admin.userError.notStaff'
+    if (error.status === 403) return 'admin.userError.forbidden'
+    if (error.status === 404) return 'admin.userError.notFound'
+    if (error.status === 429) return 'admin.userError.tooMany'
     if (error.status === 503 || error.kind === 'network' || error.kind === 'timeout') {
-      return 'This is temporarily unavailable. Please try again shortly.'
+      return 'admin.userError.unavailable'
     }
   }
-  return GENERIC_ERROR
+  return 'admin.userError.generic'
 }
 
 interface PanelProps<T> {
@@ -70,6 +95,7 @@ function Panel({
   children: React.ReactNode
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   return (
     <section
       aria-label={title}
@@ -82,7 +108,7 @@ function Panel({
           onClick={onCancel}
           className="font-label min-h-11 text-sm text-ink-2 hover:text-ink"
         >
-          Cancel
+          {t('admin.panel.cancel')}
         </button>
       </div>
       {children}
@@ -115,7 +141,9 @@ export function CreateStaffPanel({
   onSubmit,
   onCancel,
 }: PanelProps<CreateStaffFormOutput>) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const describe = useValidationMessage()
+  const [formError, setFormError] = useState<MessageKey>()
   const {
     register,
     handleSubmit,
@@ -133,7 +161,9 @@ export function CreateStaffPanel({
       await onSubmit(values)
     } catch (error) {
       if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_REGISTERED') {
-        setError('email', { message: 'An account with this email already exists.' })
+        setError('email', {
+          message: translate(DEFAULT_LOCALE, 'admin.userForm.emailExists'),
+        })
         return
       }
       if (
@@ -156,26 +186,26 @@ export function CreateStaffPanel({
         className="mt-4 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
+        <FormAlert message={formError && t(formError)} />
         <TextField
-          label="Full name"
+          label={t('admin.userForm.fullName')}
           autoComplete="off"
-          error={errors.fullName?.message}
+          error={describe(errors.fullName?.message)}
           {...register('fullName')}
         />
         <TextField
-          label="Email"
+          label={t('admin.userForm.email')}
           type="email"
           autoComplete="off"
-          error={errors.email?.message}
+          error={describe(errors.email?.message)}
           {...register('email')}
         />
         <TextField
-          label="Initial password"
+          label={t('admin.userForm.initialPassword')}
           type="password"
           autoComplete="new-password"
-          hint="At least 10 characters. Share it securely; the person should change it after signing in."
-          error={errors.password?.message}
+          hint={t('admin.userForm.initialPasswordHint')}
+          error={describe(errors.password?.message)}
           {...register('password')}
         />
         <Controller
@@ -185,14 +215,14 @@ export function CreateStaffPanel({
             <RolePicker
               value={field.value as GrantValue[]}
               onChange={field.onChange}
-              error={errors.roles?.message}
+              error={describe(errors.roles?.message)}
             />
           )}
         />
         <TextField
-          label="Reason"
-          hint="Recorded in the audit log."
-          error={errors.reason?.message}
+          label={t('admin.userForm.reason')}
+          hint={t('admin.userForm.reasonHint')}
+          error={describe(errors.reason?.message)}
           {...register('reason')}
         />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
@@ -212,7 +242,9 @@ export function EditRolesPanel({
   onSubmit: (values: RolesFormInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const describe = useValidationMessage()
+  const [formError, setFormError] = useState<MessageKey>()
   const {
     register,
     handleSubmit,
@@ -235,9 +267,9 @@ export function EditRolesPanel({
   }
 
   return (
-    <Panel title={`Change roles for ${user.fullName}`} onCancel={onCancel}>
+    <Panel title={t('admin.users.changeRolesFor', { name: user.fullName })} onCancel={onCancel}>
       <p className="mt-2 text-sm text-ink-2">
-        {user.email}. They are signed out and get the new roles when they sign in again.
+        {t('admin.userForm.rolesEffect', { email: user.email })}
       </p>
       <form
         noValidate
@@ -245,7 +277,7 @@ export function EditRolesPanel({
         className="mt-4 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
+        <FormAlert message={formError && t(formError)} />
         <Controller
           control={control}
           name="roles"
@@ -253,18 +285,18 @@ export function EditRolesPanel({
             <RolePicker
               value={field.value as GrantValue[]}
               onChange={field.onChange}
-              error={errors.roles?.message}
+              error={describe(errors.roles?.message)}
             />
           )}
         />
         <TextField
-          label="Reason"
-          hint="Recorded in the audit log."
-          error={errors.reason?.message}
+          label={t('admin.userForm.reason')}
+          hint={t('admin.userForm.reasonHint')}
+          error={describe(errors.reason?.message)}
           {...register('reason')}
         />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-          {isSubmitting ? 'Saving…' : 'Save roles'}
+          {t(isSubmitting ? 'admin.userForm.saving' : 'admin.userForm.saveRoles')}
         </button>
       </form>
     </Panel>
@@ -280,7 +312,9 @@ export function DeactivatePanel({
   onSubmit: (values: DeactivateFormInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const describe = useValidationMessage()
+  const [formError, setFormError] = useState<MessageKey>()
   const {
     register,
     handleSubmit,
@@ -302,10 +336,9 @@ export function DeactivatePanel({
   }
 
   return (
-    <Panel title={`Deactivate ${user.fullName}`} onCancel={onCancel}>
+    <Panel title={t('admin.users.deactivateName', { name: user.fullName })} onCancel={onCancel}>
       <p className="mt-2 text-sm text-ink-2">
-        {user.email} will be signed out everywhere and can no longer sign in. This is recorded in
-        the audit log.
+        {t('admin.userForm.deactivateEffect', { email: user.email })}
       </p>
       <form
         noValidate
@@ -313,10 +346,10 @@ export function DeactivatePanel({
         className="mt-4 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
-        <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
+        <FormAlert message={formError && t(formError)} />
+        <TextField label={t('admin.userForm.reason')} error={describe(errors.reason?.message)} {...register('reason')} />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-          {isSubmitting ? 'Deactivating…' : 'Deactivate account'}
+          {t(isSubmitting ? 'admin.userForm.deactivating' : 'admin.userForm.deactivateAccount')}
         </button>
       </form>
     </Panel>
@@ -332,7 +365,9 @@ export function ResetMfaPanel({
   onSubmit: (values: DeactivateFormInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const describe = useValidationMessage()
+  const [formError, setFormError] = useState<MessageKey>()
   const {
     register,
     handleSubmit,
@@ -354,10 +389,9 @@ export function ResetMfaPanel({
   }
 
   return (
-    <Panel title={`Reset verification for ${user.fullName}`} onCancel={onCancel}>
+    <Panel title={t('admin.users.resetMfaFor', { name: user.fullName })} onCancel={onCancel}>
       <p className="mt-2 text-sm text-ink-2">
-        {user.email} will be signed out everywhere and must set up two-step verification again at the
-        next sign-in. This is recorded in the audit log.
+        {t('admin.userForm.mfaEffect', { email: user.email })}
       </p>
       <form
         noValidate
@@ -365,10 +399,10 @@ export function ResetMfaPanel({
         className="mt-4 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
-        <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
+        <FormAlert message={formError && t(formError)} />
+        <TextField label={t('admin.userForm.reason')} error={describe(errors.reason?.message)} {...register('reason')} />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-          {isSubmitting ? 'Resetting…' : 'Reset verification'}
+          {t(isSubmitting ? 'admin.userForm.resetting' : 'admin.users.resetMfa')}
         </button>
       </form>
     </Panel>
@@ -386,7 +420,9 @@ export function ResetPasswordPanel({
   onSubmit: (values: ResetPasswordFormInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [formError, setFormError] = useState<string>()
+  const { t } = useI18n()
+  const describe = useValidationMessage()
+  const [formError, setFormError] = useState<MessageKey>()
   const {
     register,
     handleSubmit,
@@ -396,7 +432,7 @@ export function ResetPasswordPanel({
     resolver: zodResolver(ResetPasswordFormSchema),
     defaultValues: { password: '', reason: '' },
   })
-  const action = reactivate ? 'Reactivate' : 'Reset password'
+  const action = reactivate ? 'admin.users.reactivate' : 'admin.users.resetPassword'
 
   async function submit(values: ResetPasswordFormInput) {
     setFormError(undefined)
@@ -410,12 +446,13 @@ export function ResetPasswordPanel({
 
   return (
     <Panel
-      title={reactivate ? `Reactivate ${user.fullName}` : `Reset password for ${user.fullName}`}
+      title={t(reactivate ? 'admin.users.reactivateName' : 'admin.users.resetPasswordFor', {
+        name: user.fullName,
+      })}
       onCancel={onCancel}
     >
       <p className="mt-2 text-sm text-ink-2">
-        {user.email} signs in with this temporary password and must choose a new one before anything
-        else opens. This is recorded in the audit log.
+        {t('admin.userForm.passwordEffect', { email: user.email })}
       </p>
       <form
         noValidate
@@ -423,17 +460,17 @@ export function ResetPasswordPanel({
         className="mt-4 flex flex-col gap-5"
         aria-busy={isSubmitting}
       >
-        <FormAlert message={formError} />
+        <FormAlert message={formError && t(formError)} />
         <TextField
-          label="Temporary password"
+          label={t('admin.userForm.temporaryPassword')}
           type="password"
           autoComplete="new-password"
-          error={errors.password?.message}
+          error={describe(errors.password?.message)}
           {...register('password')}
         />
-        <TextField label="Reason" error={errors.reason?.message} {...register('reason')} />
+        <TextField label={t('admin.userForm.reason')} error={describe(errors.reason?.message)} {...register('reason')} />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary self-start">
-          {isSubmitting ? 'Saving…' : action}
+          {t(isSubmitting ? 'admin.userForm.saving' : action)}
         </button>
       </form>
     </Panel>

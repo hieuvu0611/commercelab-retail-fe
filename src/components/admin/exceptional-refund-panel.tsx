@@ -12,24 +12,25 @@ import {
   payExceptionalRefund,
   requestExceptionalRefund,
 } from '@/returns/backoffice-returns-api'
+import { useI18n } from '@/i18n'
 import type { ExceptionalRefund } from '@/types/returns'
+import { StatusBadge, type StatusTone } from './status-badge'
 
 const REQUEST_ROLES = ['CSKH', 'SUPPORT_AGENT', 'SUPPORT_LEAD', 'OPS_MGR', 'ADMIN']
 export const REFUND_PAY_ROLES = ['FINANCE', 'FINANCE_MGR', 'ADMIN']
 
-const APPROVAL_LABELS: Record<ExceptionalRefund['approvalStatus'], string> = {
-  PENDING: 'Pending',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-  EXECUTED: 'Executed',
+function stateKey(refund: ExceptionalRefund) {
+  if (refund.status === 'PAID') return 'admin.sales.exceptional.state.paid'
+  if (refund.status === 'PAYING') return 'admin.sales.exceptional.state.paying'
+  if (refund.approvalStatus === 'REJECTED') return 'admin.sales.exceptional.state.rejected'
+  if (refund.approvalStatus === 'APPROVED') return 'admin.sales.exceptional.state.approved'
+  return 'admin.sales.exceptional.state.waiting'
 }
 
-function stateLabel(refund: ExceptionalRefund): string {
-  if (refund.status === 'PAID') return 'Paid'
-  if (refund.status === 'PAYING') return 'Payment in progress'
-  if (refund.approvalStatus === 'REJECTED') return 'Rejected'
-  if (refund.approvalStatus === 'APPROVED') return 'Approved, waiting for payment'
-  return 'Waiting for approval'
+function stateTone(refund: ExceptionalRefund): StatusTone {
+  if (refund.status === 'PAID') return 'success'
+  if (refund.approvalStatus === 'REJECTED') return 'danger'
+  return 'warning'
 }
 
 export function ExceptionalRefundPanel({ orderId }: { orderId: string }) {
@@ -42,6 +43,7 @@ export function ExceptionalRefundPanel({ orderId }: { orderId: string }) {
 }
 
 function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRequest: boolean; canPay: boolean }) {
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
@@ -77,7 +79,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
   return (
     <section aria-labelledby="exceptional-refund-heading" className="flex max-w-[44rem] flex-col gap-3">
       <h3 id="exceptional-refund-heading" className="font-label text-lg text-ink">
-        Exceptional refunds
+        {t('admin.sales.exceptional.title')}
       </h3>
       {refunds.data && refunds.data.length > 0 && (
         <ul className="divide-y divide-rule border-y border-rule">
@@ -86,10 +88,14 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
               <div>
                 <p className="font-label text-ink">{formatVnd(refund.amountVnd)}</p>
                 <p className="text-ink-2">{refund.reason}</p>
-                <p className="text-muted">Approval: {APPROVAL_LABELS[refund.approvalStatus]}</p>
+                <p className="text-muted">
+                  {t('admin.sales.exceptional.approval', {
+                    status: t(`admin.sales.exceptional.approvalStatus.${refund.approvalStatus}`),
+                  })}
+                </p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-ink">{stateLabel(refund)}</span>
+                <StatusBadge tone={stateTone(refund)}>{t(stateKey(refund))}</StatusBadge>
                 {canPay && refund.status !== 'PAID' && refund.approvalStatus === 'APPROVED' && (
                   <button
                     type="button"
@@ -97,7 +103,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
                     disabled={pay.isPending}
                     onClick={() => pay.mutate(refund.refundId)}
                   >
-                    Pay refund
+                    {t('admin.sales.exceptional.pay')}
                   </button>
                 )}
               </div>
@@ -108,7 +114,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
       {canRequest && (
         <form onSubmit={submit} className="flex flex-col items-start gap-3">
           <label className="block text-sm text-ink">
-            Refund amount (VND)
+            {t('admin.sales.exceptional.amount')}
             <input
               type="number"
               min={1}
@@ -119,7 +125,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
             />
           </label>
           <label className="block w-full text-sm text-ink">
-            Refund reason
+            {t('admin.sales.exceptional.reason')}
             <textarea
               rows={2}
               maxLength={500}
@@ -129,7 +135,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
             />
           </label>
           <button type="submit" className="btn btn-secondary" disabled={!isComplete || request.isPending}>
-            Request exceptional refund
+            {t('admin.sales.exceptional.request')}
           </button>
         </form>
       )}

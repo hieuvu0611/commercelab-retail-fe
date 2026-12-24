@@ -8,6 +8,8 @@ import { formatVnd } from '@/catalog/money'
 import { WAREHOUSES } from '@/configs/roles'
 import { createPurchaseOrder, listSuppliers, PURCHASE_ORDERS_KEY, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { PurchaseOrderLine } from '@/types/procurement'
+import { useI18n } from '@/i18n'
+import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
@@ -19,14 +21,16 @@ const SAMPLE_SKUS = [
 ]
 
 export function PurchasingOrderNew() {
+  const { t } = useI18n()
   return (
-    <StaffOnly role={PROCUREMENT_ROLES} what="create purchase orders">
+    <StaffOnly role={PROCUREMENT_ROLES} what={t('admin.po.whatCreate')}>
       <PurchasingOrderForm />
     </StaffOnly>
   )
 }
 
 function PurchasingOrderForm() {
+  const { t } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -70,7 +74,7 @@ function PurchasingOrderForm() {
       router.push(`/admin/purchasing/orders/${data.poId}`)
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Failed to create purchase order'
+      const message = err instanceof Error ? err.message : t('admin.po.createFailed')
       setErrorMsg(message)
     },
   })
@@ -80,7 +84,7 @@ function PurchasingOrderForm() {
     setErrorMsg('')
     const effectiveSupplierId = supplierId || (suppliers[0]?.supplierId ?? '')
     if (!effectiveSupplierId) {
-      setErrorMsg('Please select a supplier')
+      setErrorMsg(t('admin.po.selectSupplier'))
       return
     }
     mutation.mutate({
@@ -93,21 +97,18 @@ function PurchasingOrderForm() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex items-center justify-between border-b border-rule pb-4">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold text-ink">New Purchase Order</h1>
-          <p className="text-sm text-ink-2">Create a supplier purchase order (approval limits apply)</p>
-        </div>
-        <Link
-          href="/admin/purchasing"
-          className="rounded-button border border-rule-2 bg-paper px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper-2"
-        >
-          Back to Orders
-        </Link>
-      </div>
+      <PageHeader
+        title={t('admin.po.newTitle')}
+        intro={t('admin.po.newIntro')}
+        actions={
+          <Link href="/admin/purchasing" className="btn btn-secondary">
+            {t('admin.po.back')}
+          </Link>
+        }
+      />
 
       {errorMsg && (
-        <div className="rounded-card border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-card border border-error bg-error-soft p-4 text-sm text-error">
           {errorMsg}
         </div>
       )}
@@ -117,13 +118,13 @@ function PurchasingOrderForm() {
         <div className="grid grid-cols-1 gap-4 rounded-card border border-rule bg-paper p-5 sm:grid-cols-2">
           <div>
             <label htmlFor="po-supplier" className="font-label block text-sm font-medium text-ink">
-              Supplier *
+              {t('admin.po.supplierRequired')}
             </label>
             <select
               id="po-supplier"
               value={supplierId || (suppliers[0]?.supplierId ?? '')}
               onChange={(e) => setSupplierId(e.target.value)}
-              className="mt-1 block h-10 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+              className="mt-1 block w-full"
               disabled={loadingSuppliers}
             >
               {suppliers.map((s) => (
@@ -136,13 +137,13 @@ function PurchasingOrderForm() {
 
           <div>
             <label htmlFor="po-warehouse" className="font-label block text-sm font-medium text-ink">
-              Destination Warehouse *
+              {t('admin.po.destination')}
             </label>
             <select
               id="po-warehouse"
               value={warehouseId}
               onChange={(e) => setWarehouseId(e.target.value)}
-              className="mt-1 block h-10 w-full rounded-control border border-rule-2 bg-paper px-3 text-sm text-ink"
+              className="mt-1 block w-full"
             >
               {WAREHOUSES.map((wh) => (
                 <option key={wh} value={wh}>
@@ -154,15 +155,15 @@ function PurchasingOrderForm() {
 
           <div className="sm:col-span-2">
             <label htmlFor="po-notes" className="font-label block text-sm font-medium text-ink">
-              Notes & Justification
+              {t('admin.po.notes')}
             </label>
             <textarea
               id="po-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Replenishment for seasonal demand"
-              className="mt-1 block w-full rounded-control border border-rule-2 bg-paper p-3 text-sm text-ink"
+              placeholder={t('admin.po.notesPlaceholder')}
+              className="mt-1 block w-full"
             />
           </div>
         </div>
@@ -170,13 +171,13 @@ function PurchasingOrderForm() {
         {/* Lines */}
         <div className="rounded-card border border-rule bg-paper p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-heading text-lg font-semibold text-ink">Order Items</h2>
+            <h2 className="font-heading text-lg font-semibold text-ink">{t('admin.po.orderItems')}</h2>
             <button
               type="button"
               onClick={handleAddLine}
-              className="rounded-button border border-rule-2 bg-paper px-3 py-1 text-xs font-medium text-ink hover:bg-paper-2"
+              className="btn-row"
             >
-              + Add Item
+              {t('admin.po.addItem')}
             </button>
           </div>
 
@@ -185,7 +186,7 @@ function PurchasingOrderForm() {
               <div key={idx} className="flex flex-wrap items-center gap-3 border-b border-rule-2 pb-3">
                 <div className="flex-1 min-w-[200px]">
                   <label htmlFor={`sku-${idx}`} className="block text-xs font-medium text-ink-2">
-                    SKU / Product
+                    {t('admin.po.skuProduct')}
                   </label>
                   <select
                     id={`sku-${idx}`}
@@ -197,7 +198,7 @@ function PurchasingOrderForm() {
                         handleLineChange(idx, 'unitCostVnd', selected.defaultCost)
                       }
                     }}
-                    className="mt-1 h-9 w-full rounded-control border border-rule-2 bg-paper px-2 text-sm text-ink"
+                    className="mt-1 w-full"
                   >
                     {SAMPLE_SKUS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -209,7 +210,7 @@ function PurchasingOrderForm() {
 
                 <div className="w-28">
                   <label htmlFor={`qty-${idx}`} className="block text-xs font-medium text-ink-2">
-                    Quantity
+                    {t('admin.inv.quantity')}
                   </label>
                   <input
                     id={`qty-${idx}`}
@@ -217,13 +218,13 @@ function PurchasingOrderForm() {
                     min={1}
                     value={line.orderedQty}
                     onChange={(e) => handleLineChange(idx, 'orderedQty', parseInt(e.target.value, 10) || 0)}
-                    className="mt-1 h-9 w-full rounded-control border border-rule-2 bg-paper px-2 text-sm text-ink text-right"
+                    className="mt-1 w-full text-right"
                   />
                 </div>
 
                 <div className="w-36">
                   <label htmlFor={`cost-${idx}`} className="block text-xs font-medium text-ink-2">
-                    Unit Cost (VND)
+                    {t('admin.po.unitCostVnd')}
                   </label>
                   <input
                     id={`cost-${idx}`}
@@ -232,12 +233,12 @@ function PurchasingOrderForm() {
                     step={1000}
                     value={line.unitCostVnd}
                     onChange={(e) => handleLineChange(idx, 'unitCostVnd', parseInt(e.target.value, 10) || 0)}
-                    className="mt-1 h-9 w-full rounded-control border border-rule-2 bg-paper px-2 text-sm text-ink text-right"
+                    className="mt-1 w-full text-right"
                   />
                 </div>
 
                 <div className="w-36 text-right">
-                  <span className="block text-xs font-medium text-ink-2">Line Total</span>
+                  <span className="block text-xs font-medium text-ink-2">{t('admin.po.lineTotal')}</span>
                   <span className="mt-2 block text-sm font-semibold text-ink">
                     {formatVnd((line.orderedQty || 0) * (line.unitCostVnd || 0))}
                   </span>
@@ -247,9 +248,9 @@ function PurchasingOrderForm() {
                   <button
                     type="button"
                     onClick={() => handleRemoveLine(idx)}
-                    className="mt-4 text-xs text-red-500 hover:text-red-700"
+                    className="btn-row mt-4 text-error"
                   >
-                    Remove
+                    {t('admin.po.remove')}
                   </button>
                 )}
               </div>
@@ -258,19 +259,19 @@ function PurchasingOrderForm() {
 
           {/* Total summary */}
           <div className="mt-4 flex items-center justify-between border-t border-rule pt-4">
-            <span className="text-base font-semibold text-ink">Total PO Amount:</span>
+            <span className="text-base font-semibold text-ink">{t('admin.po.total')}</span>
             <span className="font-heading text-xl font-bold text-accent">{formatVnd(totalAmountVnd)}</span>
           </div>
 
           {/* Threshold alert */}
           <div className="mt-4 rounded border border-rule-2 bg-paper-2 p-3 text-xs text-ink-2">
             {totalAmountVnd <= 20_000_000 ? (
-              <span className="text-blue-700 font-medium">
-                ℹ️ Standard Purchase Order (≤ 20,000,000 VND): Requires Procurement Manager approval.
+              <span className="text-ink font-medium">
+                {t('admin.po.standardNotice')}
               </span>
             ) : (
-              <span className="text-amber-700 font-medium">
-                High-Value Purchase Order (&gt; 20,000,000 VND): Requires Operations Director or Finance Manager approval.
+              <span className="text-warning font-medium">
+                {t('admin.po.highNotice')}
               </span>
             )}
           </div>
@@ -279,16 +280,16 @@ function PurchasingOrderForm() {
         <div className="flex justify-end gap-3">
           <Link
             href="/admin/purchasing"
-            className="rounded-button border border-rule-2 bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-2"
+            className="btn btn-secondary"
           >
-            Cancel
+            {t('admin.panel.cancel')}
           </Link>
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="rounded-button bg-accent px-6 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="btn btn-primary"
           >
-            {mutation.isPending ? 'Submitting...' : 'Submit Purchase Order'}
+            {mutation.isPending ? t('admin.po.submitting') : t('admin.po.submit')}
           </button>
         </div>
       </form>
