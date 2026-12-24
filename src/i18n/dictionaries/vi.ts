@@ -5,6 +5,7 @@ import { salesVi } from './admin/sales'
 import { warehouseVi } from './admin/warehouse'
 import { catalogVi } from './admin/catalog'
 import { financeVi } from './admin/finance'
+import { accessVi } from './admin/access'
 
 export const vi: Record<MessageKey, string> = {
   'common.skipToContent': 'Chuyển tới nội dung chính',
@@ -519,4 +520,5 @@ export const vi: Record<MessageKey, string> = {
   ...warehouseVi,
   ...catalogVi,
   ...financeVi,
+  ...accessVi,
 }
