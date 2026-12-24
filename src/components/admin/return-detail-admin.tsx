@@ -291,7 +291,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           </div>
           {isHighValue && (
             <p className="mt-2 text-xs text-ink-2">
-              ⚠️ Amount exceeds 500,000 VND limit. Requires Maker-Checker approval before payout.
+              Amount exceeds 500,000 VND limit. Requires a second person to approve before payout.
             </p>
           )}
         </section>
@@ -323,7 +323,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => receiveMutation.mutate()}
               className="btn btn-primary"
             >
-              {receiveMutation.isPending ? 'Receiving…' : '📦 Scan & Receive Parcel (Warehouse)'}
+              {receiveMutation.isPending ? 'Receiving…' : 'Scan & Receive Parcel (Warehouse)'}
             </button>
           )}
 
@@ -448,7 +448,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
             </p>
             {Boolean(currentUserId) && pendingApproval.makerUserId === currentUserId ? (
               <p className="mt-2 text-xs text-error font-semibold">
-                ⚠️ You proposed this approval. Under Maker-Checker policy, another staff member must review and approve it.
+                You proposed this approval, so another staff member must review and approve it.
               </p>
             ) : (
               <div className="mt-3 flex gap-2">

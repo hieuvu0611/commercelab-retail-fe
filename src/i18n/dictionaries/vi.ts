@@ -247,6 +247,8 @@ export const vi: Record<MessageKey, string> = {
   'admin.dashboard.period.30d': '30 Ngày',
   'admin.dashboard.refreshMetrics': 'Làm mới số liệu',
   'admin.dashboard.sc12Title': 'Nguồn dữ liệu:',
+  'admin.dashboard.policyNotice':
+    'Số liệu có thể trễ vài phút. Nghiêm cấm dùng số liệu báo cáo để quyết định bán vượt tồn kho hoặc tính hạn mức hoàn tiền.',
   'admin.dashboard.sourceLabel': 'Nguồn:',
   'admin.dashboard.updatedAtLabel': 'Cập nhật lúc:',
   'admin.dashboard.loadError': 'Không thể tải số liệu báo cáo điều hành.',

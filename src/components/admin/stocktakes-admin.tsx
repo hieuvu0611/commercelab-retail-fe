@@ -142,7 +142,7 @@ function StocktakesAdminView() {
         <div>
           <h1 className="font-heading text-2xl font-bold text-ink">Warehouse Stocktakes</h1>
           <p className="text-sm text-ink-2 mt-1">
-            Perform physical count audits and create discrepancy adjustments with automatic sales-blocking (Policy I01).
+            Perform physical count audits and create discrepancy adjustments with automatic sales-blocking.
           </p>
         </div>
         <button
@@ -161,7 +161,7 @@ function StocktakesAdminView() {
 
       {/* Policy Callout */}
       <div className="rounded-card border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
-        <div className="font-semibold">⚠️ Inventory Protection</div>
+        <div className="font-semibold">Inventory protection</div>
         <div>
           When a stock count reveals a shortage (<code className="rounded bg-amber-100 px-1 py-0.5">counted &lt; system</code>),
           the discrepancy is immediately quarantined to block storefront sales.

@@ -92,7 +92,7 @@ function AdjustmentsAdminView() {
 
       {/* Threshold Guide */}
       <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-        <div className="font-semibold">⚖️ Approval limits</div>
+        <div className="font-semibold">Approval limits</div>
         <ul className="list-disc pl-4 space-y-0.5">
           <li>
             <span className="font-medium">Standard Adjustment (≤ 5 units AND ≤ 2,000,000 VND):</span> Approved by Warehouse Manager or above.
@@ -216,7 +216,7 @@ function AdjustmentsAdminView() {
                           <span className="text-blue-600">+{adj.diffQty} units (Surplus)</span>
                         )}
                         <div className="text-[11px] font-normal text-ink-2">
-                          {adj.requiresJointApproval ? '⚠️ High Impact (>5 or >2M)' : 'Standard (≤5 & ≤2M)'}
+                          {adj.requiresJointApproval ? 'High Impact (>5 or >2M)' : 'Standard (≤5 & ≤2M)'}
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-ink font-medium">

@@ -243,6 +243,8 @@ export const en = {
   'admin.dashboard.period.30d': '30 Days',
   'admin.dashboard.refreshMetrics': 'Refresh metrics',
   'admin.dashboard.sc12Title': 'Data source:',
+  'admin.dashboard.policyNotice':
+    'Figures can lag a few minutes. Do not use them to decide overselling stock or refund limits.',
   'admin.dashboard.sourceLabel': 'Source:',
   'admin.dashboard.updatedAtLabel': 'Updated at:',
   'admin.dashboard.loadError': 'Could not load executive dashboard metrics.',

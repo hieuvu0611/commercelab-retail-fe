@@ -201,7 +201,7 @@ function FinanceLedgerContent() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-ink-2">
-            Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history (Policy I06).
+            Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history.
           </p>
         </div>
 

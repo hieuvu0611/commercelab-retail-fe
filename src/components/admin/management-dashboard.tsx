@@ -16,6 +16,8 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { FormAlert } from '@/components/auth/form-alert'
+import { useSession } from 'next-auth/react'
+import { reachableHref } from '@/configs/admin-access'
 import { useI18n } from '@/i18n'
 import { fetchManagementMetrics, METRICS_KEY } from '@/metrics/metrics-api'
 import { formatVnd } from '@/catalog/money'
@@ -31,6 +33,7 @@ export function ManagementDashboard() {
 }
 
 function ManagementDashboardView() {
+  const roles = useSession().data?.user?.roles ?? []
   const [period, setPeriod] = useState<'TODAY' | '7D' | '30D'>('TODAY')
   const { t } = useI18n()
 
@@ -92,7 +95,7 @@ function ManagementDashboardView() {
           <p className="leading-relaxed">
             <strong>{t('admin.dashboard.sourceLabel')}</strong> {metrics.metadata.source} ·{' '}
             <strong>{t('admin.dashboard.updatedAtLabel')}</strong>{' '}
-            {new Date(metrics.metadata.asOf).toLocaleTimeString()} · {metrics.metadata.policyNotice}
+            {new Date(metrics.metadata.asOf).toLocaleTimeString()} · {t('admin.dashboard.policyNotice')}
           </p>
         </div>
       )}
@@ -115,7 +118,7 @@ function ManagementDashboardView() {
                   <DollarSign className="size-4" />
                 </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-ink">
+              <div className="text-xl font-bold tracking-tight break-words text-ink">
                 {formatVnd(metrics.overview.netCollectionVnd)}
               </div>
               <p className="text-[11px] text-muted">
@@ -135,7 +138,7 @@ function ManagementDashboardView() {
                   <TrendingUp className="size-4" />
                 </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-ink">
+              <div className="text-xl font-bold tracking-tight break-words text-ink">
                 {metrics.overview.confirmationRate}%
               </div>
               <p className="text-[11px] text-muted">
@@ -155,7 +158,7 @@ function ManagementDashboardView() {
                   <Package className="size-4" />
                 </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-ink">
+              <div className="text-xl font-bold tracking-tight break-words text-ink">
                 {metrics.overview.availableInventoryUnits.toLocaleString()}{' '}
                 {t('admin.dashboard.kpi.unitsSuffix')}
               </div>
@@ -175,7 +178,7 @@ function ManagementDashboardView() {
                   <Truck className="size-4" />
                 </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-ink">
+              <div className="text-xl font-bold tracking-tight break-words text-ink">
                 {metrics.overview.onTimeDeliveryRate === null
                   ? t('admin.dashboard.kpi.noParcelsDue')
                   : `${metrics.overview.onTimeDeliveryRate}%`}
@@ -252,6 +255,7 @@ function ManagementDashboardView() {
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {reachableHref('/admin/approvals', roles) && (
                 <Link
                   href="/admin/approvals"
                   className="rounded-control border border-rule p-3.5 hover:bg-paper-2 transition-colors space-y-1 block"
@@ -266,7 +270,9 @@ function ManagementDashboardView() {
                     {t('admin.dashboard.quickActions.approvalsDesc')}
                   </p>
                 </Link>
+                )}
 
+                {reachableHref('/admin/cases', roles) && (
                 <Link
                   href="/admin/cases"
                   className="rounded-control border border-rule p-3.5 hover:bg-paper-2 transition-colors space-y-1 block"
@@ -281,7 +287,9 @@ function ManagementDashboardView() {
                     {t('admin.dashboard.quickActions.casesDesc')}
                   </p>
                 </Link>
+                )}
 
+                {reachableHref('/admin/ledger', roles) && (
                 <Link
                   href="/admin/ledger"
                   className="rounded-control border border-rule p-3.5 hover:bg-paper-2 transition-colors space-y-1 block"
@@ -296,7 +304,9 @@ function ManagementDashboardView() {
                     {t('admin.dashboard.quickActions.ledgerDesc')}
                   </p>
                 </Link>
+                )}
 
+                {reachableHref('/admin/orders', roles) && (
                 <Link
                   href="/admin/orders"
                   className="rounded-control border border-rule p-3.5 hover:bg-paper-2 transition-colors space-y-1 block"
@@ -311,6 +321,7 @@ function ManagementDashboardView() {
                     {t('admin.dashboard.quickActions.ordersDesc')}
                   </p>
                 </Link>
+                )}
               </div>
             </div>
           </div>

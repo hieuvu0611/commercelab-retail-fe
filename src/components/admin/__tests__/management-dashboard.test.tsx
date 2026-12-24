@@ -98,7 +98,7 @@ describe('ManagementDashboard (P11-T08, SC12)', () => {
       const banner = screen.getByTestId('sc12-policy-banner')
       expect(banner).toBeInTheDocument()
       expect(banner).toHaveTextContent('Data source')
-      expect(banner).toHaveTextContent('Nghiêm cấm dùng số liệu báo cáo để quyết định bán vượt tồn kho')
+      expect(banner).toHaveTextContent('Do not use them to decide overselling stock')
     })
   })
 

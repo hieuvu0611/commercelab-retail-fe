@@ -120,7 +120,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       <div className="space-y-3">
         <div className={`rounded-card border p-4 text-sm ${isHighValue ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-blue-200 bg-blue-50 text-blue-900'}`}>
           <div className="font-semibold">
-            {isHighValue ? '⚠️ High-Value Purchase Order (> 20,000,000 VND)' : 'ℹ️ Standard Purchase Order (≤ 20,000,000 VND)'}
+            {isHighValue ? 'High-Value Purchase Order (> 20,000,000 VND)' : 'Standard Purchase Order (≤ 20,000,000 VND)'}
           </div>
           <p className="mt-1 text-xs">
             {isHighValue

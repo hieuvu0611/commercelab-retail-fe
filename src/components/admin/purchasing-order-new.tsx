@@ -270,7 +270,7 @@ function PurchasingOrderForm() {
               </span>
             ) : (
               <span className="text-amber-700 font-medium">
-                ⚠️ High-Value Purchase Order (&gt; 20,000,000 VND): Requires Operations Director or Finance Manager approval.
+                High-Value Purchase Order (&gt; 20,000,000 VND): Requires Operations Director or Finance Manager approval.
               </span>
             )}
           </div>
