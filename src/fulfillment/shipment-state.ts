@@ -1,5 +1,5 @@
 import { ApiError } from '@/services/api/api-error'
-import type { ShipmentDetail, ShipmentStatus } from '@/types/fulfillment'
+import type { ShipmentDetail } from '@/types/fulfillment'
 
 export const WAREHOUSE_WORK_ROLES = ['WAREHOUSE_STAFF', 'WAREHOUSE_MGR'] as const
 
@@ -7,23 +7,6 @@ export const DELIVERY_FOLLOW_UP_ROLES = ['DELIVERY_COORD', 'OPS_MGR', 'WAREHOUSE
 
 /** Roles that work the warehouse queue (GET /admin/shipments); the service limits them to their warehouses. */
 export const SHIPMENT_ROLES = [...WAREHOUSE_WORK_ROLES, 'DELIVERY_COORD', 'OPS_MGR'] as const
-
-const STATUS_LABELS: Record<ShipmentStatus, string> = {
-  PENDING_PICK: 'Waiting to be picked',
-  PICKING: 'Being picked',
-  PACKED: 'Packed, ready for handover',
-  HANDED_OVER: 'Handed to the carrier',
-  IN_TRANSIT: 'In transit',
-  DELIVERED: 'Delivered',
-  DELIVERY_FAILED: 'Delivery failed',
-  RETURN_TO_SENDER: 'Returning to warehouse',
-  RETURNED_TO_WAREHOUSE: 'Returned to warehouse',
-  PARTIALLY_DELIVERED: 'Partly delivered',
-  PICK_BLOCKED: 'Blocked: stock shortage',
-  STOPPED_FOR_CANCEL: 'Stopped for cancellation',
-}
-
-export const shipmentStatusLabel = (status: ShipmentStatus): string => STATUS_LABELS[status]
 
 /** Work left on the pick list: scanning and packing are only possible before the parcel is packed. */
 export const isPickable = (shipment: Pick<ShipmentDetail, 'status'>): boolean =>
