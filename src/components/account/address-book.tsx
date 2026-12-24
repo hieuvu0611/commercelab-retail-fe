@@ -161,7 +161,7 @@ export function AddressBook() {
       {editing ? (
         <section
           aria-label={editing.kind === 'new' ? 'New address' : 'Edit address'}
-          className="mt-6 border-t-4 border-ink bg-paper-2 px-5 py-5"
+          className="mt-6 border-t border-rule bg-paper-2 px-5 py-5"
         >
           <h2 className="text-xl">{editing.kind === 'new' ? 'New address' : 'Edit address'}</h2>
           <div className="mt-4">

@@ -1,5 +1,6 @@
 'use client'
 
+import { ANALYTICS_ROLES } from '@/configs/admin-access'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
@@ -10,16 +11,6 @@ import {
   syncOlapAnalytics,
 } from '@/metrics/analytics-api'
 import { StaffOnly } from './staff-only'
-
-const ANALYTICS_ROLES = [
-  'OPS_MGR',
-  'FINANCE',
-  'FINANCE_MGR',
-  'SUPPORT_LEAD',
-  'WAREHOUSE_MGR',
-  'MARKETING',
-  'ADMIN',
-] as const
 
 export function AnalyticsDashboard() {
   return (
@@ -182,7 +173,7 @@ function OlapView() {
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded border border-rule bg-paper-2 p-4">
-      <p className="text-xs uppercase tracking-wider text-muted">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-xl font-medium tabular-nums text-ink">{value}</p>
     </div>
   )

@@ -14,7 +14,7 @@ import type { SupplierReturn } from '@/types/procurement'
 import { WAREHOUSES } from '@/configs/roles'
 import { InventoryNav } from './inventory-nav'
 import { StaffOnly } from './staff-only'
-import { WAREHOUSE_OPS_ROLES } from './receiving-admin'
+import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 
 export function SupplierReturnsAdmin() {
   return (
@@ -33,7 +33,7 @@ function SupplierReturnsAdminView() {
   const [warehouseId, setWarehouseId] = useState(WAREHOUSES[0] || 'WH-HCM-01')
   const [skuId, setSkuId] = useState('SKU-BACKPACK-BLK')
   const [quantity, setQuantity] = useState(5)
-  const [reason, setReason] = useState('Damaged on delivery (SC09 inbound QC reject)')
+  const [reason, setReason] = useState('Damaged on delivery (inbound QC reject)')
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState('')
 
@@ -136,7 +136,7 @@ function SupplierReturnsAdminView() {
 
       {/* Return to vendor policy alert */}
       <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-        <div className="font-semibold">📦 Return to Vendor (RTV) Accounting Invariant</div>
+        <div className="font-semibold">Return to vendor: accounting rule</div>
         <div>
           Returning unsellable damaged goods reduces <code className="rounded bg-blue-100 px-1 py-0.5">OnHand -= qty</code> and <code className="rounded bg-blue-100 px-1 py-0.5">Unsellable -= qty</code>.
           Customer-facing <code className="rounded bg-blue-100 px-1 py-0.5">Available</code> remains strictly unaffected.
@@ -320,7 +320,7 @@ function SupplierReturnsAdminView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
                   <th className="px-3 py-2.5">Return ID</th>
                   <th className="px-3 py-2.5">Supplier</th>

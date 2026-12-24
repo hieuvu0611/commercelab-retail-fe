@@ -9,7 +9,7 @@ import { WAREHOUSES } from '@/configs/roles'
 import { createPurchaseOrder, listSuppliers, PURCHASE_ORDERS_KEY, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { PurchaseOrderLine } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from './purchasing-orders-admin'
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 const SAMPLE_SKUS = [
   { id: 'SKU-BACKPACK-BLK', name: 'Everest Outdoor Backpack 20L - Black', defaultCost: 150_000 },
@@ -96,7 +96,7 @@ function PurchasingOrderForm() {
       <div className="flex items-center justify-between border-b border-rule pb-4">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-ink">New Purchase Order</h1>
-          <p className="text-sm text-ink-2">Create a supplier purchase order (PR/PO threshold check P10 applies)</p>
+          <p className="text-sm text-ink-2">Create a supplier purchase order (approval limits apply)</p>
         </div>
         <Link
           href="/admin/purchasing"
@@ -270,7 +270,7 @@ function PurchasingOrderForm() {
               </span>
             ) : (
               <span className="text-amber-700 font-medium">
-                ⚠️ High-Value Purchase Order (&gt; 20,000,000 VND): Requires Operations Director or Finance Manager approval.
+                High-Value Purchase Order (&gt; 20,000,000 VND): Requires Operations Director or Finance Manager approval.
               </span>
             )}
           </div>

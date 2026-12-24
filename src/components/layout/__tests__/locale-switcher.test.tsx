@@ -16,7 +16,7 @@ jest.mock('next-auth/react', () => ({
         id: 'staff-1',
         name: 'Ops Admin',
         email: 'admin@commercelab.vn',
-        roles: ['ADMIN'],
+        roles: ['OPS_MGR', 'MARKETING', 'PRODUCT_STAFF', 'ACCESS_ADMIN'],
         warehouseScopes: ['WH-HCM-01'],
       },
     },

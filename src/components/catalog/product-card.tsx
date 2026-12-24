@@ -16,7 +16,7 @@ export function ProductCard({
   return (
     <li className={cn('flex flex-col', className)}>
       <Link href={`/p/${product.slug}`} className="group flex flex-col gap-3 no-underline">
-        <div className="aspect-square overflow-hidden bg-paper-2">
+        <div className="rounded-card bg-paper-2 aspect-square overflow-hidden">
           {product.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -32,7 +32,7 @@ export function ProductCard({
           <p className="text-sm text-muted">{product.brand}</p>
           <p className="font-label mt-1 text-ink">
             {formatPriceRange(product.minPriceVnd, product.maxPriceVnd)}
-            <span className="ml-1 text-xs font-normal text-muted">incl. VAT</span>
+            <span className="block text-xs font-normal text-muted">incl. VAT</span>
           </p>
           <AvailabilityBadge state={product.availability ?? 'unknown'} className="mt-1" />
         </div>
@@ -44,7 +44,7 @@ export function ProductCard({
               key={color}
               title={color}
               style={{ backgroundColor: swatchColor(color) }}
-              className="size-4 border border-rule-2"
+              className="border-rule-2 size-4 rounded-full border"
             >
               <span className="sr-only">{color}</span>
             </li>

@@ -210,12 +210,12 @@ describe('Warehouse Operations Admin Components (P9-T06)', () => {
     })
 
     // Click "Receive & Inspect (SC09)"
-    const receiveBtn = screen.getByRole('button', { name: /Receive & Inspect \(SC09\)/i })
+    const receiveBtn = screen.getByRole('button', { name: /Receive & Inspect/i })
     fireEvent.click(receiveBtn)
 
     await waitFor(() => {
       expect(screen.getByText(/Inbound QC Inspection: PO-SC09-100/i)).toBeInTheDocument()
-      expect(screen.getByText(/Standard SC09 Receiving Invariant/i)).toBeInTheDocument()
+      expect(screen.getByText(/Receiving rule/i)).toBeInTheDocument()
     })
   })
 
@@ -296,7 +296,7 @@ describe('Warehouse Operations Admin Components (P9-T06)', () => {
       expect(screen.getByText('Inventory Adjustments Queue')).toBeInTheDocument()
       expect(screen.getByText('ADJ-001')).toBeInTheDocument()
       // Self-approval blocked
-      const blockedBtn = screen.getByRole('button', { name: /Self-Approval Blocked \(P10\)/i })
+      const blockedBtn = screen.getByRole('button', { name: /Self-Approval Blocked/i })
       expect(blockedBtn).toBeDisabled()
     })
   })

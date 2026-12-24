@@ -73,7 +73,7 @@ function Panel({
   return (
     <section
       aria-label={title}
-      className="mt-8 max-w-[34rem] border-t-4 border-ink bg-paper-2 px-6 py-6"
+      className="mt-8 max-w-[34rem] border-t border-rule bg-paper-2 px-6 py-6"
     >
       <div className="flex items-start justify-between gap-4">
         <h2 className="text-xl">{title}</h2>

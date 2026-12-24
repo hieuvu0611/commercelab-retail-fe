@@ -29,7 +29,9 @@ export function StaffOnly({
       <div className="mt-6 max-w-[40rem] border-t border-rule-2 bg-paper-2 px-6 py-8">
         <p className="font-label text-lg text-ink">You don&apos;t have permission to {what}</p>
         <p className="mt-2 max-w-[52ch] text-ink-2">
-          This area is for the {roles.map((name) => roleLabel(name).toLowerCase()).join(' and ')}{' '}
+          This area is for the {new Intl.ListFormat('en', { type: 'disjunction' }).format(
+            roles.map((name) => roleLabel(name).toLowerCase())
+          )}{' '}
           {roles.length > 1 ? 'roles' : 'role'}. Ask an access administrator if you need it.
         </p>
       </div>

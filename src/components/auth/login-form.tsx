@@ -135,7 +135,7 @@ export function LoginForm({
   if (challenge) return <MfaStep challenge={challenge} onVerify={onVerify} onRestart={restart} />
 
   return (
-    <section className="max-w-[28rem] border-t-4 border-ink pt-6">
+    <section className="max-w-[28rem] border-t border-rule pt-6">
       <h1 className="text-3xl">{resolvedHeading}</h1>
       <form
         noValidate

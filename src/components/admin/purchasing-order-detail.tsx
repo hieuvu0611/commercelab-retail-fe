@@ -8,7 +8,7 @@ import { formatVnd } from '@/catalog/money'
 import { approvePurchaseOrder, getPurchaseOrder, purchaseOrderKey, rejectPurchaseOrder, PURCHASE_ORDERS_KEY } from '@/procurement/procurement-api'
 import type { POStatus } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from './purchasing-orders-admin'
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 
 const STATUS_LABELS: Record<POStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Draft', color: 'bg-paper-3 text-ink-2' },
@@ -120,18 +120,18 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       <div className="space-y-3">
         <div className={`rounded-card border p-4 text-sm ${isHighValue ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-blue-200 bg-blue-50 text-blue-900'}`}>
           <div className="font-semibold">
-            {isHighValue ? '⚠️ High-Value Purchase Order (> 20,000,000 VND)' : 'ℹ️ Standard Purchase Order (≤ 20,000,000 VND)'}
+            {isHighValue ? 'High-Value Purchase Order (> 20,000,000 VND)' : 'Standard Purchase Order (≤ 20,000,000 VND)'}
           </div>
           <p className="mt-1 text-xs">
             {isHighValue
-              ? 'Authority threshold: Requires Operations Director or Finance Manager approval. Cannot be self-approved under Policy P10.'
-              : 'Authority threshold: Requires Procurement Manager or higher approval. Cannot be self-approved under Policy P10.'}
+              ? 'Authority threshold: Requires Operations Director or Finance Manager approval. Cannot be self-approved by its creator.'
+              : 'Authority threshold: Requires Procurement Manager or higher approval. Cannot be self-approved by its creator.'}
           </p>
         </div>
 
         {po.status === 'PENDING_APPROVAL' && isMaker && (
           <div className="rounded-card border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-            <strong>Policy P10 (Maker ≠ Checker):</strong> You are the creator of this purchase order. Self-approval is strictly forbidden. A different authorized manager must approve it.
+            <strong>A second person must approve:</strong> You are the creator of this purchase order. Self-approval is strictly forbidden. A different authorized manager must approve it.
           </div>
         )}
       </div>
@@ -159,11 +159,11 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       {/* Lines Table */}
       <div className="rounded-card border border-rule bg-paper">
         <div className="border-b border-rule bg-paper-2 px-4 py-3">
-          <h2 className="font-heading text-base font-semibold text-ink">Order Lines (SC09 Inspection Tracking)</h2>
+          <h2 className="font-heading text-base font-semibold text-ink">Order lines</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
                 <th className="px-4 py-3">SKU</th>
                 <th className="px-4 py-3 text-right">Ordered</th>
@@ -207,7 +207,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
             onClick={() => approveMutation.mutate()}
             className="rounded-button bg-accent px-6 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {approveMutation.isPending ? 'Approving...' : isMaker ? 'Self-Approval Blocked (P10)' : 'Approve Purchase Order'}
+            {approveMutation.isPending ? 'Approving...' : isMaker ? 'Self-Approval Blocked' : 'Approve Purchase Order'}
           </button>
         </div>
       )}

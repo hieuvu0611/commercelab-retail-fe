@@ -1,5 +1,6 @@
 'use client'
 
+import { APPROVAL_ROLES } from '@/configs/admin-access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -14,21 +15,6 @@ import { cn } from '@/utils/tw-merge'
 import type { ApprovalRecord } from '@/types/returns'
 import { REFUND_PAY_ROLES } from './exceptional-refund-panel'
 import { StaffOnly } from './staff-only'
-
-export const APPROVAL_ROLES = [
-  'CSKH',
-  'CSKH_LEAD',
-  'SUPPORT_AGENT',
-  'SUPPORT_STAFF',
-  'SUPPORT_LEAD',
-  'WAREHOUSE_MGR',
-  'FINANCE',
-  'FINANCE_MGR',
-  'PROCUREMENT',
-  'PROCUREMENT_MGR',
-  'OPS_MGR',
-  'ADMIN',
-] as const
 
 const REQUEST_TYPE_KEYS: Partial<Record<string, MessageKey>> = {
   RETURN_REFUND: 'approvals.type.RETURN_REFUND',
@@ -173,7 +159,7 @@ function ApprovalsAdminView() {
                     <span className="font-mono text-sm font-bold text-ink">{app.id}</span>
                     <span
                       className={cn(
-                        'rounded-xs px-2 py-0.5 text-xs font-bold uppercase',
+                        'rounded-xs px-2 py-0.5 text-xs font-bold',
                         app.status === 'PENDING' && 'bg-warn-soft text-warn',
                         (app.status === 'APPROVED' || app.status === 'EXECUTED') && 'bg-ok-soft text-ok',
                         app.status === 'REJECTED' && 'bg-paper-2 text-ink-2'

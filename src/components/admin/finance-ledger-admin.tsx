@@ -1,5 +1,6 @@
 'use client'
 
+import { FINANCE_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -36,14 +37,6 @@ import type { ReconciliationCase, SettlementBatch, SettlementSource } from '@/ty
 import { FinanceCaseDialog, type CaseAction } from './finance-case-dialog'
 import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
-
-export const FINANCE_ROLES = [
-  'FINANCE',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'OPS_DIRECTOR',
-  'ADMIN',
-] as const
 
 const SC11_SAMPLE_CSV = `transaction_ref,order_id,type,gross_amount_vnd,fee_amount_vnd,net_amount_vnd,transacted_at
 TX-VNPAY-SC11,O-SC11,COLLECTION,660000,6600,650000,2026-11-16T15:30:00+07:00
@@ -206,12 +199,9 @@ function FinanceLedgerContent() {
             <h1 className="font-heading text-2xl font-semibold text-ink">
               Finance & Sổ Cái Kép (Ledger)
             </h1>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-              Phase 10 · B07 / SC11
-            </span>
           </div>
           <p className="mt-1 text-sm text-ink-2">
-            Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history (Policy I06).
+            Double-entry journal, settlement import, matching engine, and discrepancy resolution without rewriting history.
           </p>
         </div>
 
@@ -246,7 +236,7 @@ function FinanceLedgerContent() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Settlement Batches</span>
+            <span className="text-xs font-medium">Settlement Batches</span>
             <FileSpreadsheet className="h-4 w-4 text-ink-2" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -261,7 +251,7 @@ function FinanceLedgerContent() {
 
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Reconciled Lines</span>
+            <span className="text-xs font-medium">Reconciled Lines</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -282,7 +272,7 @@ function FinanceLedgerContent() {
           }`}
         >
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Open Discrepancies</span>
+            <span className="text-xs font-medium">Open Discrepancies</span>
             <AlertTriangle
               className={`h-4 w-4 ${
                 (overview?.openDiscrepancies ?? 0) > 0 ? 'text-amber-600' : 'text-ink-2'
@@ -305,7 +295,7 @@ function FinanceLedgerContent() {
 
         <div className="rounded-xl border border-line bg-paper p-4 shadow-xs">
           <div className="flex items-center justify-between text-ink-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Double-Entry Balance</span>
+            <span className="text-xs font-medium">Double-Entry Balance</span>
             <Scale className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -327,7 +317,7 @@ function FinanceLedgerContent() {
                 : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
-            Discrepancy Cases (SC11)
+            Discrepancy Cases
             {(overview?.openDiscrepancies ?? 0) > 0 && (
               <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                 {overview?.openDiscrepancies}
@@ -402,7 +392,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Case ID</th>
                     <th className="px-4 py-3">Kind</th>
@@ -499,7 +489,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Batch ID</th>
                     <th className="px-4 py-3">Filename / Key</th>
@@ -587,7 +577,7 @@ function FinanceLedgerContent() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="rounded-xl border border-line bg-paper-2 p-3 text-xs text-ink-2 max-w-2xl">
-              <span className="font-semibold text-ink">Double-Entry Accounting Invariant (B07, I06, SC11):</span>{' '}
+              <span className="font-semibold text-ink">Double-entry rule:</span>{' '}
               Every transaction maintains strictly equal Total Debits and Total Credits. Collections, refunds, 3PL COD settlements (Account 1310), and gap receivables are fully audited.
             </div>
             <div className="flex items-center gap-2">
@@ -611,7 +601,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Entry ID</th>
                     <th className="px-4 py-3">Event Type</th>
@@ -707,7 +697,7 @@ function FinanceLedgerContent() {
           <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2">
                   <tr>
                     <th className="px-4 py-3">Code</th>
                     <th className="px-4 py-3">Account Name</th>
@@ -799,7 +789,7 @@ function FinanceLedgerContent() {
                     onClick={() => setCsvContent(SC11_SAMPLE_CSV)}
                     className="text-xs text-blue-600 hover:underline font-medium"
                   >
-                    Load SC11 Sample CSV (660k gross, 650k net, 3.4k gap)
+                    Load sample CSV (660k gross, 650k net, 3.4k gap)
                   </button>
                 </div>
                 <textarea
@@ -859,7 +849,7 @@ function FinanceLedgerContent() {
 
             <div className="mt-4 flex-1 overflow-y-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 uppercase sticky top-0">
+                <thead className="border-b border-line bg-paper-2 text-xs font-medium text-ink-2 sticky top-0">
                   <tr>
                     <th className="px-3 py-2">#</th>
                     <th className="px-3 py-2">Order ID</th>

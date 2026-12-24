@@ -1,5 +1,6 @@
 'use client'
 
+import { EXCEPTION_CASE_ROLES } from '@/configs/admin-access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
@@ -18,22 +19,6 @@ import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import type { CaseStatus, ExceptionCase } from '@/cases/types'
 import { StaffOnly } from './staff-only'
-
-export const EXCEPTION_CASE_ROLES = [
-  'CSKH',
-  'CSKH_LEAD',
-  'SUPPORT_AGENT',
-  'SUPPORT_STAFF',
-  'SUPPORT_LEAD',
-  'WAREHOUSE_STAFF',
-  'WAREHOUSE_MGR',
-  'DELIVERY_COORD',
-  'FINANCE',
-  'FINANCE_STAFF',
-  'FINANCE_MGR',
-  'OPS_MGR',
-  'ADMIN',
-] as const
 
 const TAB_KEYS = {
   ALL: 'cases.tab.ALL',
@@ -180,7 +165,7 @@ function ExceptionCasesAdminView() {
                     <span className="font-mono text-sm font-bold text-ink">{c.caseId}</span>
                     <span
                       className={cn(
-                        'rounded-xs px-2 py-0.5 text-xs font-bold uppercase',
+                        'rounded-xs px-2 py-0.5 text-xs font-bold',
                         c.status === 'OPEN_UNASSIGNED' && 'bg-warn-soft text-warn',
                         c.status === 'ASSIGNED_IN_PROGRESS' && 'bg-accent/10 text-accent',
                         c.status === 'RESOLVED_WITH_EVIDENCE' && 'bg-ok-soft text-ok'
@@ -233,7 +218,7 @@ function ExceptionCasesAdminView() {
 
                 {/* Timeline */}
                 <div className="border-t border-rule pt-3 space-y-2">
-                  <h4 className="text-xs font-bold text-ink-2 uppercase tracking-wider">{t('cases.history')}</h4>
+                  <h4 className="text-xs font-bold text-ink-2">{t('cases.history')}</h4>
                   <ul className="space-y-1.5 text-xs">
                     {c.timeline.map((entry, idx) => (
                       <li key={idx} className="flex flex-wrap items-baseline gap-2 text-ink-2">

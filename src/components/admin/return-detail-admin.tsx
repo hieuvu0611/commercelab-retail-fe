@@ -23,7 +23,7 @@ import {
 import { returnProblem, returnReasonLabel, returnStatusLabel } from '@/returns/return-state'
 import { ReturnDecisionPanel } from './return-decision-panel'
 import { ReturnExchangePanel } from './return-exchange-panel'
-import { RETURN_STAFF_ROLES } from './returns-admin'
+import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
 import { StaffOnly } from './staff-only'
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -117,7 +117,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
   const refundMutation = useMutation({
     mutationFn: () => disburseRefund(rmaId),
-    onSuccess: () => invalidate('Refund successfully disbursed via payment simulator (I03/SC08).'),
+    onSuccess: () => invalidate('Refund successfully disbursed via payment simulator.'),
     onError: (err) => setProblem(returnProblem(err)),
   })
 
@@ -125,7 +125,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
     mutationFn: () => requestRefundApproval(rmaId, approvalReason),
     onSuccess: () => {
       setShowApprovalModal(false)
-      invalidate('High-value refund approval requested (Maker-Checker P10).')
+      invalidate('High-value refund approval requested.')
     },
     onError: (err) => setProblem(returnProblem(err)),
   })
@@ -222,7 +222,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
 
       {linkedOrderId && (
         <div className="border-l-4 border-accent bg-paper-2 p-4 text-sm text-ink">
-          <strong>Linked Exchange Order (B06): </strong>
+          <strong>Linked Exchange Order: </strong>
           <Link href={`/admin/orders/${encodeURIComponent(linkedOrderId)}`} className="text-accent underline font-bold">
             {linkedOrderId}
           </Link>
@@ -272,7 +272,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {rma.refund && (
         <section aria-labelledby="rma-refund-title" className="rounded-card border border-rule bg-paper p-5">
           <h2 id="rma-refund-title" className="font-label text-lg text-ink">
-            Refund & Payout Calculation (SC08)
+            Refund & Payout Calculation
           </h2>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-control bg-paper-2 p-3 text-sm">
@@ -291,7 +291,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           </div>
           {isHighValue && (
             <p className="mt-2 text-xs text-ink-2">
-              ⚠️ Amount exceeds 500,000 VND limit. Requires Maker-Checker approval before payout.
+              Amount exceeds 500,000 VND limit. Requires a second person to approve before payout.
             </p>
           )}
         </section>
@@ -323,14 +323,14 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               onClick={() => receiveMutation.mutate()}
               className="btn btn-primary"
             >
-              {receiveMutation.isPending ? 'Receiving…' : '📦 Scan & Receive Parcel (Warehouse)'}
+              {receiveMutation.isPending ? 'Receiving…' : 'Scan & Receive Parcel (Warehouse)'}
             </button>
           )}
 
           {/* Action 2: QC Inspection */}
           {rma.status === 'RECEIVED' && (
             <div className="w-full rounded-control bg-paper-2 p-4">
-              <h3 className="font-label text-sm text-ink">Record QC Inspection Results (SC07)</h3>
+              <h3 className="font-label text-sm text-ink">Record QC Inspection Results</h3>
               <p className="text-xs text-muted mt-1">
                 Passed units return to Available stock; failed units stay Unsellable.
               </p>
@@ -448,7 +448,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
             </p>
             {Boolean(currentUserId) && pendingApproval.makerUserId === currentUserId ? (
               <p className="mt-2 text-xs text-error font-semibold">
-                ⚠️ You proposed this approval. Under Maker-Checker policy (P10), another staff member must review and approve it.
+                You proposed this approval, so another staff member must review and approve it.
               </p>
             ) : (
               <div className="mt-3 flex gap-2">

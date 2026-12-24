@@ -1,7 +1,7 @@
-/* Hallmark · shape: app screen · genre: editorial · theme: Editorial (deal 3/3, seed retail-storefront-backoffice-shell-dbe4·595fb724·2026-11-14·r0)
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (the shop green kept, one Vietnamese sans) · redesign: full
  * nav: storefront top bar (wordmark, category row, search, cart, account) + backoffice sidebar collapsing under 60rem · signature: the search field, the widest control in the storefront bar · states: menu open/closed, current page, error, not found, unauthorized, empty
- * axes: light/display-condensed/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P3 H4 E4 S3 R5 V3 · weakest: S, a shell could front any shop; the category row names the catalogue's own three departments and search leads the bar */
+ * axes: light/humanist-sans/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a familiar work tool is the point · self-reviewed */
 /* Hallmark · waive 26b · the account trigger is a menu button with no aria-disabled anywhere · the account menu always opens because signed-out shoppers still need its sign-in links */
 @import 'tailwindcss';
 
@@ -9,14 +9,14 @@
    (bg-paper, text-ink, border-rule, rounded-control, text-display, ...)
    and exposes it as a CSS custom property on :root. */
 @theme {
-  --color-paper: oklch(97% 0.007 86);
-  --color-paper-2: oklch(94% 0.01 86);
-  --color-paper-3: oklch(91% 0.012 84);
-  --color-ink: oklch(16% 0.012 280);
-  --color-ink-2: oklch(29% 0.011 280);
-  --color-muted: oklch(48% 0.01 75);
-  --color-rule: oklch(85% 0.009 85);
-  --color-rule-2: oklch(64% 0.01 80);
+  --color-paper: oklch(99% 0.002 150);
+  --color-paper-2: oklch(96.5% 0.005 150);
+  --color-paper-3: oklch(93% 0.008 150);
+  --color-ink: oklch(21% 0.015 160);
+  --color-ink-2: oklch(33% 0.014 160);
+  --color-muted: oklch(48% 0.014 160);
+  --color-rule: oklch(90% 0.008 155);
+  --color-rule-2: oklch(64% 0.012 155);
   --color-accent: oklch(49% 0.13 152);
   --color-accent-ink: oklch(98% 0.005 88);
   --color-focus: oklch(52% 0.135 152);
@@ -30,16 +30,15 @@
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.2rem;
-  --text-xl: 1.44rem;
-  --text-2xl: 1.728rem;
-  --text-3xl: 2.074rem;
-  --text-display: 2.488rem;
-  --text-display--line-height: 1;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.625rem;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.15;
 
-  /* Square corners everywhere; the theme has no rounded surfaces. */
-  --radius-control: 0;
-  --radius-card: 0;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -50,8 +49,8 @@
 
 /* Faces come from next/font variables set on <html> in app/layout.tsx. */
 @theme inline {
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-source-serif), ui-serif, Georgia, serif;
+  --font-display: var(--font-sans-vn), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-sans-vn), ui-sans-serif, system-ui, sans-serif;
 
   /* Aliases for the existing ui/ components (card, breadcrumb). */
   --color-background: var(--color-paper);
@@ -64,13 +63,14 @@
 :root {
   color-scheme: light;
   --rule-hair: 1px;
-  --rule-heavy: 4px;
+  --rule-heavy: 1px;
+  --shadow-raised: 0 1px 2px oklch(21% 0.015 160 / 0.08), 0 4px 16px oklch(21% 0.015 160 / 0.05);
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --container-shell: 1440px;
-  --sidebar-width: 16rem;
-  --tracking-display: -0.012em;
-  --display-weight: 800;
+  --sidebar-width: 15rem;
+  --tracking-display: -0.01em;
+  --display-weight: 700;
   --z-sticky-nav: 300;
   --z-dropdown: 100;
   --z-overlay: 500;
@@ -100,7 +100,6 @@
     font-family: var(--font-body);
     font-size: var(--text-base);
     line-height: 1.55;
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     caret-color: var(--color-accent);
   }
@@ -121,12 +120,9 @@
     color: var(--color-ink);
     font-family: var(--font-display);
     font-weight: var(--display-weight);
-    font-variation-settings:
-      'wdth' 75,
-      'opsz' 96;
     font-synthesis: none;
     letter-spacing: var(--tracking-display);
-    line-height: 1.05;
+    line-height: 1.25;
     overflow-wrap: break-word;
     min-width: 0;
     text-wrap: balance;
@@ -153,13 +149,63 @@
   p {
     text-wrap: pretty;
   }
+
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+  select,
+  textarea {
+    min-height: 2.5rem;
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    padding: 0.5rem 0.75rem;
+    color: var(--color-ink);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-accent);
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    background: var(--color-paper-2);
+    cursor: not-allowed;
+  }
+
+  table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0.75rem;
+  }
+
+  tbody tr {
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+
+  tbody tr:hover {
+    background: var(--color-paper-2);
+  }
 }
 
 /* Label face: nav links, controls, captions and table heads. */
 @utility font-label {
   font-family: var(--font-display);
   font-weight: 500;
-  font-variation-settings: 'opsz' 12;
 }
 
 /* One button recipe: an ink block and an ink outline, square, 44px tall. */
@@ -169,12 +215,11 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding-inline: 1.5rem;
-  border: var(--rule-hair) solid var(--color-ink);
+  padding-inline: 1.125rem;
+  border: var(--rule-hair) solid var(--color-rule-2);
   border-radius: var(--radius-control);
   font-family: var(--font-display);
-  font-weight: 500;
-  font-variation-settings: 'opsz' 12;
+  font-weight: 600;
   font-size: var(--text-sm);
   text-decoration: none;
   cursor: pointer;
@@ -190,15 +235,16 @@
 }
 
 @utility btn-primary {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 
   &:hover {
-    background: var(--color-ink-2);
+    background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink));
   }
 
   &:active {
-    background: color-mix(in oklab, var(--color-ink-2) 85%, var(--color-paper));
+    background: color-mix(in oklab, var(--color-accent) 74%, var(--color-ink));
   }
 }
 

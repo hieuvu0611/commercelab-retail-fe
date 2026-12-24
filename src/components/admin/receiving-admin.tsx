@@ -1,5 +1,6 @@
 'use client'
 
+import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -12,8 +13,6 @@ import {
 import type { PurchaseOrder } from '@/types/procurement'
 import { InventoryNav } from './inventory-nav'
 import { StaffOnly } from './staff-only'
-
-export const WAREHOUSE_OPS_ROLES = ['WAREHOUSE_MGR', 'WAREHOUSE_STAFF', 'OPS_MGR', 'ADMIN'] as const
 
 interface LineInspectionInput {
   skuId: string
@@ -128,7 +127,7 @@ function ReceivingAdminView() {
       <div>
         <h1 className="font-heading text-2xl font-bold text-ink">Inbound Receiving & QC</h1>
         <p className="text-sm text-ink-2 mt-1">
-          Perform physical count and quality inspection on delivered purchase orders (Scenario SC09, Policy P01).
+          Perform physical count and quality inspection on delivered purchase orders.
         </p>
       </div>
 
@@ -146,7 +145,7 @@ function ReceivingAdminView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
                   <th className="px-3 py-2.5">PO Number</th>
                   <th className="px-3 py-2.5">Supplier</th>
@@ -176,7 +175,7 @@ function ReceivingAdminView() {
                         onClick={() => openInspectionModal(po)}
                         className="rounded-button bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
                       >
-                        Receive & Inspect (SC09)
+                        Receive & Inspect
                       </button>
                     </td>
                   </tr>
@@ -217,9 +216,9 @@ function ReceivingAdminView() {
 
             {/* SC09 & P01 Rule Callout */}
             <div className="rounded-card border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900 space-y-1">
-              <div className="font-semibold">📦 Standard SC09 Receiving Invariant</div>
+              <div className="font-semibold">Receiving rule</div>
               <div>
-                Ordered goods never enter <span className="font-semibold">Available</span> until physically received and inspected (P01).
+                Ordered goods never enter <span className="font-semibold">Available</span> until physically received and inspected.
               </div>
               <div>
                 Delivered count = Passed + Damaged. On completion:
@@ -330,7 +329,7 @@ function ReceivingAdminView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+              <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
                 <tr>
                   <th className="px-3 py-2.5">Inspection ID</th>
                   <th className="px-3 py-2.5">PO Number</th>

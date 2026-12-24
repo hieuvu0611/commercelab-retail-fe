@@ -123,7 +123,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
       </ol>
       {tracking.parcels && tracking.parcels.length > 1 && (
         <div className="mt-6 flex flex-col gap-3">
-          <h4 className="font-label text-sm uppercase tracking-wide text-ink-2">
+          <h4 className="font-label text-sm text-ink-2">
             Parcels ({tracking.parcels.length})
           </h4>
           <div className="grid gap-3 md:grid-cols-2">

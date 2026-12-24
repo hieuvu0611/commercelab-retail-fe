@@ -229,7 +229,7 @@ export function RequestReturnDialog({
             </div>
             {isSellerError ? (
               <p className="mt-1 text-xs text-ink-2">
-                Since this return is due to seller error, original shipping fee ({formatVnd(shippingFeeVnd)}) is eligible for refund upon warehouse QC verification (P11).
+                Since this return is due to seller error, original shipping fee ({formatVnd(shippingFeeVnd)}) is eligible for refund upon warehouse QC verification.
               </p>
             ) : (
               <p className="mt-1 text-xs text-muted">

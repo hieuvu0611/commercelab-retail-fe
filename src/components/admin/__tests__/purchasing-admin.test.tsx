@@ -126,9 +126,9 @@ describe('Purchasing Admin Components', () => {
     await waitFor(() => {
       expect(screen.getByText('PO-TEST-001')).toBeInTheDocument()
       // P10 alert shown
-      expect(screen.getByText(/Policy P10 \(Maker ≠ Checker\)/)).toBeInTheDocument()
+      expect(screen.getByText(/A second person must approve/)).toBeInTheDocument()
       // Self-approval button is disabled
-      const approveBtn = screen.getByRole('button', { name: /Self-Approval Blocked \(P10\)/i })
+      const approveBtn = screen.getByRole('button', { name: /Self-Approval Blocked/i })
       expect(approveBtn).toBeDisabled()
     })
   })

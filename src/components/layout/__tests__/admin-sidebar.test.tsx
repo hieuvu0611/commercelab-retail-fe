@@ -7,6 +7,12 @@ jest.mock('next/navigation', () => ({
   usePathname: () => mockUsePathname(),
 }))
 
+jest.mock('next-auth/react', () => ({
+  useSession: () => ({
+    data: { user: { roles: ['OPS_MGR', 'MARKETING', 'PRODUCT_STAFF', 'ACCESS_ADMIN'] } },
+  }),
+}))
+
 import { AdminSidebar } from '../admin-sidebar'
 
 describe('AdminSidebar', () => {

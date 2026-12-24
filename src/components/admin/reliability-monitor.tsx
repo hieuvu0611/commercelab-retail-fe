@@ -245,7 +245,7 @@ export function ReliabilityMonitor() {
       {start.isError && <FormAlert message={t('reliability.startError')} />}
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {summary.map(([label, count]) => (
-          <div key={label} className="border-t-4 border-ink bg-paper-2 px-4 py-3">
+          <div key={label} className="border-t border-rule bg-paper-2 px-4 py-3">
             <dt className="text-sm text-muted">{t(label)}</dt>
             <dd className="text-2xl text-ink">
               {count}/{critical.length}

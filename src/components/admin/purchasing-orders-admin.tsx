@@ -1,5 +1,6 @@
 'use client'
 
+import { PROCUREMENT_ROLES } from '@/configs/admin-access'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -8,16 +9,6 @@ import { WAREHOUSES } from '@/configs/roles'
 import { listPurchaseOrders, PURCHASE_ORDERS_KEY } from '@/procurement/procurement-api'
 import type { POStatus, PurchaseOrder } from '@/types/procurement'
 import { StaffOnly } from './staff-only'
-
-export const PROCUREMENT_ROLES = [
-  'PROCUREMENT_MGR',
-  'WAREHOUSE_MGR',
-  'WAREHOUSE_STAFF',
-  'OPS_DIRECTOR',
-  'OPS_MGR',
-  'FINANCE_MGR',
-  'ADMIN',
-] as const
 
 const STATUS_LABELS: Record<POStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Draft', color: 'bg-paper-3 text-ink-2' },
@@ -52,7 +43,7 @@ function PurchasingOrdersList() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-ink">Purchase Orders</h1>
-          <p className="text-sm text-ink-2">Manage supplier purchase orders and approvals (SC09, P10)</p>
+          <p className="text-sm text-ink-2">Manage supplier purchase orders and approvals</p>
         </div>
         <div className="flex gap-3">
           <Link
@@ -123,7 +114,7 @@ function PurchasingOrdersList() {
       ) : (
         <div className="overflow-x-auto rounded-card border border-rule bg-paper">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold uppercase text-ink-2">
+            <thead className="border-b border-rule bg-paper-2 text-xs font-semibold text-ink-2">
               <tr>
                 <th className="px-4 py-3">PO Number</th>
                 <th className="px-4 py-3">Supplier</th>

@@ -60,9 +60,9 @@ export const en = {
   'audit.outcome.REJECTED': 'Rejected',
   'audit.outcome.PENDING': 'Pending',
 
-  'approvals.title': 'Approvals queue (maker ≠ checker)',
+  'approvals.title': 'Approvals queue',
   'approvals.intro':
-    'Policy P10 and invariant I08: a requester cannot approve their own request, and each approver has an authority limit.',
+    'A requester cannot approve their own request, and each approver has an authority limit.',
   'approvals.close': 'Close',
   'approvals.tab.PENDING': 'Pending',
   'approvals.tab.APPROVED': 'Approved',
@@ -84,7 +84,7 @@ export const en = {
   'approvals.units': '{count} units',
   'approvals.maker': 'Requested by (maker):',
   'approvals.reason': 'Request reason:',
-  'approvals.self.title': 'Rule P10 (maker ≠ checker):',
+  'approvals.self.title': 'Second person required:',
   'approvals.self.body':
     'You created this request, so you cannot approve it. Another manager has to review and sign it.',
   'approvals.pay': 'Pay refund',
@@ -106,7 +106,7 @@ export const en = {
   'approvals.failedUnknown': 'The action failed',
   'cases.title': 'Exception cases',
   'cases.intro':
-    'Section 17 and scenario SC12: every problem the system cannot settle by itself has a case ID, a 30-minute assignment deadline, a timeline and resolution evidence.',
+    'Every problem the system cannot settle by itself has a case ID, a 30-minute assignment deadline, a timeline and resolution evidence.',
   'cases.noTimeoutClose': 'A case is never closed by a timeout.',
   'cases.close': 'Close',
   'cases.tab.ALL': 'All cases',
@@ -141,7 +141,7 @@ export const en = {
   'cases.dialog.saving': 'Saving…',
   'cases.resolveDialog.title': 'Close the exception case (evidence required)',
   'cases.resolveDialog.body':
-    'Section 17: a case never closes by timeout. Give the document or evidence that resolves {id}.',
+    'A case never closes by timeout. Give the document or evidence that resolves {id}.',
   'cases.resolveDialog.urlLabel': 'Evidence or report URL (S3 link):',
   'cases.resolveDialog.urlPlaceholder': 'https://s3.ap-southeast-1.amazonaws.com/.../report.pdf',
   'cases.resolveDialog.noteLabel': 'Conclusion:',
@@ -237,12 +237,14 @@ export const en = {
 
   'admin.dashboard.title': 'Executive Management Dashboard',
   'admin.dashboard.subtitle':
-    'Centralized overview of cash, inventory, orders, fulfillment, and exception case aging per Section 18.',
+    'Centralized overview of cash, inventory, orders, fulfillment, and exception case aging.',
   'admin.dashboard.period.today': 'Today',
   'admin.dashboard.period.7d': '7 Days',
   'admin.dashboard.period.30d': '30 Days',
   'admin.dashboard.refreshMetrics': 'Refresh metrics',
-  'admin.dashboard.sc12Title': 'Data Source & SC12 Invariant Policy:',
+  'admin.dashboard.sc12Title': 'Data source:',
+  'admin.dashboard.policyNotice':
+    'Figures can lag a few minutes. Do not use them to decide overselling stock or refund limits.',
   'admin.dashboard.sourceLabel': 'Source:',
   'admin.dashboard.updatedAtLabel': 'Updated at:',
   'admin.dashboard.loadError': 'Could not load executive dashboard metrics.',
@@ -252,13 +254,13 @@ export const en = {
   'admin.dashboard.kpi.refunded': 'Refunded',
   'admin.dashboard.kpi.confirmationRate': 'Order Confirmation Rate',
   'admin.dashboard.kpi.confirmedRatio': '{confirmed} confirmed / {total} checkout intents',
-  'admin.dashboard.kpi.availableInventory': 'Available Inventory (I01)',
+  'admin.dashboard.kpi.availableInventory': 'Available Inventory',
   'admin.dashboard.kpi.unitsSuffix': 'units',
   'admin.dashboard.kpi.reservedInventory': 'Reserved for carts/orders: {count} units',
   'admin.dashboard.kpi.noParcelsDue': 'No parcels due',
   'admin.dashboard.kpi.onTimeDelivery': 'On-Time Delivery Rate',
   'admin.dashboard.kpi.warehouseDeliveryNote': 'Parcel fulfillment operations WH-HCM-01',
-  'admin.dashboard.caseAging.title': 'Exception Case Aging (Section 17)',
+  'admin.dashboard.caseAging.title': 'Exception Case Aging',
   'admin.dashboard.caseAging.openCount': '{count} open cases',
   'admin.dashboard.caseAging.under2h': '< 2 Hours',
   'admin.dashboard.caseAging.between2And24h': '2 - 24 Hours',
@@ -270,10 +272,10 @@ export const en = {
   'admin.dashboard.quickActions.title': 'Quick Operations Navigation',
   'admin.dashboard.quickActions.approvalsTitle': 'Approval Queue',
   'admin.dashboard.quickActions.approvalsDesc':
-    'Maker ≠ Checker for refunds, stock outbound, and POs',
+    'Second-person approval for refunds, stock and purchase orders',
   'admin.dashboard.quickActions.casesTitle': 'Exception Cases',
   'admin.dashboard.quickActions.casesDesc': 'Track and assign incidents within 30 minutes',
-  'admin.dashboard.quickActions.ledgerTitle': 'Accounting Ledger (SC11)',
+  'admin.dashboard.quickActions.ledgerTitle': 'Accounting Ledger',
   'admin.dashboard.quickActions.ledgerDesc':
     'Double-entry debit = credit journal and S3 reconciliation',
   'admin.dashboard.quickActions.ordersTitle': 'Order Management',
