@@ -165,6 +165,8 @@ export function placeOrderProblem(error: unknown): PlaceOrderProblem {
   const code = error instanceof ApiError ? error.code : ''
   if (code === 'ORDER_ADMISSION_LIMIT')
     return { kind: 'retry', message: en['checkout.busy'], messageKey: 'checkout.busy' }
+  if (code === 'ORDER_STILL_PROCESSING')
+    return { kind: 'retry', message: en['checkout.stillProcessing'], messageKey: 'checkout.stillProcessing' }
   if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_NOT_FOUND')
     return {
       kind: 'new-quote',

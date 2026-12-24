@@ -275,6 +275,7 @@ export const en = {
   'newPassword.done': 'Password changed. Sign in with the new password.',
   'newPassword.expired': 'This step expired. Sign in again.',
   'checkout.busy': 'The shop is very busy. Please try again in a moment.',
+  'checkout.stillProcessing': 'Your order is still being processed. Please try again in a moment: you will not be charged twice.',
   'mfa.heading': 'Two-step verification',
   'mfa.codePrompt': 'Enter the 6-digit code from your authenticator app.',
   'mfa.recoveryPrompt': 'Enter one of your recovery codes. Each code works once.',

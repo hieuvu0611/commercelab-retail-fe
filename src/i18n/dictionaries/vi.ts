@@ -276,6 +276,7 @@ export const vi: Record<MessageKey, string> = {
   'newPassword.done': 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
   'newPassword.expired': 'Bước này đã hết hạn. Hãy đăng nhập lại.',
   'checkout.busy': 'Cửa hàng đang rất đông. Vui lòng thử lại sau giây lát.',
+  'checkout.stillProcessing': 'Đơn hàng của bạn vẫn đang được xử lý. Vui lòng thử lại sau giây lát: bạn sẽ không bị tính tiền hai lần.',
   'mfa.heading': 'Xác thực hai bước',
   'mfa.codePrompt': 'Nhập mã 6 số trong ứng dụng xác thực.',
   'mfa.recoveryPrompt': 'Nhập một mã khôi phục. Mỗi mã chỉ dùng được một lần.',
