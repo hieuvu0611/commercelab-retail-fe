@@ -173,4 +173,25 @@ describe('Purchasing Admin Components', () => {
       expect(screen.getByText('EVEREST')).toBeInTheDocument()
     })
   })
+
+  test.each([
+    ['PROCUREMENT', false],
+    ['WAREHOUSE_MGR', false],
+    ['OPS_MGR', true],
+  ])('PurchasingOrderDetail offers approval to %s: %s', async (role, canDecide) => {
+    mockGetPO.mockResolvedValue(samplePO)
+    sessionState = {
+      data: { user: { id: 'other-user', name: role, email: 'x@shop.vn', roles: [role], warehouseScopes: ['ALL'] } },
+      status: 'authenticated',
+    }
+
+    render(
+      <QueryClientProvider client={client}>
+        <PurchasingOrderDetail poId="PO-TEST-001" />
+      </QueryClientProvider>
+    )
+
+    await waitFor(() => expect(screen.getByText('PO-TEST-001')).toBeInTheDocument())
+    expect(screen.queryAllByRole('button', { name: /approve|reject/i }).length > 0).toBe(canDecide)
+  })
 })

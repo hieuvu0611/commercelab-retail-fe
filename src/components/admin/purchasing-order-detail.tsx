@@ -11,7 +11,7 @@ import { useI18n, type MessageKey } from '@/i18n'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
-import { PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { holdsAny, PROCUREMENT_ROLES, PURCHASE_APPROVER_ROLES } from '@/configs/admin-access'
 
 const STATUS_LABELS: Record<POStatus, { labelKey: MessageKey; tone: StatusTone }> = {
   DRAFT: { labelKey: 'admin.po.status.DRAFT', tone: 'neutral' },
@@ -87,6 +87,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
   }
 
   const currentUserId = session?.user?.id || session?.user?.name || session?.user?.email
+  const canDecide = holdsAny(session?.user?.roles ?? [], PURCHASE_APPROVER_ROLES)
   const isMaker = Boolean(currentUserId && po.createdBy === currentUserId)
   const badge = STATUS_LABELS[po.status]
   const isHighValue = po.totalAmountVnd > 20_000_000
@@ -194,7 +195,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       </div>
 
       {/* Action Buttons for Pending Approval */}
-      {po.status === 'PENDING_APPROVAL' && (
+      {po.status === 'PENDING_APPROVAL' && canDecide && (
         <div className="flex justify-end gap-3 rounded-card border border-rule bg-paper p-4">
           <button
             type="button"
