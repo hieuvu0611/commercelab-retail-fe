@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
+import { useI18n } from '@/i18n'
 
 /** A titled inline panel for backoffice forms and confirmations; Escape cancels it. */
 export function AdminPanel({
@@ -15,6 +16,8 @@ export function AdminPanel({
   /** Wider panel for tables. */
   wide?: boolean
 }) {
+  const { t } = useI18n()
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && onCancel()
     document.addEventListener('keydown', onKeyDown)
@@ -33,7 +36,7 @@ export function AdminPanel({
           onClick={onCancel}
           className="font-label min-h-11 text-sm text-ink-2 hover:text-ink"
         >
-          Cancel
+          {t('admin.panel.cancel')}
         </button>
       </div>
       {children}

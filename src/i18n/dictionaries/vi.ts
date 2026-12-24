@@ -1,5 +1,11 @@
 import type { MessageKey } from './en'
 
+import { sharedVi } from './admin/shared'
+import { salesVi } from './admin/sales'
+import { warehouseVi } from './admin/warehouse'
+import { catalogVi } from './admin/catalog'
+import { financeVi } from './admin/finance'
+
 export const vi: Record<MessageKey, string> = {
   'common.skipToContent': 'Chuyển tới nội dung chính',
   'common.language': 'Ngôn ngữ',
@@ -508,4 +514,9 @@ export const vi: Record<MessageKey, string> = {
   'reliability.scenario.broker-outage.name': 'Mất message broker',
   'reliability.scenario.broker-outage.description':
     'Broker dừng rồi chạy lại. Hệ thống phải phục hồi.',
+  ...sharedVi,
+  ...salesVi,
+  ...warehouseVi,
+  ...catalogVi,
+  ...financeVi,
 }

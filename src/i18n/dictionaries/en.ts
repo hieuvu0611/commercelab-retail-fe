@@ -1,3 +1,9 @@
+import { sharedEn } from './admin/shared'
+import { salesEn } from './admin/sales'
+import { warehouseEn } from './admin/warehouse'
+import { catalogEn } from './admin/catalog'
+import { financeEn } from './admin/finance'
+
 export const en = {
   'common.skipToContent': 'Skip to content',
   'common.language': 'Language',
@@ -506,6 +512,11 @@ export const en = {
   'reliability.scenario.broker-outage.name': 'Message broker outage',
   'reliability.scenario.broker-outage.description':
     'The broker stops and comes back. The system must recover.',
+  ...sharedEn,
+  ...salesEn,
+  ...warehouseEn,
+  ...catalogEn,
+  ...financeEn,
 } as const
 
 export type MessageKey = keyof typeof en
