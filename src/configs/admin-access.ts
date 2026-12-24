@@ -71,7 +71,16 @@ export const ADJUSTMENT_ROLES = [
   'ADMIN',
 ] as const
 
+export const PURCHASE_APPROVER_ROLES = [
+  'PROCUREMENT_MGR',
+  'OPS_DIRECTOR',
+  'OPS_MGR',
+  'FINANCE_MGR',
+  'ADMIN',
+] as const
+
 export const PROCUREMENT_ROLES = [
+  'PROCUREMENT',
   'PROCUREMENT_MGR',
   'WAREHOUSE_MGR',
   'WAREHOUSE_STAFF',
