@@ -18,6 +18,7 @@ const COLUMNS: FinanceColumn[] = [
   { label: 'admin.fin.col.actual', alignRight: true },
   { label: 'admin.fin.col.difference', alignRight: true },
   { label: 'admin.fin.col.status' },
+  { label: 'admin.fin.col.owner' },
   { label: 'admin.fin.col.rootCause' },
   { label: 'admin.fin.col.action', alignRight: true },
 ]
@@ -79,6 +80,10 @@ export function FinanceCasesTab({ cases, isLoading, filter, onFilterChange, onRe
             </td>
             <td className="px-3 py-3">
               <StatusBadge tone={CASE_STATUS_TONES[c.status]}>{t(`admin.fin.caseStatus.${c.status}`)}</StatusBadge>
+            </td>
+            <td className="px-3 py-3 text-xs text-ink-2">
+              <span className="font-medium text-ink">{c.assignedTo || '—'}</span>
+              {c.actionDueAt && <p className="mt-0.5">{new Date(c.actionDueAt).toLocaleString(locale)}</p>}
             </td>
             <td className="px-3 py-3 text-xs text-ink-2">
               <span className="font-medium text-ink">{c.causeCategory && causeLabel(c.causeCategory)}</span>

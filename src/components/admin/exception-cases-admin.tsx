@@ -1,8 +1,9 @@
 'use client'
 
-import { EXCEPTION_CASE_ROLES, holdsAny } from '@/configs/admin-access'
-import { CASE_OWNERSHIP_ROLES } from '@/configs/admin-actions'
+import { EXCEPTION_CASE_ROLES, FINANCE_ROLES, holdsAny } from '@/configs/admin-access'
+import { CASE_OPENING_ROLES, CASE_OWNERSHIP_ROLES } from '@/configs/admin-actions'
 import { useState } from 'react'
+import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { AlertTriangle, CheckCircle, Clock, UserCheck, ShieldCheck } from 'lucide-react'
@@ -18,7 +19,9 @@ import { isHttpUrl } from '@/cases/evidence'
 import { useI18n } from '@/i18n'
 import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
-import type { CaseStatus, ExceptionCase } from '@/cases/types'
+import { LEDGER_CASE_PREFIX, type CaseFollowUp, type CaseStatus, type ExceptionCase } from '@/cases/types'
+import { CaseFollowUpFields, filledFollowUp } from './case-follow-up-fields'
+import { CaseOpenDialog } from './case-open-dialog'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
@@ -57,6 +60,10 @@ function ExceptionCasesAdminView() {
   const { data: session } = useSession()
   const sessionUserId = session?.user?.id ?? ''
   const canOwnCases = holdsAny(session?.user?.roles ?? [], CASE_OWNERSHIP_ROLES)
+  const canOpenCases = holdsAny(session?.user?.roles ?? [], CASE_OPENING_ROLES)
+  const canOpenLedger = holdsAny(session?.user?.roles ?? [], FINANCE_ROLES)
+  const [isOpening, setIsOpening] = useState(false)
+  const [assignFollowUp, setAssignFollowUp] = useState<CaseFollowUp>({})
   const [tab, setTab] = useState<'ALL' | 'OPEN_UNASSIGNED' | 'ASSIGNED_IN_PROGRESS' | 'RESOLVED_WITH_EVIDENCE'>('ALL')
   const [selectedCase, setSelectedCase] = useState<ExceptionCase | null>(null)
   const [modalMode, setModalMode] = useState<'ASSIGN' | 'RESOLVE' | null>(null)
@@ -72,7 +79,8 @@ function ExceptionCasesAdminView() {
   })
 
   const assignMutation = useMutation({
-    mutationFn: () => assignExceptionCase(selectedCase!.caseId, assignOwnerId.trim()),
+    mutationFn: () =>
+      assignExceptionCase(selectedCase!.caseId, assignOwnerId.trim(), filledFollowUp(assignFollowUp)),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: CASES_KEY })
       setActionError(null)
@@ -108,6 +116,13 @@ function ExceptionCasesAdminView() {
     <div className="space-y-6">
       <PageHeader
         title={t('cases.title')}
+        actions={
+          canOpenCases && (
+            <button type="button" onClick={() => setIsOpening(true)} className="btn btn-primary">
+              {t('admin.sales.cases.open')}
+            </button>
+          )
+        }
         intro={
           <>
             {t('cases.intro')} <strong>{t('cases.noTimeoutClose')}</strong>
@@ -132,6 +147,16 @@ function ExceptionCasesAdminView() {
       )}
 
       {actionError && <FormAlert message={actionError} />}
+
+      {isOpening && (
+        <CaseOpenDialog
+          onClose={() => setIsOpening(false)}
+          onOpened={(id) => {
+            setIsOpening(false)
+            setFeedback(t('admin.sales.cases.opened', { id }))
+          }}
+        />
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-6 border-b border-rule">
@@ -216,6 +241,13 @@ function ExceptionCasesAdminView() {
                   {c.status !== 'RESOLVED_WITH_EVIDENCE' && (
                     <p className="text-xs text-ink-2">{t('cases.nextActionDue', { time: new Date(c.nextActionDeadline).toLocaleString(locale) })}</p>
                   )}
+                  <dl className="space-y-0.5 text-xs text-ink-2">
+                    {c.status !== 'RESOLVED_WITH_EVIDENCE' && (
+                      <CaseFact label={t('admin.sales.cases.nextAction')} value={c.nextAction} />
+                    )}
+                    <CaseFact label={t('admin.sales.cases.unknowns')} value={c.unknowns} />
+                    <CaseFact label={t('admin.sales.cases.closureConditions')} value={c.closureConditions} />
+                  </dl>
                 </div>
 
                 {/* Timeline */}
@@ -255,6 +287,7 @@ function ExceptionCasesAdminView() {
                       onClick={() => {
                         setActionError(null)
                         setAssignOwnerId((prev) => prev || sessionUserId)
+                        setAssignFollowUp({})
                         setSelectedCase(c)
                         setModalMode('ASSIGN')
                       }}
@@ -265,7 +298,17 @@ function ExceptionCasesAdminView() {
                     </button>
                   )}
 
-                  {canOwnCases && c.status === 'ASSIGNED_IN_PROGRESS' && (
+                  {c.caseId.startsWith(LEDGER_CASE_PREFIX) &&
+                    c.status !== 'RESOLVED_WITH_EVIDENCE' &&
+                    (canOpenLedger ? (
+                      <Link href="/admin/ledger" className="text-xs text-accent underline">
+                        {t('admin.sales.cases.resolveInLedger')}
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-ink-2">{t('admin.sales.cases.resolvedByFinance')}</span>
+                    ))}
+
+                  {canOwnCases && c.status === 'ASSIGNED_IN_PROGRESS' && !c.caseId.startsWith(LEDGER_CASE_PREFIX) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -315,6 +358,12 @@ function ExceptionCasesAdminView() {
               />
             </div>
 
+            <CaseFollowUpFields
+              fields={['nextAction', 'nextActionDueAt']}
+              draft={assignFollowUp}
+              onChange={setAssignFollowUp}
+            />
+
             {actionError && <FormAlert message={actionError} />}
 
             <div className="flex justify-end gap-3 pt-2">
@@ -352,6 +401,11 @@ function ExceptionCasesAdminView() {
             <p className="text-sm text-ink-2">
               {t('cases.resolveDialog.body', { id: selectedCase.caseId })}
             </p>
+            {selectedCase.closureConditions && (
+              <dl className="text-xs text-ink-2">
+                <CaseFact label={t('admin.sales.cases.closureConditions')} value={selectedCase.closureConditions} />
+              </dl>
+            )}
 
             <div>
               <label htmlFor="evidence-url" className="block text-xs font-semibold text-ink-2">
@@ -407,14 +461,27 @@ function ExceptionCasesAdminView() {
   )
 }
 
+function CaseFact({ label, value }: { label: string; value: string }) {
+  const { t } = useI18n()
+  return (
+    <div className="flex gap-1">
+      <dt className="font-semibold">{label}:</dt>
+      <dd>{value || t('admin.sales.cases.notRecorded')}</dd>
+    </div>
+  )
+}
+
 function CaseNoteForm({ caseId }: { caseId: string }) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const [note, setNote] = useState('')
   const [evidenceUrl, setEvidenceUrl] = useState('')
+  const [followUp, setFollowUp] = useState<CaseFollowUp>({})
   const addNote = useMutation({
-    mutationFn: () => addCaseNote(caseId, note.trim(), evidenceUrl.trim() || undefined),
+    mutationFn: () =>
+      addCaseNote(caseId, note.trim(), evidenceUrl.trim() || undefined, filledFollowUp(followUp)),
     onSuccess: () => {
+      setFollowUp({})
       setNote('')
       setEvidenceUrl('')
       void queryClient.invalidateQueries({ queryKey: CASES_KEY })
@@ -445,6 +512,11 @@ function CaseNoteForm({ caseId }: { caseId: string }) {
           className="rounded-control border border-rule bg-paper-2 p-2 text-sm font-normal text-ink"
         />
       </label>
+      <CaseFollowUpFields
+        fields={['nextAction', 'nextActionDueAt', 'unknowns', 'closureConditions']}
+        draft={followUp}
+        onChange={setFollowUp}
+      />
       <button type="submit" disabled={addNote.isPending || !note.trim()} className="btn btn-secondary text-xs">
         {t('cases.note.save')}
       </button>

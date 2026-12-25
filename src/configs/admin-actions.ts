@@ -19,6 +19,21 @@ export const RETURN_REFUND_ROLES = [
   'ADMIN',
 ] as const
 
+export const CASE_OPENING_ROLES = [
+  'CSKH',
+  'SUPPORT_AGENT',
+  'SUPPORT_STAFF',
+  'SUPPORT_LEAD',
+  'WAREHOUSE_STAFF',
+  'WAREHOUSE_MGR',
+  'DELIVERY_COORD',
+  'FINANCE',
+  'FINANCE_STAFF',
+  'FINANCE_MGR',
+  'OPS_MGR',
+  'ADMIN',
+] as const
+
 export const CASE_OWNERSHIP_ROLES = [
   'SUPPORT_LEAD',
   'WAREHOUSE_MGR',
