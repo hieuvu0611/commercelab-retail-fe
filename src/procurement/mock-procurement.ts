@@ -48,13 +48,16 @@ function reopenReplenishment(state: MockProcurementState, poId: string, userId: 
   })
 }
 
+export const withApiPrefix = (path: string): string => (path.startsWith('/api/v1') ? path : `/api/v1${path}`)
+
 export function handleProcurementMock(
   request: MockRequest,
   userId: string | null,
   state: MockProcurementState = getMockProcurementState(),
   roles: readonly string[] = []
 ): MockResponse | null {
-  const { method, path } = request
+  const { method } = request
+  const path = withApiPrefix(request.path)
   const body = (typeof request.body === 'object' && request.body !== null ? request.body : {}) as Record<string, unknown>
 
   // Suppliers

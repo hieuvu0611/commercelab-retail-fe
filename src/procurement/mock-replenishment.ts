@@ -4,7 +4,7 @@ import { REPLENISHMENT_APPROVER_ROLES } from '@/configs/admin-actions'
 import { getMockInventoryState, type MockInventoryState } from '@/inventory/mock-inventory'
 import { LOW_STOCK_THRESHOLD } from '@/types/inventory'
 import type { LowStockItem, PurchaseOrder, ReplenishmentRequest } from '@/types/procurement'
-import { handleProcurementMock } from './mock-procurement'
+import { handleProcurementMock, withApiPrefix } from './mock-procurement'
 import { getMockProcurementState, type MockProcurementState } from './mock-procurement-state'
 
 const BASE = '/api/v1/admin/procurement'
@@ -55,7 +55,8 @@ export function handleReplenishmentMock(
   inventory: MockInventoryState = getMockInventoryState(),
   roles: readonly string[] = []
 ): MockResponse | null {
-  const { method, path } = request
+  const { method } = request
+  const path = withApiPrefix(request.path)
   if (![`${BASE}/low-stock`, `${BASE}/reorder-levels`, REQUESTS].some((prefix) => path.startsWith(prefix))) return null
   if (!userId) return failure(401, 'UNAUTHORIZED', 'A valid access token is required')
 
