@@ -309,3 +309,18 @@ export async function orderReplenishment({
   )
   return data!
 }
+
+export async function cancelReplenishment({
+  requestId,
+  reason,
+}: {
+  requestId: string
+  reason: string
+}): Promise<ReplenishmentRequest> {
+  const { data } = await storefrontApi.post<ReplenishmentRequest>(
+    `/admin/procurement/replenishment-requests/${encodeURIComponent(requestId)}/cancel`,
+    { reason },
+    quiet
+  )
+  return data!
+}

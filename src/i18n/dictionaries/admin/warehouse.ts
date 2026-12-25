@@ -437,6 +437,7 @@ export const warehouseEn = {
   'admin.repl.status.APPROVED': 'Approved',
   'admin.repl.status.REJECTED': 'Rejected',
   'admin.repl.status.ORDERED': 'Ordered',
+  'admin.repl.status.CANCELLED': 'Cancelled',
   'admin.repl.secondPerson': 'Another person must decide',
   'admin.repl.approve': 'Approve',
   'admin.repl.reject': 'Reject',
@@ -453,6 +454,13 @@ export const warehouseEn = {
   'admin.repl.orderConfirm': 'Create order',
   'admin.repl.saving': 'Saving…',
   'admin.repl.failed': 'That did not work. Please try again.',
+  'admin.repl.cancel': 'Cancel request',
+  'admin.repl.cancelFor': 'Cancel request {id}',
+  'admin.repl.cancelTitle': 'Cancel request {id}',
+  'admin.repl.cancelReason': 'Why is it cancelled?',
+  'admin.repl.confirmCancel': 'Confirm cancellation',
+  'admin.repl.cancelled.SUPERSEDED_AFTER_PO_REJECTION': 'Closed: its purchase order was rejected and a newer request for this SKU is open.',
+  'admin.po.fromReplenishment': 'From replenishment request {id}',
 }
 
 export const warehouseVi: Record<keyof typeof warehouseEn, string> = {
@@ -892,6 +900,7 @@ export const warehouseVi: Record<keyof typeof warehouseEn, string> = {
   'admin.repl.status.APPROVED': 'Đã duyệt',
   'admin.repl.status.REJECTED': 'Đã từ chối',
   'admin.repl.status.ORDERED': 'Đã lập đơn',
+  'admin.repl.status.CANCELLED': 'Đã hủy',
   'admin.repl.secondPerson': 'Cần người khác quyết định',
   'admin.repl.approve': 'Duyệt',
   'admin.repl.reject': 'Từ chối',
@@ -908,4 +917,11 @@ export const warehouseVi: Record<keyof typeof warehouseEn, string> = {
   'admin.repl.orderConfirm': 'Tạo đơn',
   'admin.repl.saving': 'Đang lưu…',
   'admin.repl.failed': 'Thao tác không thành công. Vui lòng thử lại.',
+  'admin.repl.cancel': 'Hủy đề nghị',
+  'admin.repl.cancelFor': 'Hủy đề nghị {id}',
+  'admin.repl.cancelTitle': 'Hủy đề nghị {id}',
+  'admin.repl.cancelReason': 'Lý do hủy',
+  'admin.repl.confirmCancel': 'Xác nhận hủy',
+  'admin.repl.cancelled.SUPERSEDED_AFTER_PO_REJECTION': 'Đã đóng: đơn đặt hàng bị từ chối và SKU này đã có đề nghị mới hơn đang mở.',
+  'admin.po.fromReplenishment': 'Từ đề nghị bổ sung hàng {id}',
 }

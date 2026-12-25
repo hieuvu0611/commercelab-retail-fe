@@ -42,6 +42,7 @@ export interface PurchaseOrder {
   approvedBy?: string
   approvedAt?: string
   notes: string
+  replenishmentRequestId?: string
   lines: PurchaseOrderLine[]
   createdAt: string
   updatedAt: string
@@ -138,7 +139,7 @@ export interface LowStockItem {
   openRequestStatus?: ReplenishmentStatus
 }
 
-export type ReplenishmentStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ORDERED'
+export type ReplenishmentStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ORDERED' | 'CANCELLED'
 
 export interface ReplenishmentRequest {
   requestId: string
@@ -152,6 +153,10 @@ export interface ReplenishmentRequest {
   decidedAt?: string
   decisionNote?: string
   poId?: string
+  cancelledBy?: string
+  cancelledAt?: string
+  cancellationReason?: string
+  cancellationCode?: 'SUPERSEDED_AFTER_PO_REJECTION'
   createdAt: string
   updatedAt: string
 }

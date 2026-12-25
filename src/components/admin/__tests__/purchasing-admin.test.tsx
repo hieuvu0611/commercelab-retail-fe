@@ -20,6 +20,8 @@ jest.mock('next/link', () => ({
 
 jest.mock('@/procurement/procurement-api', () => ({
   PURCHASE_ORDERS_KEY: ['procurement-orders'],
+  LOW_STOCK_KEY: ['procurement-low-stock'],
+  REPLENISHMENTS_KEY: ['procurement-replenishments'],
   SUPPLIERS_KEY: ['procurement-suppliers'],
   purchaseOrderKey: (poId: string) => ['procurement-order', poId],
   listPurchaseOrders: (...args: unknown[]) => mockListPO(...args),
@@ -193,5 +195,20 @@ describe('Purchasing Admin Components', () => {
 
     await waitFor(() => expect(screen.getByText('PO-TEST-001')).toBeInTheDocument())
     expect(screen.queryAllByRole('button', { name: /approve|reject/i }).length > 0).toBe(canDecide)
+  })
+
+  test('PurchasingOrderDetail links back to the replenishment request it came from', async () => {
+    mockGetPO.mockResolvedValue({ ...samplePO, replenishmentRequestId: 'RR-7' })
+
+    render(
+      <QueryClientProvider client={client}>
+        <PurchasingOrderDetail poId="PO-TEST-001" />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByRole('link', { name: /replenishment request RR-7/i })).toHaveAttribute(
+      'href',
+      '/admin/purchasing/replenishment?warehouseId=WH-HCM-01&requestId=RR-7'
+    )
   })
 })

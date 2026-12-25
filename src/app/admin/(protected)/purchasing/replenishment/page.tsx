@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: 'Replenishment | Backoffice',
 }
 
-export default function ReplenishmentPage() {
-  return <ReplenishmentAdmin />
+interface PageProps {
+  searchParams: Promise<{ warehouseId?: string; requestId?: string }>
+}
+
+export default async function ReplenishmentPage({ searchParams }: PageProps) {
+  const { warehouseId, requestId } = await searchParams
+  return <ReplenishmentAdmin linkedWarehouseId={warehouseId} linkedRequestId={requestId} />
 }

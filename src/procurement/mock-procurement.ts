@@ -23,6 +23,31 @@ const failure = (status: number, code: string, message: string): MockResponse =>
   body: { message, code, status },
 })
 
+function reopenReplenishment(state: MockProcurementState, poId: string, userId: string | null) {
+  const request = [...state.replenishments.values()].find((item) => item.poId === poId)
+  if (!request) return
+  const isReplaced = [...state.replenishments.values()].some(
+    (item) =>
+      item.warehouseId === request.warehouseId &&
+      item.skuId === request.skuId &&
+      (item.status === 'PENDING' || item.status === 'APPROVED')
+  )
+  const now = new Date().toISOString()
+  state.replenishments.set(request.requestId, {
+    ...request,
+    poId: undefined,
+    updatedAt: now,
+    ...(isReplaced
+      ? {
+          status: 'CANCELLED',
+          cancelledBy: userId ?? undefined,
+          cancelledAt: now,
+          cancellationCode: 'SUPERSEDED_AFTER_PO_REJECTION',
+        }
+      : { status: 'APPROVED' }),
+  })
+}
+
 export function handleProcurementMock(
   request: MockRequest,
   userId: string | null,
@@ -136,6 +161,7 @@ export function handleProcurementMock(
     po.notes = `${po.notes} | Rejected: ${String(body.reason || '')}`
     po.updatedAt = new Date().toISOString()
     state.purchaseOrders.set(po.poId, po)
+    reopenReplenishment(state, po.poId, userId)
     return ok(po, 'Purchase order rejected')
   }
 

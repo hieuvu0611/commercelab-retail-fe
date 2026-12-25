@@ -253,6 +253,49 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       })
     })
 
+    it('lets an owner-role user hand an owned case to someone else', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        { ...first, status: 'ASSIGNED_IN_PROGRESS', ownerId: 'finance-an' },
+      ])
+      renderWithClient(<ExceptionCasesAdmin />)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Reassign' }))
+      const confirm = screen.getByRole('button', { name: /Confirm assignment/i })
+      expect(confirm).toBeDisabled()
+      fireEvent.change(screen.getByLabelText(/Owner user ID/i), { target: { value: 'finance-an' } })
+      expect(confirm).toBeDisabled()
+      fireEvent.change(screen.getByLabelText(/Owner user ID/i), { target: { value: 'finance-binh' } })
+      fireEvent.click(confirm)
+
+      await waitFor(() => expect(assignExceptionCase).toHaveBeenCalledWith('CASE-001', 'finance-binh', {}))
+    })
+
+    it('words default case texts and coded errors in Vietnamese', async () => {
+      const [first] = await (listExceptionCases as jest.Mock)()
+      ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([
+        {
+          ...first,
+          unknowns: 'The cause of the difference has not been classified',
+          unknownsCode: 'DIFFERENCE_UNCLASSIFIED',
+          closureConditions: 'The supplier delivers, credits or accepts the shortage in writing',
+          closureConditionsCode: 'RECEIVING_SHORTAGE',
+        },
+      ])
+      ;(assignExceptionCase as jest.Mock).mockRejectedValueOnce(
+        Object.assign(new Error('Resolve this discrepancy in the ledger first'), { code: 'LEDGER_CASE_RESOLVED' })
+      )
+      renderWithClient(<ExceptionCasesAdmin />, 'vi')
+
+      expect(await screen.findByText('Chưa phân loại được nguyên nhân chênh lệch')).toBeInTheDocument()
+      expect(screen.getByText('Nhà cung cấp giao bù, hoàn tiền hoặc xác nhận thiếu hàng bằng văn bản')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Phân công người phụ trách' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận phân công' }))
+      await waitFor(() =>
+        expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Chênh lệch này đã được xử lý trong sổ cái')
+      )
+    })
+
     it('shows the next action deadline and flags it once it has passed', async () => {
       const [first] = await (listExceptionCases as jest.Mock)()
       ;(listExceptionCases as jest.Mock).mockResolvedValueOnce([

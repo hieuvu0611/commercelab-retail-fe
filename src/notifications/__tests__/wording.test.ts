@@ -64,4 +64,26 @@ describe('notificationWording', () => {
     expect(notificationCategory('SHIPMENT', vi)).toBe('Giao hàng')
     expect(notificationCategory('STOCK_ALERT', vi)).toBe('STOCK ALERT')
   })
+
+  it.each([
+    [{ code: 'CASE_NEEDS_OWNER', caseId: 'CASE-1' }, 'CASE-1'],
+    [{ code: 'CASE_SLA_OVERDUE', caseId: 'CASE-1' }, 'CASE-1'],
+    [{ code: 'APPROVAL_PENDING', requestId: 'APP-1', subject: 'RETURN_REFUND', amountVnd: 660000 }, 'APP-1'],
+    [{ code: 'APPROVAL_APPROVED', requestId: 'APP-1', subject: 'EXCEPTION_REFUND', amountVnd: 660000 }, 'APP-1'],
+    [{ code: 'APPROVAL_REJECTED', requestId: 'ADJ-1', subject: 'STOCK_ADJUSTMENT' }, 'ADJ-1'],
+  ])('words the staff alert %j in both languages', (metadata, subjectId) => {
+    for (const t of [en, vi]) {
+      const wording = notificationWording(item(metadata), t)
+      expect(wording.title).not.toBe('Server title')
+      expect(wording.message).toContain(subjectId)
+      expect(wording.message).not.toMatch(/\{\w+\}/)
+    }
+  })
+
+  it('keeps the server text for a staff alert stored without a code', () => {
+    expect(notificationWording(item({ caseId: 'CASE-1' }), vi)).toEqual({
+      title: 'Server title',
+      message: 'Server message',
+    })
+  })
 })

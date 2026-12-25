@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { FormAlert } from '@/components/auth/form-alert'
 import { CASES_KEY, createExceptionCase } from '@/cases/cases-api'
 import { CASE_CATEGORIES, type CaseCategory, type CaseFollowUp } from '@/cases/types'
+import { apiErrorMessage } from '@/services/api/error-message'
 import { useI18n } from '@/i18n'
 import { CaseFollowUpFields, filledFollowUp } from './case-follow-up-fields'
 
@@ -96,7 +97,7 @@ export function CaseOpenDialog({ onClose, onOpened }: CaseOpenDialogProps) {
           onChange={setFollowUp}
         />
         <p className="text-xs text-muted">{t('admin.sales.cases.closureDefault')}</p>
-        {create.isError && <FormAlert message={create.error.message} />}
+        {create.isError && <FormAlert message={apiErrorMessage(create.error, t, 'apiError.UNKNOWN_ERROR')} />}
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="btn btn-secondary text-sm px-4">
             {t('cases.dialog.cancel')}

@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { holdsAny } from '@/configs/admin-access'
 import { PURCHASE_CREATOR_ROLES, REPLENISHMENT_APPROVER_ROLES } from '@/configs/admin-actions'
 import { useI18n } from '@/i18n'
 import {
+  cancelReplenishment,
   decideReplenishment,
   listReplenishmentRequests,
   listSuppliers,
@@ -26,11 +27,18 @@ const TONES: Record<ReplenishmentStatus, StatusTone> = {
   APPROVED: 'success',
   REJECTED: 'danger',
   ORDERED: 'neutral',
+  CANCELLED: 'neutral',
 }
 
-type Action = { request: ReplenishmentRequest; kind: 'approve' | 'reject' | 'order' }
+type Action = { request: ReplenishmentRequest; kind: 'approve' | 'reject' | 'order' | 'cancel' }
 
-export function ReplenishmentRequests({ warehouseId }: { warehouseId: string }) {
+export function ReplenishmentRequests({
+  warehouseId,
+  linkedRequestId,
+}: {
+  warehouseId: string
+  linkedRequestId?: string
+}) {
   const { t } = useI18n()
   const user = useSession().data?.user
   const canDecide = holdsAny(user?.roles ?? [], REPLENISHMENT_APPROVER_ROLES)
@@ -42,6 +50,7 @@ export function ReplenishmentRequests({ warehouseId }: { warehouseId: string }) 
   })
   const requests = query.data ?? []
   const close = () => setAction(null)
+  const showLinkedRow = useCallback((row: HTMLTableRowElement | null) => row?.scrollIntoView?.({ block: 'center' }), [])
 
   return (
     <section className="rounded-card border border-rule bg-paper">
@@ -69,12 +78,23 @@ export function ReplenishmentRequests({ warehouseId }: { warehouseId: string }) 
             </thead>
             <tbody className="divide-y divide-rule">
               {requests.map((request) => (
-                <tr key={request.requestId}>
+                <tr
+                  key={request.requestId}
+                  {...(request.requestId === linkedRequestId && {
+                    ref: showLinkedRow,
+                    'aria-current': true,
+                    className: 'bg-warning-soft',
+                  })}
+                >
                   <td className="px-4 py-3 font-medium text-ink">{request.skuId}</td>
                   <td className="px-4 py-3 text-right text-ink">{request.quantity}</td>
                   <td className="px-4 py-3 text-ink-2">
                     {request.reason}
                     {request.decisionNote && <span className="block text-xs">{request.decisionNote}</span>}
+                    {request.cancellationReason && <span className="block text-xs">{request.cancellationReason}</span>}
+                    {request.cancellationCode && (
+                      <span className="block text-xs">{t(`admin.repl.cancelled.${request.cancellationCode}`)}</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-ink-2">{request.requestedBy}</td>
                   <td className="px-4 py-3">
@@ -115,6 +135,17 @@ export function ReplenishmentRequests({ warehouseId }: { warehouseId: string }) 
                         {t('admin.repl.order')}
                       </button>
                     )}
+                    {(request.status === 'PENDING' || request.status === 'APPROVED') &&
+                      (canDecide || request.requestedBy === user?.id) && (
+                        <button
+                          type="button"
+                          className="btn-row text-error"
+                          aria-label={t('admin.repl.cancelFor', { id: request.requestId })}
+                          onClick={() => setAction({ request, kind: 'cancel' })}
+                        >
+                          {t('admin.repl.cancel')}
+                        </button>
+                      )}
                     {request.poId && (
                       <Link href={`/admin/purchasing/orders/${request.poId}`} className="text-accent hover:underline">
                         {request.poId}
@@ -128,7 +159,8 @@ export function ReplenishmentRequests({ warehouseId }: { warehouseId: string }) 
         </div>
       )}
       {action?.kind === 'order' && <OrderDialog request={action.request} onClose={close} />}
-      {action && action.kind !== 'order' && (
+      {action?.kind === 'cancel' && <CancelDialog request={action.request} onClose={close} />}
+      {(action?.kind === 'approve' || action?.kind === 'reject') && (
         <DecisionDialog request={action.request} decision={action.kind} onClose={close} />
       )}
     </section>
@@ -176,6 +208,36 @@ function DecisionDialog({
           maxLength={500}
           value={note}
           onChange={(event) => setNote(event.target.value)}
+          className="mt-1 block w-full"
+        />
+      </label>
+    </ReplenishmentDialog>
+  )
+}
+
+function CancelDialog({ request, onClose }: { request: ReplenishmentRequest; onClose: () => void }) {
+  const { t } = useI18n()
+  const [reason, setReason] = useState('')
+  const refresh = useRefresh(onClose)
+  const cancel = useMutation({ mutationFn: cancelReplenishment, onSuccess: refresh })
+
+  return (
+    <ReplenishmentDialog
+      title={t('admin.repl.cancelTitle', { id: request.requestId })}
+      submitLabel={t('admin.repl.confirmCancel')}
+      isBusy={cancel.isPending}
+      error={cancel.error}
+      onClose={onClose}
+      onSubmit={() => cancel.mutate({ requestId: request.requestId, reason: reason.trim() })}
+    >
+      <label className="block text-sm text-ink">
+        {t('admin.repl.cancelReason')}
+        <textarea
+          rows={2}
+          required
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
           className="mt-1 block w-full"
         />
       </label>
