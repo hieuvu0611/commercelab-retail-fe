@@ -16,6 +16,7 @@ import { InventoryNav } from './inventory-nav'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const FIRST_APPROVAL_LABEL = {
   OPS_MGR: 'admin.adj.roleOperations',
@@ -76,7 +77,7 @@ function AdjustmentsAdminView() {
       setActionError('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.adj.actionFailed')
+      const msg = apiErrorMessage(err, t, 'admin.adj.actionFailed')
       setActionError(msg)
     },
   })

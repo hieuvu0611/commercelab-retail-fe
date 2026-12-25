@@ -22,13 +22,35 @@ export const TRACKING_STATUSES = [
 ] as const
 export type TrackingStatus = (typeof TRACKING_STATUSES)[number]
 
+export const TRACKING_EVENT_TYPES = [
+  'CREATED',
+  'PICKING_STARTED',
+  'PICK_BLOCKED',
+  'PACKED',
+  'HANDED_OVER',
+  'IN_TRANSIT',
+  'DELIVERED',
+  'DELIVERY_FAILED',
+  'PARTIALLY_DELIVERED',
+  'STOP_REQUESTED',
+  'STOPPED_FOR_CANCEL',
+  'REDELIVERY',
+  'RETURN_TO_SENDER',
+  'RETURNED_TO_WAREHOUSE',
+] as const
+export type TrackingEventType = (typeof TRACKING_EVENT_TYPES)[number]
+
+export const isTrackingEventType = (value: string): value is TrackingEventType =>
+  TRACKING_EVENT_TYPES.some((type) => type === value)
+
 /** One entry of the customer's tracking timeline: GET /orders/{id}/tracking. */
 export interface TrackingEvent {
   /** ISO timestamp. */
   time: string
-  /** A sentence for the customer; empty when the service sent none (the page then words it from the status). */
+  type: string
   label: string
-  status: TrackingStatus
+  detail?: string
+  status: TrackingStatus | null
 }
 
 /** Units of one SKU of the order along the way; returned stays 0 until returns exist. */

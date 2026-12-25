@@ -19,6 +19,7 @@ import {
   type PromotionCampaignInput,
   type PromoStatus,
 } from '@/vouchers/promotions-api'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 function toDateTimeLocalInput(iso?: string | null): string {
   if (!iso) return ''
@@ -159,7 +160,7 @@ function CampaignList() {
       setEditingId(null)
       await queryClient.invalidateQueries({ queryKey: PROMOTIONS_KEY })
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.catalog.promotions.saveError'))
+      setError(apiErrorMessage(err, t, 'admin.catalog.promotions.saveError'))
     } finally {
       setBusy(false)
     }
@@ -199,7 +200,7 @@ function CampaignList() {
       )
       await queryClient.invalidateQueries({ queryKey: PROMOTIONS_KEY })
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.catalog.promotions.statusError'))
+      setError(apiErrorMessage(err, t, 'admin.catalog.promotions.statusError'))
     } finally {
       setBusy(false)
     }

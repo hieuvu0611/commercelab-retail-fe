@@ -1,6 +1,6 @@
 import type { MockRequest, MockResponse } from '@/auth/mock-api'
 import { getMockOrderState, type MockOrder, type MockOrderState } from '@/orders/mock-orders'
-import type { ShipmentStatus, TrackingStatus } from '@/types/fulfillment'
+import type { ShipmentStatus, TrackingEventType, TrackingStatus } from '@/types/fulfillment'
 import { getMockReturnsState, heldQuantity } from '@/returns/mock-returns-state'
 
 /** Tracking and carrier simulator parts of the in-app mock backend (/mock-api). The wire shapes follow the real services (see src/types/fulfillment.ts). */
@@ -14,6 +14,7 @@ interface MockEvent {
   time: string
   label: string
   status: MockStatus
+  type?: TrackingEventType
   reason?: string
 }
 
@@ -185,7 +186,7 @@ export function syncShipments(deps: FulfillmentMockDeps): void {
 export function recordChange(
   shipment: MockShipment,
   status: ShipmentStatus,
-  event: { label: string; status: MockStatus; reason?: string } | null,
+  event: Omit<MockEvent, 'time'> | null,
   nowMs: number
 ): void {
   shipment.status = status
@@ -198,7 +199,7 @@ function shipmentOf(orderId: string, deps: FulfillmentMockDeps): MockShipment | 
   return deps.fulfillment.shipments.get(orderId) ?? null
 }
 
-const ENTRY_TYPES: Partial<Record<MockStatus, string>> = {
+const ENTRY_TYPES: Partial<Record<MockStatus, TrackingEventType>> = {
   CONFIRMED: 'CREATED',
   PICKING: 'PICKING_STARTED',
 }
@@ -221,8 +222,9 @@ const trackingView = (shipment: MockShipment) => ({
   })),
   timeline: shipment.events.map((event) => ({
     at: event.time,
-    type: ENTRY_TYPES[event.status] ?? event.status,
+    type: event.type ?? ENTRY_TYPES[event.status] ?? event.status,
     message: event.reason ? `${event.label}: ${event.reason}` : event.label,
+    ...(event.status === 'DELIVERY_FAILED' && event.reason && { detail: event.reason }),
   })),
 })
 

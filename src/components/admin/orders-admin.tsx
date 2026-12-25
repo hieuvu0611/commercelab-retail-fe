@@ -33,6 +33,7 @@ import {
 import { StaffCancelDialog } from './staff-cancel-dialog'
 import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const PAGE_SIZE = 15
 
@@ -440,7 +441,7 @@ function OrderActions({ order, parcels }: { order: StaffOrderDetail; parcels: Sh
           {t('admin.sales.order.refundUndelivered', { id: parcel.shipmentId })}
         </button>
       ))}
-      {refund.isError && <FormAlert message={refund.error.message} />}
+      {refund.isError && <FormAlert message={apiErrorMessage(refund.error, t, 'apiError.UNKNOWN_ERROR')} />}
       {refund.data && (
         <Link href={`/admin/returns/${encodeURIComponent(refund.data.returnId)}`} className="underline">
           {t('admin.sales.order.openReturn', { id: refund.data.returnId })}

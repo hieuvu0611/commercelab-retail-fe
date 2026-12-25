@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { PURCHASE_CREATOR_ROLES } from '@/configs/admin-actions'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const SAMPLE_SKUS = [
   { id: 'SKU-BACKPACK-BLK', name: 'Everest Outdoor Backpack 20L - Black', defaultCost: 150_000 },
@@ -74,7 +75,7 @@ function PurchasingOrderForm() {
       router.push(`/admin/purchasing/orders/${data.poId}`)
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : t('admin.po.createFailed')
+      const message = apiErrorMessage(err, t, 'admin.po.createFailed')
       setErrorMsg(message)
     },
   })

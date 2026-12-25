@@ -18,6 +18,7 @@ import { InventoryNav } from './inventory-nav'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const PO_STATUS_KEYS: Record<POStatus, MessageKey> = {
   DRAFT: 'admin.recv.status.DRAFT',
@@ -93,7 +94,7 @@ function ReceivingAdminView() {
       setFormError('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.recv.failed')
+      const msg = apiErrorMessage(err, t, 'admin.recv.failed')
       setFormError(msg)
     },
   })

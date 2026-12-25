@@ -1,4 +1,5 @@
 import {
+  isTrackingEventType,
   SHIPMENT_STATUSES,
   TRACKING_STATUSES,
   type ShipmentDetail,
@@ -35,11 +36,16 @@ const ENTRY_STATUS: Record<string, TrackingStatus> = {
 function toEvent(raw: unknown): TrackingEvent | null {
   const entry = asRaw(raw)
   const type = text(entry.type)
-  const status = ENTRY_STATUS[type] ?? trackingStatus(type)
+  const label = text(entry.message)
+  const detail = text(entry.detail)
   const time = text(entry.at)
-  if (!status || Number.isNaN(Date.parse(time))) return null
-  return { time, label: text(entry.message), status }
+  if (Number.isNaN(Date.parse(time)) || (!label && !isTrackingEventType(type))) return null
+  const status = ENTRY_STATUS[type] ?? trackingStatus(type)
+  return { time, type, label, status, ...(detail && { detail }) }
 }
+
+const latestStatus = (events: TrackingEvent[]): TrackingStatus | undefined =>
+  [...events].reverse().find((event) => event.status !== null)?.status ?? undefined
 
 const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : 0
@@ -70,7 +76,7 @@ function toParcelTracking(raw: unknown): OrderTracking['parcels'] extends (infer
     warehouseId: text(parcel.warehouseId),
     parcelIndex: whole(parcel.parcelIndex) || 1,
     totalParcels: whole(parcel.totalParcels) || 1,
-    status: trackingStatus(parcel.status) ?? events.at(-1)?.status ?? 'CONFIRMED',
+    status: trackingStatus(parcel.status) ?? latestStatus(events) ?? 'CONFIRMED',
     paymentMethod: text(parcel.paymentMethod) || 'PREPAID',
     codAmountToCollect: whole(parcel.codAmountToCollect),
     handedOverAt: text(parcel.handedOverAt) || null,
@@ -94,7 +100,7 @@ export function toOrderTracking(raw: unknown): OrderTracking {
     .sort((a, b) => a.parcelIndex - b.parcelIndex)
   return {
     orderId: text(tracking.orderId),
-    status: trackingStatus(tracking.status) ?? events.at(-1)?.status ?? 'CONFIRMED',
+    status: trackingStatus(tracking.status) ?? latestStatus(events) ?? 'CONFIRMED',
     events,
     quantities: (Array.isArray(tracking.quantities) ? tracking.quantities : []).map(toQuantity),
     returnWindowEndsAt: Number.isNaN(Date.parse(returnEnd)) ? null : returnEnd,

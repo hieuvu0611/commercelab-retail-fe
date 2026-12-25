@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useNotifications } from '@/notifications/use-notifications'
+import { notificationCategory, notificationWording } from '@/notifications/wording'
 import { useI18n } from '@/i18n'
 import { cn } from '@/utils/tw-merge'
 
@@ -84,42 +85,45 @@ export function NotificationBell({ recipientId }: { recipientId?: string }) {
             {items.length === 0 ? (
               <div className="py-6 text-center text-sm text-ink-2">{t('shop.notifications.none')}</div>
             ) : (
-              items.map((item) => (
-                <div
-                  key={item.notificationId}
-                  onClick={() => {
-                    if (!item.isRead) markAsRead(item.notificationId)
-                  }}
-                  className={cn(
-                    'cursor-pointer py-3 text-left transition-colors hover:bg-paper-2',
-                    !item.isRead ? 'font-medium' : 'opacity-80'
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className={cn(
-                        'inline-block rounded-xs px-1.5 py-0.5 text-[10px] font-bold',
-                        item.category.includes('STOP') || item.category.includes('EXCEPTION')
-                          ? 'bg-warn-soft text-warn'
-                          : 'bg-paper-2 text-ink-2'
-                      )}
-                    >
-                      {item.category.replace(/_/g, ' ')}
-                    </span>
-                    {!item.isRead && (
-                      <span className="size-2 shrink-0 rounded-full bg-accent" />
+              items.map((item) => {
+                const wording = notificationWording(item, t)
+                return (
+                  <div
+                    key={item.notificationId}
+                    onClick={() => {
+                      if (!item.isRead) markAsRead(item.notificationId)
+                    }}
+                    className={cn(
+                      'cursor-pointer py-3 text-left transition-colors hover:bg-paper-2',
+                      !item.isRead ? 'font-medium' : 'opacity-80'
                     )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={cn(
+                          'inline-block rounded-xs px-1.5 py-0.5 text-[10px] font-bold',
+                          item.category.includes('STOP') || item.category.includes('EXCEPTION')
+                            ? 'bg-warn-soft text-warn'
+                            : 'bg-paper-2 text-ink-2'
+                        )}
+                      >
+                        {notificationCategory(item.category, t)}
+                      </span>
+                      {!item.isRead && (
+                        <span className="size-2 shrink-0 rounded-full bg-accent" />
+                      )}
+                    </div>
+                    <h4 className="mt-1 text-sm text-ink">{wording.title}</h4>
+                    <p className="mt-0.5 text-xs text-ink-2">{wording.message}</p>
+                    <time className="mt-1 block text-[10px] text-muted">
+                      {new Date(item.createdAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : [], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
                   </div>
-                  <h4 className="mt-1 text-sm text-ink">{item.title}</h4>
-                  <p className="mt-0.5 text-xs text-ink-2">{item.message}</p>
-                  <time className="mt-1 block text-[10px] text-muted">
-                    {new Date(item.createdAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : [], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </time>
-                </div>
-              ))
+                )
+              })
             )}
           </div>
         </div>

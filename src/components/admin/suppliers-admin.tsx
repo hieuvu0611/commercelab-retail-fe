@@ -12,6 +12,7 @@ import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
 import { holdsAny, PROCUREMENT_ROLES } from '@/configs/admin-access'
 import { PURCHASE_CREATOR_ROLES } from '@/configs/admin-actions'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 export function SuppliersAdmin() {
   const { t } = useI18n()
@@ -53,7 +54,7 @@ function SuppliersView() {
       setFormError('')
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : t('admin.sup.addFailed')
+      const message = apiErrorMessage(err, t, 'admin.sup.addFailed')
       setFormError(message)
     },
   })

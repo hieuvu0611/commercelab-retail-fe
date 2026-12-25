@@ -5,6 +5,7 @@ import type { ShipmentStatus } from '@/types/fulfillment'
 import type { OrderStatus, PaymentStatus } from '@/types/order'
 import type { ReturnStatus } from '@/types/returns'
 import type { StatusTone } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 export const ORDER_STATUS_TONES: Record<OrderStatus, StatusTone> = {
   PENDING: 'neutral',
@@ -71,7 +72,7 @@ export function useReturnProblem(): (error: unknown) => string {
   return (error) => {
     const key = `admin.sales.returnProblem.${error instanceof ApiError ? error.code : ''}`
     if (isMessageKey(key)) return t(key)
-    return error instanceof Error ? error.message : t('admin.sales.returnProblem.UNKNOWN')
+    return apiErrorMessage(error, t, 'admin.sales.returnProblem.UNKNOWN')
   }
 }
 

@@ -17,12 +17,12 @@ import {
 } from '@/inventory/transfers-api'
 import { warehousesInScope } from '@/inventory/scope'
 import { WAREHOUSES } from '@/configs/roles'
-import { ApiError } from '@/services/api/api-error'
 import { FormAlert } from '@/components/auth/form-alert'
 import { useI18n, type MessageKey } from '@/i18n'
 import { Pager } from './pager'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const STATUS_KEYS: Record<TransferStatus, MessageKey> = {
   DRAFT: 'admin.trf.status.DRAFT',
@@ -96,7 +96,7 @@ function TransfersPanel() {
       )
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.createFailed')),
+    onError: (err) => setErrorMsg(apiErrorMessage(err, t, 'admin.trf.createFailed')),
   })
 
   const dispatchMut = useMutation({
@@ -106,7 +106,7 @@ function TransfersPanel() {
       setNotice(t('admin.trf.dispatched', { id: trf.transferId }))
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.dispatchFailed')),
+    onError: (err) => setErrorMsg(apiErrorMessage(err, t, 'admin.trf.dispatchFailed')),
   })
 
   const receiveMut = useMutation({
@@ -127,7 +127,7 @@ function TransfersPanel() {
       }
       void refresh()
     },
-    onError: (err) => setErrorMsg(err instanceof ApiError ? err.message : t('admin.trf.receiveFailed')),
+    onError: (err) => setErrorMsg(apiErrorMessage(err, t, 'admin.trf.receiveFailed')),
   })
 
   const openReceiveModal = (trf: WarehouseTransfer) => {

@@ -24,6 +24,7 @@ import { useI18n, type I18nContextValue } from '@/i18n'
 import { PageHeader } from './page-header'
 import { useDateTime } from './sales-display'
 import { StaffOnly } from './staff-only'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 interface CartLine {
   skuId: string
@@ -61,13 +62,7 @@ function formatCheckoutError(error: unknown, t: Translate): string {
   if (error instanceof PosApiError && error.code === 'SALE_NOT_CONFIRMED') {
     return t('admin.sales.pos.notConfirmed')
   }
-  if (error instanceof PosApiError) {
-    return `${error.code}: ${error.message}`
-  }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return t('admin.sales.pos.saleFailed')
+  return apiErrorMessage(error, t, 'admin.sales.pos.saleFailed')
 }
 
 export function PosTerminalAdmin() {

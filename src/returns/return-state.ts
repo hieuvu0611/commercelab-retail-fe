@@ -7,6 +7,7 @@ import {
   UNDELIVERED_REASON,
   type ReturnStatus,
 } from '@/types/returns'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 type Translator = I18nContextValue['t']
 
@@ -35,5 +36,5 @@ export function returnProblem(error: unknown, t: Translator = english): string {
   const code = error instanceof ApiError ? error.code : ''
   const key = PROBLEMS[code]
   if (key) return t(key)
-  return error instanceof Error ? error.message : t('my.returnProblem.fallback')
+  return apiErrorMessage(error, t, 'my.returnProblem.fallback')
 }
