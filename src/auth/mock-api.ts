@@ -195,7 +195,7 @@ export function handleMockApi(
       caller?.isActive ? { name: caller.name, roles: caller.roles } : null
     )
     if (voucherAdminResponse) return voucherAdminResponse
-    const replenishmentResponse = handleReplenishmentMock(request, userId)
+    const replenishmentResponse = handleReplenishmentMock(request, userId, undefined, undefined, caller?.roles)
     if (replenishmentResponse) return replenishmentResponse
     const procurementResponse = handleProcurementMock(request, userId, undefined, caller?.roles)
     if (procurementResponse) return procurementResponse

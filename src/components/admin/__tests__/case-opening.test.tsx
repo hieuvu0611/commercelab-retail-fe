@@ -69,7 +69,7 @@ describe('opening and following up exception cases', () => {
     expect([...CASE_OPENING_ROLES].sort()).toEqual(
       [
         'CSKH', 'SUPPORT_AGENT', 'SUPPORT_STAFF', 'SUPPORT_LEAD', 'WAREHOUSE_STAFF', 'WAREHOUSE_MGR',
-        'DELIVERY_COORD', 'FINANCE', 'FINANCE_STAFF', 'FINANCE_MGR', 'OPS_MGR', 'ADMIN',
+        'DELIVERY_COORD', 'FINANCE', 'FINANCE_MGR', 'OPS_MGR', 'ADMIN',
       ].sort()
     )
   })

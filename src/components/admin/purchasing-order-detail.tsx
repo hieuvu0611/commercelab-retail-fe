@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { formatVnd } from '@/catalog/money'
-import { approvePurchaseOrder, getPurchaseOrder, purchaseOrderKey, rejectPurchaseOrder, PURCHASE_ORDERS_KEY } from '@/procurement/procurement-api'
+import { approvePurchaseOrder, getPurchaseOrder, purchaseOrderKey, rejectPurchaseOrder, LOW_STOCK_KEY, PURCHASE_ORDERS_KEY, REPLENISHMENTS_KEY } from '@/procurement/procurement-api'
 import type { POStatus } from '@/types/procurement'
 import { useI18n, type MessageKey } from '@/i18n'
 import { PageHeader } from './page-header'
@@ -71,6 +71,8 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: purchaseOrderKey(poId) })
       queryClient.invalidateQueries({ queryKey: PURCHASE_ORDERS_KEY })
+      queryClient.invalidateQueries({ queryKey: REPLENISHMENTS_KEY })
+      queryClient.invalidateQueries({ queryKey: LOW_STOCK_KEY })
       setShowRejectModal(false)
       setActionError('')
     },
@@ -116,6 +118,15 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
           </Link>
         }
       />
+
+      {po.replenishmentRequestId && (
+        <Link
+          href={`/admin/purchasing/replenishment?${new URLSearchParams({ warehouseId: po.warehouseId, requestId: po.replenishmentRequestId })}`}
+          className="text-sm text-accent hover:underline"
+        >
+          {t('admin.po.fromReplenishment', { id: po.replenishmentRequestId })}
+        </Link>
+      )}
 
       {actionError && (
         <div className="rounded-card border border-error bg-error-soft p-4 text-sm text-error">

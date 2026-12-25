@@ -17,6 +17,7 @@ import {
 } from '@/cases/cases-api'
 import { isHttpUrl } from '@/cases/evidence'
 import { useI18n } from '@/i18n'
+import { apiErrorMessage } from '@/services/api/error-message'
 import type { MessageKey } from '@/i18n/dictionaries/en'
 import { cn } from '@/utils/tw-merge'
 import { LEDGER_CASE_PREFIX, type CaseFollowUp, type CaseStatus, type ExceptionCase } from '@/cases/types'
@@ -89,7 +90,7 @@ function ExceptionCasesAdminView() {
       setSelectedCase(null)
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof Error ? err.message : t('cases.assignFailed'))
+      setActionError(apiErrorMessage(err, t, 'cases.assignFailed'))
     },
   })
 
@@ -106,11 +107,23 @@ function ExceptionCasesAdminView() {
       setResolutionNote('')
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof Error ? err.message : t('cases.resolveFailed'))
+      setActionError(apiErrorMessage(err, t, 'cases.resolveFailed'))
     },
   })
 
   const now = new Date().getTime()
+  const currentOwnerId = selectedCase?.ownerId ?? ''
+  const isSameOwner = assignOwnerId.trim() === currentOwnerId
+  const closureText = (item: ExceptionCase) =>
+    item.closureConditionsCode ? t(`admin.sales.caseClosure.${item.closureConditionsCode}`) : item.closureConditions
+
+  const openAssignDialog = (item: ExceptionCase) => {
+    setActionError(null)
+    setAssignOwnerId(item.ownerId ? '' : sessionUserId)
+    setAssignFollowUp({})
+    setSelectedCase(item)
+    setModalMode('ASSIGN')
+  }
 
   return (
     <div className="space-y-6">
@@ -179,9 +192,7 @@ function ExceptionCasesAdminView() {
 
       {isError ? (
         <FormAlert
-          message={
-            error instanceof Error ? error.message : t('cases.loadError')
-          }
+          message={apiErrorMessage(error, t, 'cases.loadError')}
         />
       ) : isLoading ? (
         <div className="py-12 text-center text-sm text-ink-2">{t('cases.loading')}</div>
@@ -245,8 +256,11 @@ function ExceptionCasesAdminView() {
                     {c.status !== 'RESOLVED_WITH_EVIDENCE' && (
                       <CaseFact label={t('admin.sales.cases.nextAction')} value={c.nextAction} />
                     )}
-                    <CaseFact label={t('admin.sales.cases.unknowns')} value={c.unknowns} />
-                    <CaseFact label={t('admin.sales.cases.closureConditions')} value={c.closureConditions} />
+                    <CaseFact
+                      label={t('admin.sales.cases.unknowns')}
+                      value={c.unknownsCode ? t(`admin.sales.caseUnknowns.${c.unknownsCode}`) : c.unknowns}
+                    />
+                    <CaseFact label={t('admin.sales.cases.closureConditions')} value={closureText(c)} />
                   </dl>
                 </div>
 
@@ -284,17 +298,18 @@ function ExceptionCasesAdminView() {
                   {canOwnCases && c.status === 'OPEN_UNASSIGNED' && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setActionError(null)
-                        setAssignOwnerId((prev) => prev || sessionUserId)
-                        setAssignFollowUp({})
-                        setSelectedCase(c)
-                        setModalMode('ASSIGN')
-                      }}
+                      onClick={() => openAssignDialog(c)}
                       className="btn btn-primary"
                     >
                       <UserCheck className="size-3.5" />
                       <span>{t('cases.assignOwner')}</span>
+                    </button>
+                  )}
+
+                  {canOwnCases && c.status === 'ASSIGNED_IN_PROGRESS' && (
+                    <button type="button" onClick={() => openAssignDialog(c)} className="btn btn-secondary">
+                      <UserCheck className="size-3.5" />
+                      <span>{t('admin.sales.cases.reassign')}</span>
                     </button>
                   )}
 
@@ -377,7 +392,7 @@ function ExceptionCasesAdminView() {
               <button
                 type="button"
                 onClick={() => assignMutation.mutate()}
-                disabled={assignMutation.isPending || !assignOwnerId.trim()}
+                disabled={assignMutation.isPending || !assignOwnerId.trim() || isSameOwner}
                 className="btn btn-primary text-sm px-4"
               >
                 {t(assignMutation.isPending ? 'cases.dialog.saving' : 'cases.assign.confirm')}
@@ -403,7 +418,7 @@ function ExceptionCasesAdminView() {
             </p>
             {selectedCase.closureConditions && (
               <dl className="text-xs text-ink-2">
-                <CaseFact label={t('admin.sales.cases.closureConditions')} value={selectedCase.closureConditions} />
+                <CaseFact label={t('admin.sales.cases.closureConditions')} value={closureText(selectedCase)} />
               </dl>
             )}
 
@@ -522,7 +537,7 @@ function CaseNoteForm({ caseId }: { caseId: string }) {
       </button>
       {addNote.isError && (
         <div className="w-full">
-          <FormAlert message={addNote.error.message} />
+          <FormAlert message={apiErrorMessage(addNote.error, t, 'apiError.UNKNOWN_ERROR')} />
         </div>
       )}
     </form>

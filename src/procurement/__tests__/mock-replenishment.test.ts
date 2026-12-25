@@ -1,4 +1,5 @@
 import { createMockInventoryState } from '@/inventory/mock-inventory'
+import { handleProcurementMock } from '../mock-procurement'
 import { resetMockProcurementState } from '../mock-procurement-state'
 import { handleReplenishmentMock } from '../mock-replenishment'
 import type { LowStockItem, ReplenishmentRequest } from '@/types/procurement'
@@ -64,5 +65,30 @@ describe('replenishment mock', () => {
       warehouseId: 'WH-HCM-01',
     })
     expect(convert().status).toBe(409)
+  })
+
+  it('cancels an approved request and reopens one whose purchase order is rejected', () => {
+    const { call, data, state } = setup()
+    const body = { warehouseId: 'WH-HCM-01', skuId: SKU, quantity: 8, reason: 'low' }
+    const { requestId } = data<ReplenishmentRequest>(call('POST', '/replenishment-requests', 'maker', body))
+    const path = `/replenishment-requests/${requestId}`
+    call('POST', `${path}/approve`, 'checker', {})
+    const ordered = data<ReplenishmentRequest>(
+      call('POST', `${path}/purchase-order`, 'buyer', { supplierId: 'SUP-HYDRO-01', unitCostVnd: 1000 })
+    )
+    expect(state.purchaseOrders.get(ordered.poId!)?.replenishmentRequestId).toBe(requestId)
+
+    handleProcurementMock(
+      { method: 'POST', path: `${BASE}/orders/${ordered.poId}/reject`, body: { reason: 'price' } },
+      'checker',
+      state,
+      ['OPS_MGR']
+    )
+    expect(state.replenishments.get(requestId)).toMatchObject({ status: 'APPROVED', poId: undefined })
+
+    expect(call('POST', `${path}/cancel`, 'maker', { reason: 'not needed' }).status).toBe(200)
+    expect(state.replenishments.get(requestId)).toMatchObject({ status: 'CANCELLED', cancellationReason: 'not needed' })
+    expect(call('POST', `${path}/cancel`, 'maker', { reason: 'again' }).status).toBe(409)
+    expect(call('POST', '/replenishment-requests', 'maker', body).status).toBe(201)
   })
 })

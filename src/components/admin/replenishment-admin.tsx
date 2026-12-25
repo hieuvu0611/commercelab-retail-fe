@@ -12,23 +12,29 @@ import { LowStockTable } from './replenishment-low-stock'
 import { ReplenishmentRequests } from './replenishment-requests'
 import { StaffOnly } from './staff-only'
 
-export function ReplenishmentAdmin() {
+interface LinkedRequest {
+  linkedWarehouseId?: string
+  linkedRequestId?: string
+}
+
+export function ReplenishmentAdmin(linked: LinkedRequest) {
   const { t } = useI18n()
   return (
     <StaffOnly role={PROCUREMENT_ROLES} what={t('admin.repl.what')}>
-      <ReplenishmentView />
+      <ReplenishmentView {...linked} />
     </StaffOnly>
   )
 }
 
-function ReplenishmentView() {
+function ReplenishmentView({ linkedWarehouseId, linkedRequestId }: LinkedRequest) {
   const { t } = useI18n()
   const user = useSession().data?.user
   const scopes = user?.warehouseScopes ?? []
   const isWarehouseBound = holdsAny(user?.roles ?? [], WAREHOUSE_ROLES) && !scopes.includes('ALL')
   const warehouses = isWarehouseBound ? warehousesInScope(scopes) : WAREHOUSES
   const [selected, setSelected] = useState('')
-  const warehouseId = selected || warehouses[0] || ''
+  const linked = warehouses.find((warehouse) => warehouse === linkedWarehouseId)
+  const warehouseId = selected || linked || warehouses[0] || ''
 
   return (
     <div className="space-y-6">
@@ -58,7 +64,7 @@ function ReplenishmentView() {
             </select>
           </div>
           <LowStockTable key={warehouseId} warehouseId={warehouseId} />
-          <ReplenishmentRequests warehouseId={warehouseId} />
+          <ReplenishmentRequests warehouseId={warehouseId} linkedRequestId={linkedRequestId} />
         </>
       )}
     </div>

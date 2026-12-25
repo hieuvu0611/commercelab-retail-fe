@@ -1,4 +1,6 @@
 import type { MockRequest, MockResponse } from '@/auth/mock-api'
+import { holdsAny } from '@/configs/admin-access'
+import { REPLENISHMENT_APPROVER_ROLES } from '@/configs/admin-actions'
 import { getMockInventoryState, type MockInventoryState } from '@/inventory/mock-inventory'
 import { LOW_STOCK_THRESHOLD } from '@/types/inventory'
 import type { LowStockItem, PurchaseOrder, ReplenishmentRequest } from '@/types/procurement'
@@ -50,7 +52,8 @@ export function handleReplenishmentMock(
   request: MockRequest,
   userId: string | null,
   state: MockProcurementState = getMockProcurementState(),
-  inventory: MockInventoryState = getMockInventoryState()
+  inventory: MockInventoryState = getMockInventoryState(),
+  roles: readonly string[] = []
 ): MockResponse | null {
   const { method, path } = request
   if (![`${BASE}/low-stock`, `${BASE}/reorder-levels`, REQUESTS].some((prefix) => path.startsWith(prefix))) return null
@@ -98,7 +101,7 @@ export function handleReplenishmentMock(
     return ok(created, 'Replenishment request raised', 201)
   }
 
-  const match = path.match(/\/replenishment-requests\/([^/]+)\/(approve|reject|purchase-order)$/)
+  const match = path.match(/\/replenishment-requests\/([^/]+)\/(approve|reject|purchase-order|cancel)$/)
   if (method !== 'POST' || !match) return null
   const [, requestId, action] = match
   const current = state.replenishments.get(requestId)
@@ -127,8 +130,24 @@ export function handleReplenishmentMock(
       state
     )!
     if (created.status !== 201) return created
-    const { poId } = (created.body as { data: PurchaseOrder }).data
+    const order = (created.body as { data: PurchaseOrder }).data
+    order.replenishmentRequestId = requestId
+    const { poId } = order
     return ok(save({ status: 'ORDERED', poId }), 'Purchase order created', 201)
+  }
+
+  if (action === 'cancel') {
+    if (current.requestedBy !== userId && !holdsAny(roles, REPLENISHMENT_APPROVER_ROLES))
+      return failure(403, 'REPLENISHMENT_CANCEL_FORBIDDEN', 'Only the requester or an approver can cancel this request')
+    if (!isOpen(current)) return failure(409, 'INVALID_REPLENISHMENT_STATE', 'Only an open request can be cancelled')
+    return ok(
+      save({
+        status: 'CANCELLED',
+        cancelledBy: userId,
+        cancelledAt: new Date().toISOString(),
+        cancellationReason: String(body.reason ?? ''),
+      })
+    )
   }
 
   if (current.requestedBy === userId)

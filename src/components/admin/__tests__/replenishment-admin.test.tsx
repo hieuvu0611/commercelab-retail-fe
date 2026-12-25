@@ -12,6 +12,7 @@ const api = {
   raiseReplenishment: jest.fn(),
   decideReplenishment: jest.fn(),
   orderReplenishment: jest.fn(),
+  cancelReplenishment: jest.fn(),
 }
 
 jest.mock('next-auth/react', () => ({ useSession: () => sessionState }))
@@ -35,6 +36,7 @@ jest.mock('@/procurement/procurement-api', () => ({
   raiseReplenishment: (payload: unknown) => api.raiseReplenishment(payload),
   decideReplenishment: (payload: unknown) => api.decideReplenishment(payload),
   orderReplenishment: (payload: unknown) => api.orderReplenishment(payload),
+  cancelReplenishment: (payload: unknown) => api.cancelReplenishment(payload),
 }))
 
 import { ReplenishmentAdmin } from '../replenishment-admin'
@@ -168,5 +170,45 @@ describe('ReplenishmentAdmin', () => {
         notes: 'Peak season',
       })
     )
+  })
+
+  it('cancels an approved request with a reason', async () => {
+    api.listReplenishmentRequests.mockResolvedValue([request({ status: 'APPROVED' })])
+    api.cancelReplenishment.mockResolvedValue(request({ status: 'CANCELLED' }))
+    signIn('WAREHOUSE_STAFF', 'maker')
+    open()
+
+    await userEvent.click(await screen.findByRole('button', { name: /cancel request RR-1/i }))
+    await userEvent.type(screen.getByLabelText(/why is it cancelled/i), 'No longer needed')
+    await userEvent.click(screen.getByRole('button', { name: /confirm cancellation/i }))
+
+    await waitFor(() =>
+      expect(api.cancelReplenishment).toHaveBeenCalledWith({ requestId: 'RR-1', reason: 'No longer needed' })
+    )
+  })
+
+  it('offers no cancellation to someone who neither raised nor approves, and words a superseded request', async () => {
+    api.listReplenishmentRequests.mockResolvedValue([
+      request({ status: 'APPROVED' }),
+      request({ requestId: 'RR-2', status: 'CANCELLED', cancellationCode: 'SUPERSEDED_AFTER_PO_REJECTION' }),
+    ])
+    signIn('PROCUREMENT', 'someone-else')
+    open()
+
+    expect(await screen.findByText(/purchase order was rejected and a newer request/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /cancel request/i })).not.toBeInTheDocument()
+  })
+
+  it('opens the warehouse of a linked request and marks its row', async () => {
+    api.listReplenishmentRequests.mockResolvedValue([request({ warehouseId: 'WH-HN-01' })])
+    signIn('PROCUREMENT')
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReplenishmentAdmin linkedWarehouseId="WH-HN-01" linkedRequestId="RR-1" />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByRole('row', { current: true })).toHaveTextContent('Peak season')
+    expect(api.listReplenishmentRequests).toHaveBeenCalledWith('WH-HN-01')
   })
 })

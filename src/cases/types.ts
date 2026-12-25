@@ -60,4 +60,6 @@ export interface ExceptionCase {
   timeline: TimelineEntry[]
   isSlaOverdue?: boolean
   isActionOverdue?: boolean
+  closureConditionsCode?: CaseCategory
+  unknownsCode?: 'DIFFERENCE_UNCLASSIFIED'
 }
