@@ -128,6 +128,12 @@ function ManagementDashboardView() {
                 {t('admin.dashboard.kpi.refunded')}:{' '}
                 {formatVnd(metrics.overview.totalRefundedVnd)}
               </p>
+              <p className="text-[11px] text-muted">
+                {t('admin.figures.pendingRefunds', {
+                  amount: formatVnd(metrics.overview.pendingRefundsVnd),
+                  count: metrics.overview.pendingRefundOrderCount,
+                })}
+              </p>
             </div>
 
             <div className="rounded-card border border-rule bg-paper p-5 space-y-2 shadow-xs">
@@ -140,7 +146,9 @@ function ManagementDashboardView() {
                 </span>
               </div>
               <div className="text-xl font-bold tracking-tight break-words text-ink">
-                {metrics.overview.confirmationRate}%
+                {metrics.overview.confirmationRate === null
+                  ? t('admin.figures.noOrders')
+                  : `${metrics.overview.confirmationRate}%`}
               </div>
               <p className="text-[11px] text-muted">
                 {t('admin.dashboard.kpi.confirmedRatio', {
@@ -236,6 +244,30 @@ function ManagementDashboardView() {
                     </strong>{' '}
                     {t('admin.dashboard.caseAging.overdueSlaSuffix')}
                   </span>
+                </div>
+              )}
+
+              {metrics.caseAging.assignedOverdueCount > 0 && (
+                <p className="text-xs text-warn">
+                  {t('admin.figures.assignedOverdue', { count: metrics.caseAging.assignedOverdueCount })}
+                </p>
+              )}
+
+              {metrics.caseAging.byOwner.length > 0 && (
+                <div className="space-y-1">
+                  <h4 className="text-xs font-semibold text-ink-2">{t('admin.figures.byOwner')}</h4>
+                  <ul className="divide-y divide-rule text-xs">
+                    {metrics.caseAging.byOwner.map((owner) => (
+                      <li key={owner.ownerId ?? 'unassigned'} className="flex justify-between gap-3 py-1.5">
+                        <span className="min-w-0 break-words text-ink">
+                          {owner.ownerId ?? t('admin.figures.unassigned')}
+                        </span>
+                        <span className="shrink-0 text-ink-2">
+                          {t('admin.figures.ownerCounts', { open: owner.openCount, overdue: owner.overdueCount })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
