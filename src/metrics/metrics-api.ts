@@ -1,8 +1,14 @@
 import { backofficeApi } from '@/services/api/clients'
 
+export interface OpenCaseOwner {
+  ownerId: string | null
+  openCount: number
+  overdueCount: number
+}
+
 export interface ManagementMetricsData {
   overview: {
-    confirmationRate: number
+    confirmationRate: number | null
     totalOrders: number
     confirmedOrders: number
     grossCollectedVnd: number
@@ -11,6 +17,8 @@ export interface ManagementMetricsData {
     availableInventoryUnits: number
     reservedInventoryUnits: number
     onTimeDeliveryRate: number | null
+    pendingRefundsVnd: number
+    pendingRefundOrderCount: number
   }
   caseAging: {
     totalOpenCases: number
@@ -18,6 +26,8 @@ export interface ManagementMetricsData {
     open2to24h: number
     openOver24h: number
     overdueSlaCount: number
+    assignedOverdueCount: number
+    byOwner: OpenCaseOwner[]
   }
   metadata: {
     source: string
@@ -44,6 +54,8 @@ export async function fetchManagementMetrics(period: string = 'TODAY'): Promise<
         availableInventoryUnits: 1450,
         reservedInventoryUnits: 45,
         onTimeDeliveryRate: 96.5,
+        pendingRefundsVnd: 1250000,
+        pendingRefundOrderCount: 1,
       },
       caseAging: {
         totalOpenCases: 2,
@@ -51,6 +63,11 @@ export async function fetchManagementMetrics(period: string = 'TODAY'): Promise<
         open2to24h: 1,
         openOver24h: 0,
         overdueSlaCount: 1,
+        assignedOverdueCount: 1,
+        byOwner: [
+          { ownerId: null, openCount: 1, overdueCount: 1 },
+          { ownerId: 'staff-cskh', openCount: 1, overdueCount: 0 },
+        ],
       },
       metadata: {
         source: 'commerce_lab PostgreSQL (Authoritative Transactional Views)',

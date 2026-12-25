@@ -1,4 +1,10 @@
 export const sharedEn = {
+  'admin.figures.pendingRefunds': 'Pending refunds: {amount} ({count} orders)',
+  'admin.figures.noOrders': 'No orders yet',
+  'admin.figures.byOwner': 'Open cases by owner',
+  'admin.figures.unassigned': 'Unassigned',
+  'admin.figures.ownerCounts': '{open} open, {overdue} overdue',
+  'admin.figures.assignedOverdue': '{count} assigned cases are past their deadline',
   'admin.metrics.what': 'view management metrics',
   'admin.pager.label': 'Pages',
   'admin.pager.previous': 'Previous',
@@ -25,6 +31,12 @@ export const sharedEn = {
 }
 
 export const sharedVi: Record<keyof typeof sharedEn, string> = {
+  'admin.figures.pendingRefunds': 'Đang chờ hoàn: {amount} ({count} đơn)',
+  'admin.figures.noOrders': 'Chưa có đơn',
+  'admin.figures.byOwner': 'Hồ sơ đang mở theo người phụ trách',
+  'admin.figures.unassigned': 'Chưa phân công',
+  'admin.figures.ownerCounts': '{open} đang mở, {overdue} quá hạn',
+  'admin.figures.assignedOverdue': '{count} hồ sơ đã phân công bị quá hạn',
   'admin.metrics.what': 'xem số liệu quản trị',
   'admin.pager.label': 'Trang',
   'admin.pager.previous': 'Trước',

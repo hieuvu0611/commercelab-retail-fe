@@ -19,6 +19,8 @@ const sampleMetrics = {
     availableInventoryUnits: 1450,
     reservedInventoryUnits: 45,
     onTimeDeliveryRate: 96.5,
+    pendingRefundsVnd: 1250000,
+    pendingRefundOrderCount: 2,
   },
   caseAging: {
     totalOpenCases: 3,
@@ -26,6 +28,11 @@ const sampleMetrics = {
     open2to24h: 1,
     openOver24h: 0,
     overdueSlaCount: 1,
+    assignedOverdueCount: 4,
+    byOwner: [
+      { ownerId: null, openCount: 1, overdueCount: 1 },
+      { ownerId: 'agent-7', openCount: 2, overdueCount: 0 },
+    ],
   },
   metadata: {
     source: 'commerce_lab PostgreSQL (Authoritative Transactional Views)',
@@ -147,5 +154,24 @@ describe('on-time delivery with nothing due', () => {
 
     expect(await screen.findByText('No parcels due')).toBeInTheDocument()
     expect(screen.queryByText('null%')).not.toBeInTheDocument()
+  })
+
+  test('shows pending refunds, case owners and overdue assigned cases', async () => {
+    renderWithClient(<ManagementDashboard />)
+
+    await waitFor(() => expect(screen.getByText(/Pending refunds/)).toHaveTextContent('1.250.000'))
+    expect(screen.getByText('agent-7')).toBeInTheDocument()
+    expect(screen.getByText('Unassigned')).toBeInTheDocument()
+    expect(screen.getByText(/4 assigned cases are past their deadline/)).toBeInTheDocument()
+  })
+
+  test('says there are no orders instead of a rate', async () => {
+    ;(fetchManagementMetrics as jest.Mock).mockResolvedValue({
+      ...sampleMetrics,
+      overview: { ...sampleMetrics.overview, confirmationRate: null, totalOrders: 0, confirmedOrders: 0 },
+    })
+    renderWithClient(<ManagementDashboard />)
+
+    await waitFor(() => expect(screen.getByText('No orders yet')).toBeInTheDocument())
   })
 })
