@@ -54,6 +54,9 @@ function PurchasingOrdersList() {
         intro={t('admin.po.intro')}
         actions={
           <>
+            <Link href="/admin/purchasing/replenishment" className="btn btn-secondary">
+              {t('admin.repl.link')}
+            </Link>
             <Link href="/admin/purchasing/suppliers" className="btn btn-secondary">
               {t('admin.po.suppliers')}
             </Link>

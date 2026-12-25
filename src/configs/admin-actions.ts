@@ -52,6 +52,16 @@ export const PURCHASE_CREATOR_ROLES = [
   'ADMIN',
 ] as const
 
+export const REPLENISHMENT_RAISER_ROLES = [...PURCHASE_CREATOR_ROLES, 'WAREHOUSE_STAFF'] as const
+
+export const REPLENISHMENT_APPROVER_ROLES = [
+  'PROCUREMENT_MGR',
+  'OPS_MGR',
+  'OPS_DIRECTOR',
+  'FINANCE_MGR',
+  'ADMIN',
+] as const
+
 export const RECONCILIATION_APPROVER_ROLES = ['FINANCE_MGR', 'OPS_MGR', 'ADMIN'] as const
 
 export const ANALYTICS_SYNC_ROLES = [

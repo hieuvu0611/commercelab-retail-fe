@@ -1,8 +1,10 @@
 import { storefrontApi } from '@/services/api/clients'
 import type {
+  LowStockItem,
   PurchaseOrder,
   PurchaseOrderLine,
   ReceivingInspection,
+  ReplenishmentRequest,
   StockAdjustment,
   Stocktake,
   Supplier,
@@ -228,6 +230,81 @@ export async function decideStockAdjustment(
   const { data } = await storefrontApi.post<StockAdjustment>(
     `/admin/inventory/adjustments/${encodeURIComponent(adjustmentId)}/decide`,
     { action, note },
+    quiet
+  )
+  return data!
+}
+
+export const LOW_STOCK_KEY = ['procurement-low-stock'] as const
+export const REPLENISHMENTS_KEY = ['procurement-replenishments'] as const
+
+export async function listLowStock(warehouseId: string): Promise<LowStockItem[]> {
+  const { data } = await storefrontApi.get<LowStockItem[]>('/admin/procurement/low-stock', {
+    ...quiet,
+    params: { warehouseId },
+  })
+  return data ?? []
+}
+
+export async function setReorderLevel(payload: {
+  warehouseId: string
+  skuId: string
+  reorderLevel: number
+}): Promise<void> {
+  await storefrontApi.put('/admin/procurement/reorder-levels', payload, quiet)
+}
+
+export async function listReplenishmentRequests(warehouseId: string): Promise<ReplenishmentRequest[]> {
+  const { data } = await storefrontApi.get<ReplenishmentRequest[]>(
+    '/admin/procurement/replenishment-requests',
+    { ...quiet, params: { warehouseId } }
+  )
+  return data ?? []
+}
+
+export async function raiseReplenishment(payload: {
+  warehouseId: string
+  skuId: string
+  quantity: number
+  reason: string
+}): Promise<ReplenishmentRequest> {
+  const { data } = await storefrontApi.post<ReplenishmentRequest>(
+    '/admin/procurement/replenishment-requests',
+    payload,
+    quiet
+  )
+  return data!
+}
+
+export async function decideReplenishment({
+  requestId,
+  action,
+  note,
+}: {
+  requestId: string
+  action: 'approve' | 'reject'
+  note: string
+}): Promise<ReplenishmentRequest> {
+  const { data } = await storefrontApi.post<ReplenishmentRequest>(
+    `/admin/procurement/replenishment-requests/${encodeURIComponent(requestId)}/${action}`,
+    { note },
+    quiet
+  )
+  return data!
+}
+
+export async function orderReplenishment({
+  requestId,
+  ...order
+}: {
+  requestId: string
+  supplierId: string
+  unitCostVnd: number
+  notes: string
+}): Promise<ReplenishmentRequest> {
+  const { data } = await storefrontApi.post<ReplenishmentRequest>(
+    `/admin/procurement/replenishment-requests/${encodeURIComponent(requestId)}/purchase-order`,
+    order,
     quiet
   )
   return data!
