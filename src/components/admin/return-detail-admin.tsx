@@ -23,7 +23,14 @@ import {
 import { useI18n } from '@/i18n'
 import { ReturnDecisionPanel } from './return-decision-panel'
 import { ReturnExchangePanel } from './return-exchange-panel'
-import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import { holdsAny, RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import {
+  canDecideApproval,
+  RETURN_REFUND_ROLES,
+  RETURN_SUPPORT_ROLES,
+  RETURN_WAREHOUSE_ROLES,
+} from '@/configs/admin-actions'
+import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
 import { PageHeader } from './page-header'
 import { RETURN_STATUS_TONES, isMessageKey, useDateTime, useReturnProblem } from './sales-display'
 import { StaffOnly } from './staff-only'
@@ -55,6 +62,10 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
+  const roles = session?.user?.roles ?? []
+  const canSupport = holdsAny(roles, RETURN_SUPPORT_ROLES)
+  const canHandleParcel = holdsAny(roles, RETURN_WAREHOUSE_ROLES)
+  const canReadOrders = holdsAny(roles, ORDER_VIEW_ROLES)
 
   const [qcInputs, setQcInputs] = useState<Record<string, { passed: number; failed: number }>>({})
   const [rejectNote, setRejectNote] = useState('')
@@ -209,9 +220,13 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               </StatusBadge>
             </span>
             {t('admin.sales.rma.order')}{' '}
-            <Link href={`/admin/orders/${encodeURIComponent(rma.orderId)}`} className="text-accent underline">
-              {rma.orderId}
-            </Link>{' '}
+            {canReadOrders ? (
+              <Link href={`/admin/orders/${encodeURIComponent(rma.orderId)}`} className="text-accent underline">
+                {rma.orderId}
+              </Link>
+            ) : (
+              <span>{rma.orderId}</span>
+            )}{' '}
             · {t('admin.sales.rma.warehouse')} <strong>{rma.warehouseId}</strong> ·{' '}
             {t('admin.sales.rma.customer', { id: rma.userId })}
             <span className="block text-xs text-muted">
@@ -250,9 +265,13 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
       {linkedOrderId && (
         <div className="border-l-4 border-accent bg-paper-2 p-4 text-sm text-ink">
           <strong>{t('admin.sales.rma.linkedOrder')} </strong>
-          <Link href={`/admin/orders/${encodeURIComponent(linkedOrderId)}`} className="text-accent underline font-bold">
-            {linkedOrderId}
-          </Link>
+          {canReadOrders ? (
+            <Link href={`/admin/orders/${encodeURIComponent(linkedOrderId)}`} className="text-accent underline font-bold">
+              {linkedOrderId}
+            </Link>
+          ) : (
+            <span className="font-bold">{linkedOrderId}</span>
+          )}
           <p className="mt-1 text-ink-2">
             {t('admin.sales.rma.linkedNote')}
           </p>
@@ -334,7 +353,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
         </h2>
 
         <div className="mt-4 flex flex-wrap gap-4">
-          {rma.status === 'REQUESTED' && (
+          {canSupport && rma.status === 'REQUESTED' && (
             <button
               type="button"
               disabled={approveReturnMutation.isPending}
@@ -346,7 +365,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 1: Receive Parcel */}
-          {(rma.status === 'REQUESTED' || rma.status === 'APPROVED') && (
+          {canHandleParcel && (rma.status === 'REQUESTED' || rma.status === 'APPROVED') && (
             <button
               type="button"
               disabled={receiveMutation.isPending}
@@ -358,7 +377,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 2: QC Inspection */}
-          {rma.status === 'RECEIVED' && (
+          {canHandleParcel && rma.status === 'RECEIVED' && (
             <div className="w-full rounded-control bg-paper-2 p-4">
               <h3 className="font-label text-sm text-ink">{t('admin.sales.rma.qcTitle')}</h3>
               <p className="text-xs text-muted mt-1">
@@ -425,7 +444,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 3: Disburse Refund */}
-          {canDisburse && (
+          {canDisburse && holdsAny(roles, RETURN_REFUND_ROLES) && (
             <button
               type="button"
               disabled={refundMutation.isPending}
@@ -439,7 +458,8 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
           )}
 
           {/* Action 4: Request Maker-Checker Approval */}
-          {refundable &&
+          {canSupport &&
+            refundable &&
             isHighValue &&
             !rma.linkedOrderId &&
             !approvedRecord &&
@@ -453,16 +473,16 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               </button>
             )}
 
-          {awaitingDecision && !linkedOrderId && (
+          {canSupport && awaitingDecision && !linkedOrderId && (
             <ReturnDecisionPanel key={`decision-${rma.updatedAt}`} rma={rma} onSaved={invalidate} onError={setProblem} />
           )}
 
-          {awaitingDecision && (
+          {canSupport && awaitingDecision && (
             <ReturnExchangePanel rma={rma} onSaved={invalidate} onError={setProblem} />
           )}
 
           {/* Action 6: Reject RMA */}
-          {(rma.status === 'REQUESTED' || rma.status === 'APPROVED') && !rma.linkedOrderId && (
+          {canSupport && (rma.status === 'REQUESTED' || rma.status === 'APPROVED') && !rma.linkedOrderId && (
             <button
               type="button"
               onClick={() => setShowRejectModal(true)}
@@ -490,7 +510,7 @@ function ReturnWorkbench({ rmaId }: { rmaId: string }) {
               <p className="mt-2 text-xs text-error font-semibold">
                 {t('admin.sales.rma.selfProposed')}
               </p>
-            ) : (
+            ) : canDecideApproval(roles, pendingApproval) && (
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"

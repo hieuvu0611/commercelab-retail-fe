@@ -1,7 +1,10 @@
 'use client'
 
+import { useSession } from 'next-auth/react'
 import { useId, useState, type ReactNode } from 'react'
 import { formatVnd } from '@/catalog/money'
+import { holdsAny } from '@/configs/admin-access'
+import { RECONCILIATION_APPROVER_ROLES } from '@/configs/admin-actions'
 import { useI18n } from '@/i18n'
 import type {
   DiscrepancyCauseCategory,
@@ -206,6 +209,10 @@ function ReviewForm({ discrepancyCase, isPending, onAction }: FinanceCaseDialogP
   const causeLabel = useCauseLabel()
   const id = useId()
   const [notes, setNotes] = useState('')
+  const { data: session } = useSession()
+  const canDecide =
+    holdsAny(session?.user?.roles ?? [], RECONCILIATION_APPROVER_ROLES) &&
+    session?.user?.id !== discrepancyCase.proposedBy
 
   return (
     <div className="mt-4 space-y-4">
@@ -222,37 +229,41 @@ function ReviewForm({ discrepancyCase, isPending, onAction }: FinanceCaseDialogP
         </Row>
       </dl>
 
-      <div>
-        <label htmlFor={`${id}-rejection`} className="block text-xs font-medium text-ink-2">
-          {t('admin.fin.case.rejectionNotes')}
-        </label>
-        <textarea
-          id={`${id}-rejection`}
-          rows={2}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          className={FIELD_CLASS}
-        />
-      </div>
+      {canDecide && (
+        <>
+          <div>
+            <label htmlFor={`${id}-rejection`} className="block text-xs font-medium text-ink-2">
+              {t('admin.fin.case.rejectionNotes')}
+            </label>
+            <textarea
+              id={`${id}-rejection`}
+              rows={2}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              className={FIELD_CLASS}
+            />
+          </div>
 
-      <div className="flex flex-wrap justify-end gap-3">
-        <button
-          type="button"
-          disabled={isPending || !notes.trim()}
-          onClick={() => onAction({ type: 'reject', notes: notes.trim() })}
-          className="btn btn-secondary"
-        >
-          {t('admin.fin.case.reject')}
-        </button>
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={() => onAction({ type: 'approve' })}
-          className="btn btn-primary"
-        >
-          {t('admin.fin.case.approve')}
-        </button>
-      </div>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              disabled={isPending || !notes.trim()}
+              onClick={() => onAction({ type: 'reject', notes: notes.trim() })}
+              className="btn btn-secondary"
+            >
+              {t('admin.fin.case.reject')}
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => onAction({ type: 'approve' })}
+              className="btn btn-primary"
+            >
+              {t('admin.fin.case.approve')}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

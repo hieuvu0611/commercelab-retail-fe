@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import {
   createStocktake,
@@ -16,7 +17,8 @@ import { InventoryNav } from './inventory-nav'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
-import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { ADJUSTMENT_ROLES, holdsAny, WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { STOCK_HANDLING_ROLES } from '@/configs/admin-actions'
 
 interface CountInput {
   skuId: string
@@ -42,6 +44,10 @@ export function StocktakesAdmin() {
 }
 
 function StocktakesAdminView() {
+  const { data: session } = useSession()
+  const roles = session?.user?.roles ?? []
+  const canWrite = holdsAny(roles, STOCK_HANDLING_ROLES)
+  const canReadAdjustments = holdsAny(roles, ADJUSTMENT_ROLES)
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [showStartModal, setShowStartModal] = useState(false)
@@ -154,7 +160,7 @@ function StocktakesAdminView() {
         title={t('admin.stk.title')}
         intro={t('admin.stk.intro')}
         actions={
-          <button
+          canWrite && <button
             type="button"
             onClick={() => {
               setShowStartModal(true)
@@ -415,20 +421,24 @@ function StocktakesAdminView() {
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         {stk.status === 'IN_PROGRESS' ? (
-                          <button
-                            type="button"
-                            onClick={() => openCountModal(stk)}
-                            className="btn-row"
-                          >
-                            {t('admin.stk.enterCounts')}
-                          </button>
-                        ) : (
+                          canWrite && (
+                            <button
+                              type="button"
+                              onClick={() => openCountModal(stk)}
+                              className="btn-row"
+                            >
+                              {t('admin.stk.enterCounts')}
+                            </button>
+                          )
+                        ) : canReadAdjustments ? (
                           <Link
                             href="/admin/inventory/adjustments"
                             className="btn-row"
                           >
                             {t('admin.stk.viewAdjustments')}
                           </Link>
+                        ) : (
+                          <span className="text-muted">{t('admin.stk.viewAdjustments')}</span>
                         )}
                       </td>
                     </tr>

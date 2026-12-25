@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import {
   createSupplierReturn,
@@ -17,7 +18,8 @@ import { InventoryNav } from './inventory-nav'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
-import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { holdsAny, WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { STOCK_HANDLING_ROLES } from '@/configs/admin-actions'
 
 const STATUS_KEYS: Record<SupplierReturn['status'], MessageKey> = {
   DRAFT: 'admin.rtv.status.DRAFT',
@@ -36,6 +38,8 @@ export function SupplierReturnsAdmin() {
 }
 
 function SupplierReturnsAdminView() {
+  const { data: session } = useSession()
+  const canWrite = holdsAny(session?.user?.roles ?? [], STOCK_HANDLING_ROLES)
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [showCreateModal, setShowCreateModal] = useState(false)
@@ -128,7 +132,7 @@ function SupplierReturnsAdminView() {
         title={t('admin.rtv.title')}
         intro={t('admin.rtv.intro')}
         actions={
-          <button
+          canWrite && <button
             type="button"
             onClick={() => {
               setShowCreateModal(true)
@@ -365,7 +369,7 @@ function SupplierReturnsAdminView() {
                       {ret.trackingNumber || '—'}
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      {ret.status === 'DRAFT' && (
+                      {canWrite && ret.status === 'DRAFT' && (
                         <button
                           type="button"
                           onClick={() => setDispatchReturnItem(ret)}

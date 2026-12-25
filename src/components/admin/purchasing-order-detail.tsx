@@ -11,7 +11,8 @@ import { useI18n, type MessageKey } from '@/i18n'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
-import { holdsAny, PROCUREMENT_ROLES, PURCHASE_APPROVER_ROLES } from '@/configs/admin-access'
+import { holdsAny, PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { purchaseApproverRoles } from '@/configs/admin-actions'
 
 const STATUS_LABELS: Record<POStatus, { labelKey: MessageKey; tone: StatusTone }> = {
   DRAFT: { labelKey: 'admin.po.status.DRAFT', tone: 'neutral' },
@@ -87,7 +88,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
   }
 
   const currentUserId = session?.user?.id || session?.user?.name || session?.user?.email
-  const canDecide = holdsAny(session?.user?.roles ?? [], PURCHASE_APPROVER_ROLES)
+  const canDecide = holdsAny(session?.user?.roles ?? [], purchaseApproverRoles(po.totalAmountVnd))
   const isMaker = Boolean(currentUserId && po.createdBy === currentUserId)
   const badge = STATUS_LABELS[po.status]
   const isHighValue = po.totalAmountVnd > 20_000_000

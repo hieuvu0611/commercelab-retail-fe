@@ -1,7 +1,9 @@
 'use client'
 
-import { WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { holdsAny, WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
+import { STOCK_HANDLING_ROLES } from '@/configs/admin-actions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import {
   listPurchaseOrders,
@@ -46,6 +48,8 @@ export function ReceivingAdmin() {
 }
 
 function ReceivingAdminView() {
+  const { data: session } = useSession()
+  const canWrite = holdsAny(session?.user?.roles ?? [], STOCK_HANDLING_ROLES)
   const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null)
@@ -188,13 +192,15 @@ function ReceivingAdminView() {
                       {(po.lines ?? []).map((l) => `${l.skuId} (x${l.orderedQty})`).join(', ')}
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openInspectionModal(po)}
-                        className="btn-row"
-                      >
-                        {t('admin.recv.receive')}
-                      </button>
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => openInspectionModal(po)}
+                          className="btn-row"
+                        >
+                          {t('admin.recv.receive')}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

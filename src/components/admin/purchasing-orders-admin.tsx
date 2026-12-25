@@ -1,8 +1,10 @@
 'use client'
 
-import { PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { holdsAny, PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { PURCHASE_CREATOR_ROLES } from '@/configs/admin-actions'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { WAREHOUSES } from '@/configs/roles'
@@ -34,6 +36,8 @@ export function PurchasingOrdersAdmin() {
 }
 
 function PurchasingOrdersList() {
+  const { data: session } = useSession()
+  const canWrite = holdsAny(session?.user?.roles ?? [], PURCHASE_CREATOR_ROLES)
   const { t } = useI18n()
   const [warehouseId, setWarehouseId] = useState<string>('')
   const [status, setStatus] = useState<string>('')
@@ -53,9 +57,11 @@ function PurchasingOrdersList() {
             <Link href="/admin/purchasing/suppliers" className="btn btn-secondary">
               {t('admin.po.suppliers')}
             </Link>
-            <Link href="/admin/purchasing/orders/new" className="btn btn-primary">
-              {t('admin.po.create')}
-            </Link>
+            {canWrite && (
+              <Link href="/admin/purchasing/orders/new" className="btn btn-primary">
+                {t('admin.po.create')}
+              </Link>
+            )}
           </>
         }
       />

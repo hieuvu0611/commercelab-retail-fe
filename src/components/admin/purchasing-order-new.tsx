@@ -11,7 +11,7 @@ import type { PurchaseOrderLine } from '@/types/procurement'
 import { useI18n } from '@/i18n'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
-import { PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { PURCHASE_CREATOR_ROLES } from '@/configs/admin-actions'
 
 const SAMPLE_SKUS = [
   { id: 'SKU-BACKPACK-BLK', name: 'Everest Outdoor Backpack 20L - Black', defaultCost: 150_000 },
@@ -23,7 +23,7 @@ const SAMPLE_SKUS = [
 export function PurchasingOrderNew() {
   const { t } = useI18n()
   return (
-    <StaffOnly role={PROCUREMENT_ROLES} what={t('admin.po.whatCreate')}>
+    <StaffOnly role={PURCHASE_CREATOR_ROLES} what={t('admin.po.whatCreate')}>
       <PurchasingOrderForm />
     </StaffOnly>
   )

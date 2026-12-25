@@ -16,6 +16,8 @@ import {
 } from '@/orders/staff-orders-api'
 import { listOrderShipments } from '@/fulfillment/shipments-api'
 import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
+import { holdsAny } from '@/configs/admin-access'
+import { SHIPMENT_ROLES } from '@/fulfillment/shipment-state'
 import { ORDER_STATUSES, type OrderStatus, type StaffOrderDetail } from '@/types/order'
 import type { ShipmentRow } from '@/types/fulfillment'
 import { ExceptionalRefundPanel } from './exceptional-refund-panel'
@@ -167,6 +169,8 @@ export function OrderAdminDetail({ orderId }: { orderId: string }) {
 
 function OrderDetail({ orderId }: { orderId: string }) {
   const { t } = useI18n()
+  const { data: session } = useSession()
+  const canReadShipments = holdsAny(session?.user?.roles ?? [], SHIPMENT_ROLES)
   const dateTime = useDateTime()
   const order = useQuery({
     queryKey: staffOrderKey(orderId),
@@ -325,9 +329,13 @@ function OrderDetail({ orderId }: { orderId: string }) {
             {shipments.data.map((parcel) => (
               <li key={parcel.shipmentId} className="rounded border border-rule bg-paper-2 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <Link href={`/admin/shipments/${parcel.shipmentId}`} className="btn-row">
-                    {parcel.shipmentId}
-                  </Link>
+                  {canReadShipments ? (
+                    <Link href={`/admin/shipments/${parcel.shipmentId}`} className="btn-row">
+                      {parcel.shipmentId}
+                    </Link>
+                  ) : (
+                    <span className="font-label text-ink">{parcel.shipmentId}</span>
+                  )}
                   <span className="text-xs text-muted">{parcel.warehouseId}</span>
                 </div>
                 <p className="mt-1">

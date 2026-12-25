@@ -1,6 +1,8 @@
 'use client'
 
-import { APPROVAL_ROLES } from '@/configs/admin-access'
+import { APPROVAL_ROLES, holdsAny, RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import { canDecideApproval } from '@/configs/admin-actions'
+import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -48,9 +50,15 @@ const STATUS_TONES: Record<ApprovalRecord['status'], StatusTone> = {
   REJECTED: 'neutral',
 }
 
-function referenceHref(approval: ApprovalRecord): string | undefined {
-  if (approval.requestType === 'RETURN_REFUND') return `/admin/returns/${encodeURIComponent(approval.referenceId || approval.rmaId)}`
-  if (approval.orderId) return `/admin/orders/${encodeURIComponent(approval.orderId)}`
+function referenceHref(approval: ApprovalRecord, roles: readonly string[]): string | undefined {
+  if (approval.requestType === 'RETURN_REFUND') {
+    return holdsAny(roles, RETURN_STAFF_ROLES)
+      ? `/admin/returns/${encodeURIComponent(approval.referenceId || approval.rmaId)}`
+      : undefined
+  }
+  if (approval.orderId && holdsAny(roles, ORDER_VIEW_ROLES)) {
+    return `/admin/orders/${encodeURIComponent(approval.orderId)}`
+  }
   return undefined
 }
 
@@ -69,6 +77,7 @@ function ApprovalsAdminView() {
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const currentUserId = session?.user?.id ?? ''
+  const roles = session?.user?.roles ?? []
   const canPay = REFUND_PAY_ROLES.some((role) => session?.user?.roles?.includes(role))
 
   const [tab, setTab] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED'>('PENDING')
@@ -158,6 +167,7 @@ function ApprovalsAdminView() {
           {approvals.map((app) => {
             const isSelfProposed = Boolean(currentUserId) && app.makerUserId === currentUserId
             const typeKey = REQUEST_TYPE_KEYS[app.requestType]
+            const href = referenceHref(app, roles)
             return (
               <div
                 key={app.id}
@@ -178,8 +188,8 @@ function ApprovalsAdminView() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-paper-2 p-3 rounded-control">
                   <div>
                     <span className="text-xs text-ink-2 block">{t('approvals.reference')}</span>
-                    {referenceHref(app) ? (
-                      <Link href={referenceHref(app)!} className="font-mono font-medium text-ink underline">
+                    {href ? (
+                      <Link href={href} className="font-mono font-medium text-ink underline">
                         {app.referenceId || app.rmaId}
                       </Link>
                     ) : (
@@ -230,7 +240,7 @@ function ApprovalsAdminView() {
                 )}
 
                 {/* Actions */}
-                {app.status === 'PENDING' && (
+                {app.status === 'PENDING' && canDecideApproval(roles, app) && (
                   <div className="flex items-center justify-end gap-3 pt-2 border-t border-rule">
                     <button
                       type="button"

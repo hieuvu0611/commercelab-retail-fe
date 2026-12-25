@@ -169,6 +169,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
     })
 
     it('names the refund types and links each row to its order or return', async () => {
+      sessionState = { data: { user: { name: 'o', id: 'o', roles: ['OPS_MGR'] } }, status: 'authenticated' }
       ;(listApprovals as jest.Mock).mockResolvedValueOnce([
         record({ status: 'PENDING' }),
         record({ id: 'APP-8', requestType: 'RETURN_REFUND', referenceId: 'RET-8', orderId: undefined, status: 'EXECUTED' }),

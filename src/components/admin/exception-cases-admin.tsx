@@ -1,6 +1,7 @@
 'use client'
 
-import { EXCEPTION_CASE_ROLES } from '@/configs/admin-access'
+import { EXCEPTION_CASE_ROLES, holdsAny } from '@/configs/admin-access'
+import { CASE_OWNERSHIP_ROLES } from '@/configs/admin-actions'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
@@ -55,6 +56,7 @@ function ExceptionCasesAdminView() {
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const sessionUserId = session?.user?.id ?? ''
+  const canOwnCases = holdsAny(session?.user?.roles ?? [], CASE_OWNERSHIP_ROLES)
   const [tab, setTab] = useState<'ALL' | 'OPEN_UNASSIGNED' | 'ASSIGNED_IN_PROGRESS' | 'RESOLVED_WITH_EVIDENCE'>('ALL')
   const [selectedCase, setSelectedCase] = useState<ExceptionCase | null>(null)
   const [modalMode, setModalMode] = useState<'ASSIGN' | 'RESOLVE' | null>(null)
@@ -247,7 +249,7 @@ function ExceptionCasesAdminView() {
 
                 {/* Action buttons */}
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule pt-2">
-                  {c.status === 'OPEN_UNASSIGNED' && (
+                  {canOwnCases && c.status === 'OPEN_UNASSIGNED' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -263,7 +265,7 @@ function ExceptionCasesAdminView() {
                     </button>
                   )}
 
-                  {c.status === 'ASSIGNED_IN_PROGRESS' && (
+                  {canOwnCases && c.status === 'ASSIGNED_IN_PROGRESS' && (
                     <button
                       type="button"
                       onClick={() => {

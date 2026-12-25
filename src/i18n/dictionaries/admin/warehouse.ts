@@ -373,9 +373,9 @@ export const warehouseEn = {
   'admin.po.lineTotal': 'Line Total',
   'admin.po.remove': 'Remove',
   'admin.po.total': 'Total PO Amount:',
-  'admin.po.standardNotice': 'Standard Purchase Order (≤ 20,000,000 VND): Requires Procurement Manager approval.',
+  'admin.po.standardNotice': 'Standard Purchase Order (≤ 20,000,000 VND): Requires Operations Manager or Finance Manager approval.',
   'admin.po.highNotice':
-    'High-Value Purchase Order (> 20,000,000 VND): Requires Operations Director or Finance Manager approval.',
+    'High-Value Purchase Order (> 20,000,000 VND): Requires Operations Manager or Finance Manager approval.',
   'admin.po.submitting': 'Submitting...',
   'admin.po.submit': 'Submit Purchase Order',
   'admin.po.approvalFailed': 'Approval failed',
@@ -386,9 +386,9 @@ export const warehouseEn = {
   'admin.po.highTitle': 'High-Value Purchase Order (> 20,000,000 VND)',
   'admin.po.standardTitle': 'Standard Purchase Order (≤ 20,000,000 VND)',
   'admin.po.highRule':
-    'Authority threshold: Requires Operations Director or Finance Manager approval. Cannot be self-approved by its creator.',
+    'Authority threshold: Requires Operations Manager or Finance Manager approval. Cannot be self-approved by its creator.',
   'admin.po.standardRule':
-    'Authority threshold: Requires Procurement Manager or higher approval. Cannot be self-approved by its creator.',
+    'Authority threshold: Requires Operations Manager or Finance Manager approval. Cannot be self-approved by its creator.',
   'admin.po.secondLabel': 'A second person must approve:',
   'admin.po.secondText':
     'You are the creator of this purchase order. Self-approval is strictly forbidden. A different authorized manager must approve it.',
@@ -783,9 +783,9 @@ export const warehouseVi: Record<keyof typeof warehouseEn, string> = {
   'admin.po.lineTotal': 'Thành tiền',
   'admin.po.remove': 'Xóa',
   'admin.po.total': 'Tổng giá trị đơn:',
-  'admin.po.standardNotice': 'Đơn mua thông thường (≤ 20.000.000 VND): cần Quản lý thu mua duyệt.',
+  'admin.po.standardNotice': 'Đơn mua thông thường (≤ 20.000.000 VND): cần Quản lý vận hành hoặc Quản lý tài chính duyệt.',
   'admin.po.highNotice':
-    'Đơn mua giá trị lớn (> 20.000.000 VND): cần Giám đốc vận hành hoặc Quản lý tài chính duyệt.',
+    'Đơn mua giá trị lớn (> 20.000.000 VND): cần Quản lý vận hành hoặc Quản lý tài chính duyệt.',
   'admin.po.submitting': 'Đang gửi...',
   'admin.po.submit': 'Gửi đơn mua hàng',
   'admin.po.approvalFailed': 'Duyệt không thành công',
@@ -796,9 +796,9 @@ export const warehouseVi: Record<keyof typeof warehouseEn, string> = {
   'admin.po.highTitle': 'Đơn mua giá trị lớn (> 20.000.000 VND)',
   'admin.po.standardTitle': 'Đơn mua thông thường (≤ 20.000.000 VND)',
   'admin.po.highRule':
-    'Thẩm quyền: cần Giám đốc vận hành hoặc Quản lý tài chính duyệt. Người tạo đơn không được tự duyệt.',
+    'Thẩm quyền: cần Quản lý vận hành hoặc Quản lý tài chính duyệt. Người tạo đơn không được tự duyệt.',
   'admin.po.standardRule':
-    'Thẩm quyền: cần Quản lý thu mua hoặc cấp cao hơn duyệt. Người tạo đơn không được tự duyệt.',
+    'Thẩm quyền: cần Quản lý vận hành hoặc Quản lý tài chính duyệt. Người tạo đơn không được tự duyệt.',
   'admin.po.secondLabel': 'Cần người thứ hai duyệt:',
   'admin.po.secondText':
     'Bạn là người tạo đơn mua này. Tuyệt đối không được tự duyệt. Một quản lý khác có thẩm quyền phải duyệt đơn.',

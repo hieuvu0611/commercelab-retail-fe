@@ -381,9 +381,18 @@ function CampaignList() {
               >
                 <option value="ALL">{t('admin.catalog.promotions.allCustomers')}</option>
                 <option value="NEW_CUSTOMER">{t('admin.catalog.promotions.newCustomers')}</option>
-                <option value="VIP">{t('admin.catalog.promotions.vipSegment')}</option>
+                {form.customerSegment === 'VIP' && (
+                  <option value="VIP" disabled>
+                    {t('admin.catalog.promotions.vipSegment')}
+                  </option>
+                )}
               </select>
             </label>
+            {form.customerSegment === 'VIP' && (
+              <p role="alert" className="text-sm text-error sm:col-span-2">
+                {t('admin.catalog.promotions.vipRetired')}
+              </p>
+            )}
             <label className="flex flex-col gap-1 text-sm">
               <span className="font-label text-ink">{t('admin.catalog.promotions.perCustomer')}</span>
               <input
@@ -456,7 +465,7 @@ function CampaignList() {
               </label>
             </div>
             <div className="flex gap-3 sm:col-span-2">
-              <button type="submit" disabled={busy} className="btn btn-primary">
+              <button type="submit" disabled={busy || form.customerSegment === 'VIP'} className="btn btn-primary">
                 {busy
                   ? t('admin.catalog.saving')
                   : editingId
@@ -573,18 +582,24 @@ function CampaignList() {
                       >
                         {t('admin.catalog.edit')}
                       </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void toggleStatus(c)}
-                        className="btn-row"
-                      >
-                        {t(
-                          c.status === 'ACTIVE'
-                            ? 'admin.catalog.promotions.pause'
-                            : 'admin.catalog.promotions.resume'
-                        )}
-                      </button>
+                      {c.customerSegment === 'VIP' ? (
+                        <p className="max-w-[16rem] text-xs text-ink-2">
+                          {t('admin.catalog.promotions.vipRetired')}
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void toggleStatus(c)}
+                          className="btn-row"
+                        >
+                          {t(
+                            c.status === 'ACTIVE'
+                              ? 'admin.catalog.promotions.pause'
+                              : 'admin.catalog.promotions.resume'
+                          )}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

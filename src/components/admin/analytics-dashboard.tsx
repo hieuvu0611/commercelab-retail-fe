@@ -1,7 +1,9 @@
 'use client'
 
-import { ANALYTICS_ROLES } from '@/configs/admin-access'
+import { ANALYTICS_ROLES, holdsAny } from '@/configs/admin-access'
+import { ANALYTICS_SYNC_ROLES } from '@/configs/admin-actions'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { formatVnd } from '@/catalog/money'
 import { FormAlert } from '@/components/auth/form-alert'
@@ -35,6 +37,8 @@ function OlapView() {
     return isMessageKey(key) ? t(key) : status
   }
   const queryClient = useQueryClient()
+  const { data: session } = useSession()
+  const canSync = holdsAny(session?.user?.roles ?? [], ANALYTICS_SYNC_ROLES)
   const [period, setPeriod] = useState('30D')
   const [syncing, setSyncing] = useState(false)
   const [syncNote, setSyncNote] = useState<string>()
@@ -85,9 +89,11 @@ function OlapView() {
             <option value="90D">{t('admin.olap.last90')}</option>
           </select>
         </div>
-        <button type="button" disabled={syncing} onClick={() => void runSync()} className="btn btn-primary">
-          {t(syncing ? 'admin.olap.syncing' : 'admin.olap.sync')}
-        </button>
+        {canSync && (
+          <button type="button" disabled={syncing} onClick={() => void runSync()} className="btn btn-primary">
+            {t(syncing ? 'admin.olap.syncing' : 'admin.olap.sync')}
+          </button>
+        )}
       </div>
 
       {syncNote && (

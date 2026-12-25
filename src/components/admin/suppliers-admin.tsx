@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useState } from 'react'
 import { createSupplier, listSuppliers, SUPPLIERS_KEY } from '@/procurement/procurement-api'
 import type { Supplier } from '@/types/procurement'
@@ -9,7 +10,8 @@ import { useI18n } from '@/i18n'
 import { PageHeader } from './page-header'
 import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
-import { PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { holdsAny, PROCUREMENT_ROLES } from '@/configs/admin-access'
+import { PURCHASE_CREATOR_ROLES } from '@/configs/admin-actions'
 
 export function SuppliersAdmin() {
   const { t } = useI18n()
@@ -21,6 +23,8 @@ export function SuppliersAdmin() {
 }
 
 function SuppliersView() {
+  const { data: session } = useSession()
+  const canWrite = holdsAny(session?.user?.roles ?? [], PURCHASE_CREATOR_ROLES)
   const { t } = useI18n()
   const queryClient = useQueryClient()
   const [showAddModal, setShowAddModal] = useState<boolean>(false)
@@ -80,9 +84,11 @@ function SuppliersView() {
             <Link href="/admin/purchasing" className="btn btn-secondary">
               {t('admin.sup.purchaseOrders')}
             </Link>
-            <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary">
-              {t('admin.sup.add')}
-            </button>
+            {canWrite && (
+              <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary">
+                {t('admin.sup.add')}
+              </button>
+            )}
           </>
         }
       />
