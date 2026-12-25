@@ -1,6 +1,7 @@
 import type {
   PurchaseOrder,
   ReceivingInspection,
+  ReplenishmentRequest,
   StockAdjustment,
   Stocktake,
   Supplier,
@@ -14,6 +15,8 @@ export interface MockProcurementState {
   supplierReturns: Map<string, SupplierReturn>
   stocktakes: Map<string, Stocktake>
   adjustments: Map<string, StockAdjustment>
+  reorderLevels: Map<string, number>
+  replenishments: Map<string, ReplenishmentRequest>
 }
 
 let globalState: MockProcurementState | undefined
@@ -86,6 +89,8 @@ export function resetMockProcurementState(): MockProcurementState {
     supplierReturns: new Map(),
     stocktakes: new Map(),
     adjustments: new Map(),
+    reorderLevels: new Map(),
+    replenishments: new Map(),
   }
   return globalState
 }

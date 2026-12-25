@@ -127,3 +127,31 @@ export interface StockAdjustment {
   reason: string
   createdAt: string
 }
+
+export interface LowStockItem {
+  skuId: string
+  warehouseId: string
+  available: number
+  reorderLevel: number
+  customLevel: boolean
+  openRequestId?: string
+  openRequestStatus?: ReplenishmentStatus
+}
+
+export type ReplenishmentStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ORDERED'
+
+export interface ReplenishmentRequest {
+  requestId: string
+  warehouseId: string
+  skuId: string
+  quantity: number
+  reason: string
+  status: ReplenishmentStatus
+  requestedBy: string
+  decidedBy?: string
+  decidedAt?: string
+  decisionNote?: string
+  poId?: string
+  createdAt: string
+  updatedAt: string
+}

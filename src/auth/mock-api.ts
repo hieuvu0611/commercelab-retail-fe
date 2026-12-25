@@ -13,6 +13,7 @@ import { handleVoucherAdminMock } from '@/checkout/mock-voucher-admin'
 import { handleCatalogMock } from '@/catalog/mock-catalog'
 import { handleInventoryMock } from '@/inventory/mock-inventory'
 import { handleProcurementMock } from '@/procurement/mock-procurement'
+import { handleReplenishmentMock } from '@/procurement/mock-replenishment'
 import { handleLedgerMock } from '@/finance/mock-finance'
 import { MfaRequiredError } from './mfa-challenge'
 import { IamError } from './types'
@@ -194,6 +195,8 @@ export function handleMockApi(
       caller?.isActive ? { name: caller.name, roles: caller.roles } : null
     )
     if (voucherAdminResponse) return voucherAdminResponse
+    const replenishmentResponse = handleReplenishmentMock(request, userId)
+    if (replenishmentResponse) return replenishmentResponse
     const procurementResponse = handleProcurementMock(request, userId, undefined, caller?.roles)
     if (procurementResponse) return procurementResponse
     const ledgerResponse = handleLedgerMock(request, userId)
