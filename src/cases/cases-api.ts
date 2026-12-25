@@ -1,6 +1,6 @@
 import { backofficeApi } from '@/services/api/clients'
 import { isHttpUrl } from './evidence'
-import type { ExceptionCase } from './types'
+import type { CaseFollowUp, ExceptionCase, NewExceptionCase } from './types'
 
 export const CASES_KEY = ['exception-cases'] as const
 export const caseDetailKey = (id: string) => ['exception-case', id] as const
@@ -24,6 +24,9 @@ function getMockCases(): Map<string, ExceptionCase> {
       ownerId: 'finance-an',
       slaFirstAssignDueAt: new Date(now - 10 * 60 * 1000).toISOString(),
       nextActionDeadline: new Date(now + 90 * 60 * 1000).toISOString(),
+      nextAction: 'Match the bank statement line with the collection',
+      unknowns: 'Whether the VND 3,400 is a bank charge or a short payout',
+      closureConditions: 'The difference is explained with evidence',
       summary: 'T+1 settlement for order O-001: expected VND 653,400, received VND 650,000, short by VND 3,400 (SC11)',
       createdAt: new Date(now - 40 * 60 * 1000).toISOString(),
       updatedAt: new Date(now - 10 * 60 * 1000).toISOString(),
@@ -44,6 +47,9 @@ function getMockCases(): Map<string, ExceptionCase> {
       ownerId: null,
       slaFirstAssignDueAt: new Date(now + 20 * 60 * 1000).toISOString(),
       nextActionDeadline: new Date(now + 60 * 60 * 1000).toISOString(),
+      nextAction: '',
+      unknowns: '',
+      closureConditions: 'The supplier delivers or credits the shortage',
       summary: 'Receiving PO-202611-001: 2 City backpacks missing and 1 with a torn seal (SC09)',
       createdAt: new Date(now - 10 * 60 * 1000).toISOString(),
       updatedAt: new Date(now - 10 * 60 * 1000).toISOString(),
@@ -97,10 +103,45 @@ export async function getExceptionCase(caseId: string): Promise<ExceptionCase> {
   return data!
 }
 
-export async function assignExceptionCase(caseId: string, ownerId: string): Promise<ExceptionCase> {
+const followUpChanges = ({ nextActionDueAt, ...rest }: CaseFollowUp): Partial<ExceptionCase> =>
+  nextActionDueAt ? { ...rest, nextActionDeadline: nextActionDueAt } : rest
+
+export async function createExceptionCase(input: NewExceptionCase): Promise<ExceptionCase> {
+  if (isMockMode()) {
+    const now = new Date()
+    const opened: ExceptionCase = {
+      caseId: `CASE-${now.getTime()}`,
+      referenceId: input.referenceId,
+      category: input.category,
+      summary: input.summary,
+      status: 'OPEN_UNASSIGNED',
+      ownerId: null,
+      slaFirstAssignDueAt: new Date(now.getTime() + 30 * 60 * 1000).toISOString(),
+      nextActionDeadline: input.nextActionDueAt ?? new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+      nextAction: input.nextAction ?? '',
+      unknowns: input.unknowns ?? '',
+      closureConditions: input.closureConditions ?? '',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      timeline: [{ at: now.toISOString(), actor: 'staff-lead', action: `Opened the case: ${input.summary}` }],
+    }
+    getMockCases().set(opened.caseId, opened)
+    return opened
+  }
+
+  const { data } = await backofficeApi.post<ExceptionCase>('/backoffice/exception-cases', input, quiet)
+  return data!
+}
+
+export async function assignExceptionCase(
+  caseId: string,
+  ownerId: string,
+  followUp: CaseFollowUp = {}
+): Promise<ExceptionCase> {
   if (isMockMode()) {
     const item = getMockCases().get(caseId)
     if (!item) throw new Error(`Case ${caseId} not found`)
+    Object.assign(item, followUpChanges(followUp))
     item.ownerId = ownerId
     item.status = 'ASSIGNED_IN_PROGRESS'
     item.timeline.push({
@@ -113,7 +154,7 @@ export async function assignExceptionCase(caseId: string, ownerId: string): Prom
 
   const { data } = await backofficeApi.post<ExceptionCase>(
     `/backoffice/exception-cases/${encodeURIComponent(caseId)}/assign`,
-    { ownerId },
+    { ownerId, ...followUp },
     quiet
   )
   return data!
@@ -122,19 +163,21 @@ export async function assignExceptionCase(caseId: string, ownerId: string): Prom
 export async function addCaseNote(
   caseId: string,
   note: string,
-  evidenceUrl?: string
+  evidenceUrl?: string,
+  followUp: CaseFollowUp = {}
 ): Promise<ExceptionCase> {
   if (isMockMode()) {
     const item = getMockCases().get(caseId)
     if (!item) throw new Error(`Case ${caseId} not found`)
     if (evidenceUrl && !isHttpUrl(evidenceUrl)) throw new Error('evidenceUrl must be an http or https link')
+    Object.assign(item, followUpChanges(followUp))
     item.timeline.push({ at: new Date().toISOString(), actor: 'staff-lead', action: note, evidenceUrl })
     return item
   }
 
   const { data } = await backofficeApi.post<ExceptionCase>(
     `/backoffice/exception-cases/${encodeURIComponent(caseId)}/timeline`,
-    { action: note, evidenceUrl },
+    { action: note, evidenceUrl, ...followUp },
     quiet
   )
   return data!

@@ -92,6 +92,7 @@ export interface ReconciliationCase {
   causeCategory: DiscrepancyCauseCategory
   status: DiscrepancyCaseStatus
   assignedTo: string
+  actionDueAt?: string
   resolvedBy: string
   resolutionNotes: string
   resolvedAt?: string

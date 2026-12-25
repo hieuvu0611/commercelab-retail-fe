@@ -248,7 +248,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       fireEvent.click(screen.getByRole('button', { name: /Confirm assignment/i }))
 
       await waitFor(() => {
-        expect(assignExceptionCase).toHaveBeenCalledWith('CASE-001', 'ops-checker-9')
+        expect(assignExceptionCase).toHaveBeenCalledWith('CASE-001', 'ops-checker-9', {})
         expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Assign permission denied')
       })
     })
@@ -274,7 +274,7 @@ describe('ApprovalsAdmin & ExceptionCasesAdmin (P11-T07)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 
       await waitFor(() =>
-        expect(addCaseNote).toHaveBeenCalledWith('CASE-001', 'called the carrier', 'https://files.example/a.pdf')
+        expect(addCaseNote).toHaveBeenCalledWith('CASE-001', 'called the carrier', 'https://files.example/a.pdf', {})
       )
     })
 
