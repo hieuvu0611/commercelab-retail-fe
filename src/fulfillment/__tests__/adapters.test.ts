@@ -29,6 +29,28 @@ describe('toOrderTracking', () => {
     ])
   })
 
+  it('keeps every entry with its type, including a stop request and a redelivery', () => {
+    const tracking = toOrderTracking({
+      orderId: 'O-001',
+      timeline: [
+        { at: '2026-11-15T10:00:00Z', type: 'IN_TRANSIT', message: 'On its way' },
+        { at: '2026-11-15T11:00:00Z', type: 'DELIVERY_FAILED', message: 'Delivery failed: Gate locked', detail: 'Gate locked' },
+        { at: '2026-11-15T12:00:00Z', type: 'REDELIVERY', message: 'We will try again' },
+        { at: '2026-11-15T13:00:00Z', type: 'STOP_REQUESTED', message: 'Stop asked' },
+        { at: '2026-11-15T14:00:00Z', type: 'ADDED_LATER', message: 'A newer kind of entry' },
+      ],
+    })
+    expect(tracking.events.map((event) => event.type)).toEqual([
+      'IN_TRANSIT',
+      'DELIVERY_FAILED',
+      'REDELIVERY',
+      'STOP_REQUESTED',
+      'ADDED_LATER',
+    ])
+    expect(tracking.events[1].detail).toBe('Gate locked')
+    expect(tracking.status).toBe('IN_TRANSIT')
+  })
+
   it('reads the return window end', () => {
     const tracking = toOrderTracking({
       orderId: 'O-001',

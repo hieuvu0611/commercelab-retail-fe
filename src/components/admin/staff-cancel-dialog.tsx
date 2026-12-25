@@ -6,6 +6,7 @@ import { FormAlert } from '@/components/auth/form-alert'
 import { ConfirmDialog } from '@/components/commons/confirm-dialog'
 import { useI18n } from '@/i18n'
 import { STAFF_CANCEL_REASONS, cancelOrderByStaff, type StaffCancelReason } from '@/orders/staff-orders-api'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 interface StaffCancelDialogProps {
   orderId: string
@@ -57,7 +58,7 @@ export function StaffCancelDialog({ orderId, onCancelled, onClose }: StaffCancel
       </label>
       {cancel.isError && (
         <div className="mt-3">
-          <FormAlert message={cancel.error.message} />
+          <FormAlert message={apiErrorMessage(cancel.error, t, 'apiError.UNKNOWN_ERROR')} />
         </div>
       )}
     </ConfirmDialog>

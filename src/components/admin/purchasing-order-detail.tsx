@@ -13,6 +13,7 @@ import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
 import { holdsAny, PROCUREMENT_ROLES } from '@/configs/admin-access'
 import { purchaseApproverRoles } from '@/configs/admin-actions'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const STATUS_LABELS: Record<POStatus, { labelKey: MessageKey; tone: StatusTone }> = {
   DRAFT: { labelKey: 'admin.po.status.DRAFT', tone: 'neutral' },
@@ -60,7 +61,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       setActionError('')
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : t('admin.po.approvalFailed')
+      const message = apiErrorMessage(err, t, 'admin.po.approvalFailed')
       setActionError(message)
     },
   })
@@ -74,7 +75,7 @@ function PurchasingOrderDetailView({ poId }: PurchasingOrderDetailProps) {
       setActionError('')
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : t('admin.po.rejectionFailed')
+      const message = apiErrorMessage(err, t, 'admin.po.rejectionFailed')
       setActionError(message)
     },
   })

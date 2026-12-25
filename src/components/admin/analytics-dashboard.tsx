@@ -16,6 +16,7 @@ import { useI18n } from '@/i18n'
 import { PageHeader } from './page-header'
 import { isMessageKey } from './sales-display'
 import { StaffOnly } from './staff-only'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 export function AnalyticsDashboard() {
   const { t } = useI18n()
@@ -65,7 +66,7 @@ function OlapView() {
       )
       await queryClient.invalidateQueries({ queryKey: OLAP_ANALYTICS_KEY })
     } catch (err) {
-      setSyncErr(err instanceof Error ? err.message : t('admin.olap.syncFailed'))
+      setSyncErr(apiErrorMessage(err, t, 'admin.olap.syncFailed'))
     } finally {
       setSyncing(false)
     }

@@ -23,6 +23,7 @@ import { fetchManagementMetrics, METRICS_KEY } from '@/metrics/metrics-api'
 import { formatVnd } from '@/catalog/money'
 import { cn } from '@/utils/tw-merge'
 import { StaffOnly } from './staff-only'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 export function ManagementDashboard() {
   const { t } = useI18n()
@@ -103,7 +104,7 @@ function ManagementDashboardView() {
 
       {isError ? (
         <FormAlert
-          message={error instanceof Error ? error.message : t('admin.dashboard.loadError')}
+          message={apiErrorMessage(error, t, 'admin.dashboard.loadError')}
         />
       ) : isLoading || !metrics ? (
         <div className="py-12 text-center text-sm text-ink-2">{t('admin.dashboard.loading')}</div>

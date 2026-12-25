@@ -15,6 +15,7 @@ import {
 import { useI18n } from '@/i18n'
 import type { ExceptionalRefund } from '@/types/returns'
 import { StatusBadge, type StatusTone } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const REQUEST_ROLES = ['CSKH', 'SUPPORT_AGENT', 'SUPPORT_LEAD', 'OPS_MGR', 'ADMIN']
 export const REFUND_PAY_ROLES = ['FINANCE', 'FINANCE_MGR', 'ADMIN']
@@ -139,7 +140,7 @@ function RefundSection({ orderId, canRequest, canPay }: { orderId: string; canRe
           </button>
         </form>
       )}
-      {failure && <FormAlert message={failure.message} />}
+      {failure && <FormAlert message={apiErrorMessage(failure, t, 'apiError.UNKNOWN_ERROR')} />}
     </section>
   )
 }

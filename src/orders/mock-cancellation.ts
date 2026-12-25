@@ -166,6 +166,12 @@ function openStopAlert(
     createdAt: isoTime(deps.now()),
     resolvedAt: null,
   })
+  shipment.events.push({
+    time: isoTime(deps.now()),
+    label: 'We asked the warehouse to stop your parcel',
+    status: shipment.status,
+    type: 'STOP_REQUESTED',
+  })
   publish(cancellations, 'stop_requested', cancellations.alerts.get(alertId)!)
 }
 

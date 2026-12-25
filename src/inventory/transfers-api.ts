@@ -1,5 +1,6 @@
 import { storefrontApi } from '@/services/api/clients'
 import { toPaged, type Paged } from '@/types/paging'
+import { ApiError } from '@/services/api/api-error'
 
 export type TransferStatus =
   | 'DRAFT'
@@ -101,10 +102,13 @@ export async function createTransfer(input: {
   return data!
 }
 
+const transferNotFound = () =>
+  new ApiError({ kind: 'http', status: 404, code: 'TRANSFER_NOT_FOUND', message: 'Transfer not found' })
+
 export async function dispatchTransfer(transferId: string): Promise<WarehouseTransfer> {
   if (isMock()) {
     const t = mockTransfers.get(transferId)
-    if (!t) throw new Error('Transfer not found')
+    if (!t) throw transferNotFound()
     t.status = 'IN_TRANSIT'
     t.dispatchedAt = new Date().toISOString()
     t.updatedAt = t.dispatchedAt
@@ -124,7 +128,7 @@ export async function receiveTransfer(
 ): Promise<WarehouseTransfer> {
   if (isMock()) {
     const t = mockTransfers.get(transferId)
-    if (!t) throw new Error('Transfer not found')
+    if (!t) throw transferNotFound()
     let hasDiscrepancy = false
     t.items = t.items.map((it) => {
       const rec = lines.find((l) => l.skuId === it.skuId)

@@ -5,7 +5,13 @@ import { FormAlert } from '@/components/auth/form-alert'
 import { getOrderTracking, trackingKey } from '@/fulfillment/tracking-api'
 import { formatVnd } from '@/catalog/money'
 import { useI18n } from '@/i18n'
-import { TRACKING_STATUSES, type OrderTracking as Tracking, type ParcelTracking } from '@/types/fulfillment'
+import {
+  isTrackingEventType,
+  TRACKING_STATUSES,
+  type OrderTracking as Tracking,
+  type ParcelTracking,
+  type TrackingEvent,
+} from '@/types/fulfillment'
 
 const POLL_MS = 15_000
 
@@ -42,10 +48,20 @@ export function OrderTracking({ orderId }: { orderId: string }) {
   )
 }
 
+function useEventWording(): (event: TrackingEvent) => string {
+  const { t } = useI18n()
+  return ({ type, label, detail }) => {
+    if (!isTrackingEventType(type)) return label
+    if (type === 'DELIVERY_FAILED' && detail) return t('my.event.deliveryFailedBecause', { reason: detail })
+    return t(`my.event.${type}`)
+  }
+}
+
 function Timeline({ tracking }: { tracking: Tracking }) {
   const { t } = useI18n()
   const dateTime = new Intl.DateTimeFormat(t('my.dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })
   const newestFirst = [...tracking.events].reverse()
+  const wording = useEventWording()
 
   return (
     <div className="mt-2">
@@ -85,7 +101,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
       <ol aria-label={t('my.tracking.timeline')} className="mt-4 flex flex-col border-l border-rule-2">
         {newestFirst.map((event, index) => (
           <li
-            key={`${event.time}|${event.status}`}
+            key={`${event.time}|${event.type}|${index}`}
             className="relative pb-5 pl-5 text-sm last:pb-0"
           >
             <span
@@ -93,7 +109,7 @@ function Timeline({ tracking }: { tracking: Tracking }) {
               className={`absolute -left-[5px] top-1.5 size-2.5 rounded-full ${index === 0 ? 'bg-ink' : 'bg-rule-2'}`}
             />
             <p className={index === 0 ? 'font-label text-ink' : 'text-ink-2'}>
-              {event.label || t(`my.event.${event.status}`)}
+              {wording(event)}
             </p>
             <p className="text-muted">
               <time dateTime={event.time}>{dateTime.format(new Date(event.time))}</time>

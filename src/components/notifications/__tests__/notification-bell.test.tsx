@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 let sessionState: { data: unknown; status: string } = { data: null, status: 'unauthenticated' }
 jest.mock('next-auth/react', () => ({ useSession: () => sessionState }))
 
+import { I18nProvider } from '@/i18n'
 import { NotificationBell } from '../notification-bell'
 import { SessionNotificationBell } from '../session-notification-bell'
 import { getMockNotificationState } from '@/notifications/mock-notifications'
@@ -71,6 +72,34 @@ describe('NotificationBell (P11-T06)', () => {
       expect(screen.getByText('Order Confirmed')).toBeInTheDocument()
       expect(screen.getByText('Your order O-001 is being packed')).toBeInTheDocument()
     })
+  })
+
+  it('words a notification in Vietnamese from its code', async () => {
+    getMockNotificationState().items.set('test-user', [
+      {
+        notificationId: 'N-2',
+        eventId: 'E-2',
+        recipientId: 'test-user',
+        channel: 'IN_APP',
+        category: 'ORDER',
+        title: 'Order confirmed',
+        message: 'Order O-001 is confirmed.',
+        metadata: { orderId: 'O-001', code: 'ORDER_CONFIRMED' },
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      },
+    ])
+    renderWithClient(
+      <I18nProvider initialLocale="vi">
+        <NotificationBell recipientId="test-user" />
+      </I18nProvider>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Thông báo/i }))
+
+    expect(await screen.findByText('Đơn O-001 đã được xác nhận.')).toBeInTheDocument()
+    expect(screen.getByText('Đơn hàng đã xác nhận')).toBeInTheDocument()
+    expect(screen.getByText('Đơn hàng')).toBeInTheDocument()
   })
 
   it('marks all notifications as read when clicking "Mark all read"', async () => {

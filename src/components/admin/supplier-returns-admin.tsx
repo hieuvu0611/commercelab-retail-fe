@@ -20,6 +20,7 @@ import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
 import { holdsAny, WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 import { STOCK_HANDLING_ROLES } from '@/configs/admin-actions'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const STATUS_KEYS: Record<SupplierReturn['status'], MessageKey> = {
   DRAFT: 'admin.rtv.status.DRAFT',
@@ -73,7 +74,7 @@ function SupplierReturnsAdminView() {
       setNotes('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.rtv.createFailed')
+      const msg = apiErrorMessage(err, t, 'admin.rtv.createFailed')
       setFormError(msg)
     },
   })
@@ -87,7 +88,7 @@ function SupplierReturnsAdminView() {
       setTrackingNumber('')
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.rtv.dispatchFailed')
+      const msg = apiErrorMessage(err, t, 'admin.rtv.dispatchFailed')
       setFormError(msg)
     },
   })

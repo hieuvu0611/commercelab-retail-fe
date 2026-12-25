@@ -182,12 +182,23 @@ export function handleShipmentAdminMock(
     case 'delivery-failed': {
       if (shipment.status !== 'HANDED_OVER' && shipment.status !== 'IN_TRANSIT')
         return notDispatched(shipment)
-      recordChange(shipment, 'DELIVERY_FAILED', { label: 'Delivery attempt failed', status: 'DELIVERY_FAILED' }, now)
+      const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+      recordChange(
+        shipment,
+        'DELIVERY_FAILED',
+        { label: 'Delivery attempt failed', status: 'DELIVERY_FAILED', ...(reason && { reason }) },
+        now
+      )
       return done('Delivery marked failed')
     }
     case 'redeliver': {
       if (shipment.status !== 'DELIVERY_FAILED') return notDispatched(shipment)
-      recordChange(shipment, 'IN_TRANSIT', { label: 'We are delivering your parcel again', status: 'IN_TRANSIT' }, now)
+      recordChange(
+        shipment,
+        'IN_TRANSIT',
+        { label: 'We will try to deliver your parcel again', status: 'IN_TRANSIT', type: 'REDELIVERY' },
+        now
+      )
       return done('Shipment is in transit again')
     }
     case 'return-to-sender': {

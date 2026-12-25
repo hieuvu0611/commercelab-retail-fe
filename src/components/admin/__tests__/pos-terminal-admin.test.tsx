@@ -240,14 +240,14 @@ describe('PosTerminalAdmin', () => {
   }
 
   it.each([
-    [409, 'INSUFFICIENT_STOCK'],
-    [502, 'INVENTORY_UNAVAILABLE'],
-  ])('starts a new attempt after a sale that failed for good (%i %s)', async (status, code) => {
+    [409, 'INSUFFICIENT_STOCK', 'Not enough stock: Sale failed'],
+    [502, 'INVENTORY_UNAVAILABLE', 'The inventory service did not answer. Please try again'],
+  ])('starts a new attempt after a sale that failed for good (%i %s)', async (status, code, shown) => {
     api.createPosSale.mockRejectedValue(new PosApiError(status, code, 'Sale failed'))
 
     const { alert, keys } = await completeTwice()
 
-    expect(alert).toHaveTextContent(`${code}: Sale failed`)
+    expect(alert).toHaveTextContent(shown)
     expect(keys[1]).not.toBe(keys[0])
   })
 

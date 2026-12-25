@@ -20,6 +20,7 @@ import { PageHeader } from './page-header'
 import { useDateTime } from './sales-display'
 import { StaffOnly } from './staff-only'
 import { StatusBadge, type StatusTone } from './status-badge'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 const REQUEST_TYPE_KEYS: Partial<Record<string, MessageKey>> = {
   RETURN_REFUND: 'approvals.type.RETURN_REFUND',
@@ -101,7 +102,7 @@ function ApprovalsAdminView() {
       setDecisionNote('')
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : t('approvals.failedUnknown')
+      const message = apiErrorMessage(err, t, 'approvals.failedUnknown')
       setFeedback(t('approvals.failed', { message }))
     },
   })
@@ -109,7 +110,7 @@ function ApprovalsAdminView() {
   const payMutation = useMutation({
     mutationFn: (refundId: string) => payExceptionalRefund(refundId),
     onSuccess: () => setFeedback(t('approvals.paid')),
-    onError: (err: Error) => setFeedback(err.message),
+    onError: (err: Error) => setFeedback(apiErrorMessage(err, t, 'approvals.failedUnknown')),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: STAFF_APPROVALS_KEY }),
   })
 
@@ -155,7 +156,7 @@ function ApprovalsAdminView() {
       {isError ? (
         <FormAlert
           message={
-            error instanceof Error ? error.message : t('approvals.loadError')
+            apiErrorMessage(error, t, 'approvals.loadError')
           }
         />
       ) : isLoading ? (

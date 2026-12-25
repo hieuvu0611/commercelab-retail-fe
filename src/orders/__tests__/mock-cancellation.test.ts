@@ -124,6 +124,12 @@ describe('mock cancel order', () => {
     ])
   })
 
+  it('puts the stop request on the customer timeline', () => {
+    confirmedAt('O-001', 'PICKING')
+    cancel('O-001')
+    expect(shipmentOf('O-001').events.at(-1)).toMatchObject({ type: 'STOP_REQUESTED' })
+  })
+
   it('publishes the stop request to subscribers once, with what the warehouse needs', () => {
     const received: unknown[] = []
     deps.cancellations.listeners.add((event) => received.push(event))

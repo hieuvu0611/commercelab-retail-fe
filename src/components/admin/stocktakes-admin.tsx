@@ -19,6 +19,7 @@ import { StaffOnly } from './staff-only'
 import { StatusBadge } from './status-badge'
 import { ADJUSTMENT_ROLES, holdsAny, WAREHOUSE_OPS_ROLES } from '@/configs/admin-access'
 import { STOCK_HANDLING_ROLES } from '@/configs/admin-actions'
+import { apiErrorMessage } from '@/services/api/error-message'
 
 interface CountInput {
   skuId: string
@@ -77,7 +78,7 @@ function StocktakesAdminView() {
       setSelectedStocktake(newStk)
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.stk.startFailed')
+      const msg = apiErrorMessage(err, t, 'admin.stk.startFailed')
       setFormError(msg)
     },
   })
@@ -95,7 +96,7 @@ function StocktakesAdminView() {
       setSelectedStocktake(null)
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : t('admin.stk.submitFailed')
+      const msg = apiErrorMessage(err, t, 'admin.stk.submitFailed')
       setFormError(msg)
     },
   })

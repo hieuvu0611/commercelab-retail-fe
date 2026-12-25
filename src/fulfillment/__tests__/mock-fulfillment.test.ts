@@ -138,7 +138,9 @@ describe('handleFulfillmentMock', () => {
     expect(view.status).toBe('DELIVERY_FAILED')
     expect(events(tracking()).at(-1)).toMatchObject({
       message: expect.stringContaining('Recipient not available'),
+      detail: 'Recipient not available',
     })
+    expect(events(tracking()).filter((event) => 'detail' in event)).toHaveLength(1)
     expect(view.returnWindowEndsAt).toBeUndefined()
   })
 

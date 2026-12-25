@@ -70,6 +70,22 @@ const pickAll = () => {
 }
 
 describe('handleShipmentAdminMock', () => {
+  it('records the failure reason and a redelivery on the customer timeline', () => {
+    const coordinator: ShipmentCaller = {
+      name: 'Coordinator',
+      roles: ['DELIVERY_COORD', 'OPS_MGR'],
+      warehouseScopes: ['ALL'],
+    }
+    pickAll()
+    post('pack')
+    post('handover')
+    post('delivery-failed', { reason: ' Gate locked ' }, coordinator)
+    post('redeliver', {}, coordinator)
+    const recorded = deps.fulfillment.shipments.get('O-001')!.events.slice(-2)
+    expect(recorded[0]).toMatchObject({ status: 'DELIVERY_FAILED', reason: 'Gate locked' })
+    expect(recorded[1]).toMatchObject({ type: 'REDELIVERY' })
+  })
+
   it('ignores other requests', () => {
     expect(get('/admin/orders')).toBeNull()
   })
