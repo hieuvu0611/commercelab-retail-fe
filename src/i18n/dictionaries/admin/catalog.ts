@@ -310,6 +310,8 @@ export const catalogEn = {
   'admin.catalog.promotions.allCustomers': 'All customers',
   'admin.catalog.promotions.newCustomers': 'New customers only',
   'admin.catalog.promotions.vipSegment': 'VIP segment',
+  'admin.catalog.promotions.vipRetired':
+    'The VIP segment is no longer supported. Edit the campaign and choose another segment to save it.',
   'admin.catalog.promotions.perCustomer': 'Per-customer limit',
   'admin.catalog.promotions.startsAt': 'Starts at (optional)',
   'admin.catalog.promotions.endsAt': 'Ends at (optional)',
@@ -649,6 +651,8 @@ export const catalogVi: Record<keyof typeof catalogEn, string> = {
   'admin.catalog.promotions.allCustomers': 'Tất cả khách hàng',
   'admin.catalog.promotions.newCustomers': 'Chỉ khách hàng mới',
   'admin.catalog.promotions.vipSegment': 'Nhóm VIP',
+  'admin.catalog.promotions.vipRetired':
+    'Nhóm VIP không còn được hỗ trợ. Hãy sửa chương trình và chọn nhóm khách hàng khác để lưu.',
   'admin.catalog.promotions.perCustomer': 'Giới hạn mỗi khách hàng',
   'admin.catalog.promotions.startsAt': 'Bắt đầu (không bắt buộc)',
   'admin.catalog.promotions.endsAt': 'Kết thúc (không bắt buộc)',

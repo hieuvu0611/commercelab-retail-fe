@@ -35,7 +35,6 @@ export const RETURN_STAFF_ROLES = [
   'WAREHOUSE_STAFF',
   'WAREHOUSE_MGR',
   'FINANCE',
-  'FINANCE_STAFF',
   'FINANCE_MGR',
   'OPS_MGR',
   'ADMIN',
@@ -43,7 +42,6 @@ export const RETURN_STAFF_ROLES = [
 
 export const EXCEPTION_CASE_ROLES = [
   'CSKH',
-  'CSKH_LEAD',
   'SUPPORT_AGENT',
   'SUPPORT_STAFF',
   'SUPPORT_LEAD',
@@ -71,14 +69,6 @@ export const ADJUSTMENT_ROLES = [
   'ADMIN',
 ] as const
 
-export const PURCHASE_APPROVER_ROLES = [
-  'PROCUREMENT_MGR',
-  'OPS_DIRECTOR',
-  'OPS_MGR',
-  'FINANCE_MGR',
-  'ADMIN',
-] as const
-
 export const PROCUREMENT_ROLES = [
   'PROCUREMENT',
   'PROCUREMENT_MGR',
@@ -90,11 +80,10 @@ export const PROCUREMENT_ROLES = [
   'ADMIN',
 ] as const
 
-export const FINANCE_ROLES = ['FINANCE', 'FINANCE_MGR', 'OPS_MGR', 'OPS_DIRECTOR', 'ADMIN'] as const
+export const FINANCE_ROLES = ['FINANCE', 'FINANCE_MGR', 'OPS_MGR', 'ADMIN'] as const
 
 export const APPROVAL_ROLES = [
   'CSKH',
-  'CSKH_LEAD',
   'SUPPORT_AGENT',
   'SUPPORT_STAFF',
   'SUPPORT_LEAD',

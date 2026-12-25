@@ -47,7 +47,7 @@ jest.mock('next/link', () => ({
 import { ReturnDetailAdmin } from '../return-detail-admin'
 
 const STAFF = {
-  user: { id: 's1', name: 'Support Lead', email: 'lead@shop.vn', roles: ['SUPPORT_LEAD'], warehouseScopes: ['ALL'] },
+  user: { id: 's1', name: 'Operations Manager', email: 'ops@shop.vn', roles: ['OPS_MGR'], warehouseScopes: ['ALL'] },
 }
 
 const mockDetail: BackofficeReturnDetail = {
@@ -165,7 +165,7 @@ describe('ReturnDetailAdmin', () => {
   it('clamps out-of-range QC passed/failed values and enforces strict maker ID comparison', async () => {
     const { fireEvent } = await import('@testing-library/react')
     sessionState = {
-      data: { user: { id: 'checker-2', name: 'maker-name', email: 'c@shop.vn', roles: ['SUPPORT_LEAD'], warehouseScopes: ['ALL'] } },
+      data: { user: { id: 'checker-2', name: 'maker-name', email: 'c@shop.vn', roles: ['OPS_MGR'], warehouseScopes: ['ALL'] } },
       status: 'authenticated',
     }
     api.getBackofficeReturn.mockResolvedValue({

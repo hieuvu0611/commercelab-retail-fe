@@ -1,6 +1,8 @@
 'use client'
 
-import { RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import { useSession } from 'next-auth/react'
+import { holdsAny, RETURN_STAFF_ROLES } from '@/configs/admin-access'
+import { ORDER_VIEW_ROLES } from '@/orders/staff-roles'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -31,6 +33,8 @@ export function ReturnsAdmin() {
 
 function ReturnsList() {
   const { t } = useI18n()
+  const { data: session } = useSession()
+  const canReadOrders = holdsAny(session?.user?.roles ?? [], ORDER_VIEW_ROLES)
   const dateTime = useDateTime()
   const reasonText = (reason: string) => {
     const key = `admin.sales.returnReason.${reason}`
@@ -137,12 +141,16 @@ function ReturnsList() {
                       </Link>
                     </td>
                     <td className="py-3 pr-4">
-                      <Link
-                        href={`/admin/orders/${encodeURIComponent(rma.orderId)}`}
-                        className="text-ink hover:underline"
-                      >
-                        {rma.orderId}
-                      </Link>
+                      {canReadOrders ? (
+                        <Link
+                          href={`/admin/orders/${encodeURIComponent(rma.orderId)}`}
+                          className="text-ink hover:underline"
+                        >
+                          {rma.orderId}
+                        </Link>
+                      ) : (
+                        <span className="text-ink">{rma.orderId}</span>
+                      )}
                     </td>
                     <td className="py-3 pr-4 text-muted">{rma.warehouseId}</td>
                     <td className="py-3 pr-4">
