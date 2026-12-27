@@ -1,82 +1,168 @@
 'use client'
 
 import { useI18n, type MessageKey } from '@/i18n'
-import type { LiveDependency, LiveService, LiveStatus } from '@/reliability/reliability-api'
-import { formatMetric } from './live-monitor-format'
+import {
+  concludeService,
+  isOverLimit,
+  JUDGED_METRICS,
+  type JudgedMetric,
+} from '@/reliability/live-evaluation'
+import type {
+  LiveDependency,
+  LiveLimits,
+  LiveService,
+  LiveStatus,
+} from '@/reliability/reliability-api'
+import type { Unit } from '@/reliability/run-evaluation'
+import { useReliabilityText } from '@/reliability/use-reliability-text'
+import { Chip, type Tone } from './reliability-chip'
+import { STACKED_TABLE } from './reliability-table'
 
-const STATUS_STYLES: Record<LiveStatus, { symbol: string; classes: string }> = {
-  UP: { symbol: '●', classes: 'border-success text-success' },
-  DOWN: { symbol: '✗', classes: 'border-error text-error' },
-  UNKNOWN: { symbol: '?', classes: 'border-rule-2 text-muted' },
+export const METRIC_HEADS: Record<JudgedMetric, { label: MessageKey; unit: Unit }> = {
+  errorRatePct: { label: 'reliability.live.short.errorRate', unit: 'percent' },
+  p95Ms: { label: 'reliability.live.short.p95', unit: 'ms' },
+  outboxOldestSeconds: { label: 'reliability.live.short.outboxOldest', unit: 's' },
+}
+const UNLIMITED_METRICS = [
+  { metric: 'outboxPending', label: 'reliability.live.short.outboxPending' },
+  { metric: 'rps', label: 'reliability.live.rps' },
+] as const
+const STATUS_TONES: Record<LiveStatus, Tone> = { UP: 'good', DOWN: 'bad', UNKNOWN: 'idle' }
+const CONCLUSION_CLASSES = {
+  ok: 'text-success',
+  over: 'text-error',
+  down: 'text-error',
+  unknown: 'text-muted',
+  quiet: 'text-muted',
 }
 
-function StatusBadge({ status }: { status: LiveStatus }) {
+function Conclusion({ service, limits }: { service: LiveService; limits: LiveLimits }) {
   const { t } = useI18n()
+  const conclusion = concludeService(service, limits)
+  const names =
+    conclusion.kind === 'over'
+      ? conclusion.metrics.map((metric) => t(METRIC_HEADS[metric].label)).join(', ')
+      : ''
   return (
-    <span
-      className={`font-label inline-flex gap-1 rounded border px-2 py-0.5 text-xs ${STATUS_STYLES[status].classes}`}
-    >
-      <span aria-hidden="true">{STATUS_STYLES[status].symbol}</span>
-      <span>{t(`reliability.live.status.${status}` as MessageKey)}</span>
+    <span className={CONCLUSION_CLASSES[conclusion.kind]}>
+      {t(`reliability.live.conclusion.${conclusion.kind}`, { names })}
     </span>
   )
 }
 
-function ServiceCard({ service }: { service: LiveService }) {
+function ServiceRow({ service, limits }: { service: LiveService; limits: LiveLimits }) {
   const { t } = useI18n()
-  const metrics: [MessageKey, number | null][] = [
-    ['reliability.live.rps', service.rps],
-    ['reliability.live.errorRate', service.errorRatePct],
-    ['reliability.live.p95', service.p95Ms],
-    ['reliability.live.outboxPending', service.outboxPending],
-    ['reliability.live.outboxOldest', service.outboxOldestSeconds],
-  ]
+  const text = useReliabilityText()
+  const maximum = (metric: JudgedMetric) =>
+    t('reliability.live.max', { amount: text.amount(limits[metric], METRIC_HEADS[metric].unit) })
   return (
-    <li aria-label={service.id} className="min-w-0 border-t-4 border-rule-2 bg-paper-2 px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-label min-w-0 break-words text-ink">{service.id}</h4>
-        <StatusBadge status={service.status} />
-      </div>
-      <dl className="mt-2 text-sm">
-        {metrics.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-2">
-            <dt className="text-muted">{t(label)}</dt>
-            <dd className="text-ink">{formatMetric(value)}</dd>
-          </div>
-        ))}
-      </dl>
-    </li>
+    <tr className={STACKED_TABLE.row}>
+      <th scope="row" className={STACKED_TABLE.rowHead}>
+        {text.partName(service.id)}
+        <span className="block text-sm font-normal text-muted">{text.partRole(service.id)}</span>
+      </th>
+      <td data-label={t('reliability.live.conclusion')} className={STACKED_TABLE.cell}>
+        <Conclusion service={service} limits={limits} />
+      </td>
+      {JUDGED_METRICS.map((metric) => {
+        const value = service[metric]
+        const isOver = isOverLimit(service, metric, limits)
+        return (
+          <td
+            key={metric}
+            data-label={`${t(METRIC_HEADS[metric].label)}, ${maximum(metric)}`}
+            className={STACKED_TABLE.cell}
+          >
+            <span className={isOver ? 'font-bold text-error' : ''}>
+              {value === null
+                ? t('reliability.live.noValue')
+                : text.amount(value, METRIC_HEADS[metric].unit)}
+              {isOver && <span className="sr-only">, {t('reliability.live.overLimit')}</span>}
+            </span>
+          </td>
+        )
+      })}
+      {UNLIMITED_METRICS.map(({ metric, label }) => {
+        const value = service[metric]
+        return (
+          <td key={metric} data-label={t(label)} className={STACKED_TABLE.cell}>
+            <span>{value === null ? t('reliability.live.noValue') : text.number(value)}</span>
+          </td>
+        )
+      })}
+    </tr>
   )
 }
 
-export function LiveServices({ services }: { services: LiveService[] }) {
+export function LiveServices({
+  services,
+  limits,
+}: {
+  services: LiveService[]
+  limits: LiveLimits
+}) {
   const { t } = useI18n()
+  const text = useReliabilityText()
   return (
-    <div>
-      <h3 className="font-label text-lg text-ink">{t('reliability.live.services')}</h3>
-      <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {services.map((service) => (
-          <ServiceCard key={service.id} service={service} />
-        ))}
-      </ul>
+    <div className="@container">
+      <table className={STACKED_TABLE.table}>
+        <caption className="sr-only">{t('reliability.live.services')}</caption>
+        <thead className={STACKED_TABLE.head}>
+          <tr>
+            <th scope="col" className={STACKED_TABLE.headCell}>
+              {t('reliability.live.service')}
+            </th>
+            <th scope="col" className={`${STACKED_TABLE.headCell} @2xl:w-[24%]`}>
+              {t('reliability.live.conclusion')}
+            </th>
+            {JUDGED_METRICS.map((metric) => (
+              <th key={metric} scope="col" className={STACKED_TABLE.headCell}>
+                {t(METRIC_HEADS[metric].label)}
+                <span className="block font-normal">
+                  {t('reliability.live.max', {
+                    amount: text.amount(limits[metric], METRIC_HEADS[metric].unit),
+                  })}
+                </span>
+              </th>
+            ))}
+            {UNLIMITED_METRICS.map(({ metric, label }) => (
+              <th key={metric} scope="col" className={STACKED_TABLE.headCell}>
+                {t(label)}
+                <span className="block font-normal">{t('reliability.live.noLimit')}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className={STACKED_TABLE.body}>
+          {services.map((service) => (
+            <ServiceRow key={service.id} service={service} limits={limits} />
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
 export function LiveDependencies({ dependencies }: { dependencies: LiveDependency[] }) {
   const { t } = useI18n()
+  const text = useReliabilityText()
   return (
     <div>
-      <h3 className="font-label text-lg text-ink">{t('reliability.live.dependencies')}</h3>
-      <ul className="mt-2 flex flex-wrap gap-2">
+      <h3 className="text-lg">{t('reliability.live.dependencies')}</h3>
+      <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-x-8">
         {dependencies.map((dependency) => (
           <li
             key={dependency.id}
-            aria-label={dependency.id}
-            className="flex items-center gap-2 bg-paper-2 px-3 py-2 text-sm text-ink"
+            aria-label={text.partName(dependency.id)}
+            className="flex items-center justify-between gap-3 border-b border-rule py-3"
           >
-            {dependency.id}
-            <StatusBadge status={dependency.status} />
+            <span className="min-w-0">
+              <span className="block font-semibold text-ink">{text.partName(dependency.id)}</span>
+              <span className="block text-sm text-muted">{text.partRole(dependency.id)}</span>
+            </span>
+            <Chip tone={STATUS_TONES[dependency.status]}>
+              {t(`reliability.live.status.${dependency.status}`)}
+            </Chip>
           </li>
         ))}
       </ul>

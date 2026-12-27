@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 
 export default function AdminReliabilityPage() {
   return (
-    <section className="max-w-[96rem]">
+    <section className="max-w-[80rem]">
       <h1 className="text-3xl">
         <TranslatedText id="reliability.title" />
       </h1>
-      <p className="mt-2 max-w-[60ch] text-ink-2">
+      <p className="mt-2 max-w-[70ch] text-ink-2">
         <TranslatedText id="reliability.intro" />
       </p>
       <StaffOnly role={RELIABILITY_ROLES} what="view reliability results">
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+        <div className="mt-6 flex flex-col gap-8">
           <LiveMonitor />
           <ReliabilityMonitor />
         </div>

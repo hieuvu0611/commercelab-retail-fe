@@ -1,17 +1,12 @@
 import type { LiveSnapshot } from '@/reliability/reliability-api'
-import {
-  formatDuration,
-  formatMetric,
-  overallState,
-  sortIncidents,
-  trendPath,
-} from '../live-monitor-format'
+import { formatDuration, overallState, sortIncidents, trendPath } from '../live-monitor-format'
 
 const since = '2026-12-23T10:00:00Z'
 const service = (status: 'UP' | 'DOWN' | 'UNKNOWN') => ({
   id: status,
   status,
   since,
+  windowRequests: null,
   rps: null,
   errorRatePct: null,
   p95Ms: null,
@@ -21,6 +16,13 @@ const service = (status: 'UP' | 'DOWN' | 'UNKNOWN') => ({
 const snapshot = (patch: Partial<LiveSnapshot>): LiveSnapshot => ({
   generatedAt: since,
   intervalSeconds: 2,
+  limits: {
+    errorRatePct: 5,
+    p95Ms: 500,
+    outboxOldestSeconds: 30,
+    minRequests: 10,
+    windowSeconds: 5,
+  },
   services: [service('UP')],
   dependencies: [],
   series: [],
@@ -48,12 +50,6 @@ it('ranks down over degraded over unknown over healthy', () => {
   expect(overallState(snapshot({ incidents: [incident('1', since)] }))).toBe('HEALTHY')
 })
 
-it('shows a dash for null and keeps a real zero', () => {
-  expect(formatMetric(null)).toBe('—')
-  expect(formatMetric(0)).toBe('0')
-  expect(formatMetric(1.234)).toBe('1.23')
-})
-
 it('formats durations and never goes negative', () => {
   expect(formatDuration(-5000)).toBe('0s')
   expect(formatDuration(65_000)).toBe('1m 5s')
@@ -68,7 +64,7 @@ it('puts open incidents first without reordering the groups or mutating', () => 
 })
 
 it('breaks the trend line at missing points', () => {
-  expect(trendPath([0, 10, null, 5], 100, 40)).toBe('M0 40 L33.33 0 M100 20 h0')
-  expect(trendPath([0, 0], 100, 40)).toBe('M0 40 L100 40')
-  expect(trendPath([], 100, 40)).toBe('')
+  expect(trendPath([0, 10, null, 5], 100, 40, 10)).toBe('M0 40 L33.33 0 M100 20 h0')
+  expect(trendPath([0, 0], 100, 40, 0)).toBe('M0 40 L100 40')
+  expect(trendPath([], 100, 40, 0)).toBe('')
 })
