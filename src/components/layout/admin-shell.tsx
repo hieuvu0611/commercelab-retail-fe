@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
 import { signOut, useSession } from 'next-auth/react'
-import { cn } from '@/utils/tw-merge'
 import { ADMIN_HOME, STOREFRONT_ROUTES } from '@/configs/navigation'
 import { useI18n } from '@/i18n'
 import { NotificationBell } from '@/components/notifications/notification-bell'
@@ -52,6 +51,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           )}
           <span>{t('admin.shell.menu')}</span>
         </button>
+        {isMenuOpen && (
+          <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto border-b border-rule bg-paper-2 shell:hidden">
+            <AdminSidebar id={SIDEBAR_ID} onNavigate={() => setIsMenuOpen(false)} />
+          </div>
+        )}
         <Wordmark href={ADMIN_HOME} suffix={t('admin.shell.backoffice')} />
         <Link
           href={STOREFRONT_ROUTES.home}
@@ -77,13 +81,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         )}
       </header>
       <div className="flex flex-1 flex-col shell:grid shell:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-        <div
-          className={cn(
-            'border-b border-rule bg-paper-2 shell:block shell:border-b-0 shell:border-r',
-            isMenuOpen ? 'block' : 'hidden'
-          )}
-        >
-          <AdminSidebar id={SIDEBAR_ID} onNavigate={() => setIsMenuOpen(false)} />
+        <div className="hidden border-r border-rule bg-paper-2 shell:block">
+          <AdminSidebar />
         </div>
         <main id={MAIN_CONTENT_ID} className="min-w-0 px-4 py-6 shell:px-8">
           {children}
