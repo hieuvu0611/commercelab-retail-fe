@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
 import { useI18n, type MessageKey } from '@/i18n'
 import {
@@ -9,109 +10,15 @@ import {
   reliabilityKey,
   runnerKey,
   startRun,
-  type ReliabilityRun,
   type ReliabilityScenario,
   type RunnerState,
-  type RunStatus,
-  type ScenarioCategory,
 } from '@/reliability/reliability-api'
+import { defaultScenario, isActive } from '@/reliability/run-evaluation'
 import { StaleNotice } from './live-monitor-stale'
+import { ScenarioDetail } from './scenario-detail'
+import { ScenarioList } from './scenario-list'
 
 const POLL_MS = 3000
-const CATEGORIES: ScenarioCategory[] = [
-  'LOAD',
-  'CONSISTENCY',
-  'RESOURCE',
-  'DEPLOYMENT',
-  'RESILIENCE',
-  'DATA',
-  'SECURITY',
-]
-
-type Verdict = RunStatus | 'NOT_RUN'
-
-const VERDICT_CLASSES: Record<Verdict, string> = {
-  PASSED: 'border-success text-success',
-  FAILED: 'border-error text-error',
-  ERROR: 'border-error text-error',
-  QUEUED: 'border-ink text-ink',
-  RUNNING: 'border-ink text-ink',
-  NOT_RUN: 'border-rule-2 text-muted',
-}
-
-const verdictOf = (scenario: ReliabilityScenario): Verdict => scenario.runs[0]?.status ?? 'NOT_RUN'
-
-function VerdictBadge({ verdict }: { verdict: Verdict }) {
-  const { t } = useI18n()
-  return (
-    <span className={`font-label rounded border px-2 py-0.5 text-xs ${VERDICT_CLASSES[verdict]}`}>
-      {t(`reliability.status.${verdict}` as MessageKey)}
-    </span>
-  )
-}
-
-function RunDetail({ run }: { run: ReliabilityRun }) {
-  const { t, locale } = useI18n()
-  const metrics = Object.entries(run.metrics ?? {})
-  return (
-    <div className="mt-3 flex flex-col gap-3 text-sm">
-      <p className="text-muted">
-        {new Date(run.startedAt).toLocaleString(locale)} · {run.target}
-        {run.commitSha ? ` · ${run.commitSha}` : ''}
-      </p>
-      {run.status === 'RUNNING' && (
-        <progress
-          className="w-full"
-          max={100}
-          value={run.progress}
-          aria-label={t('reliability.progress')}
-        />
-      )}
-      {run.note && <p className="break-words text-error">{run.note}</p>}
-      {Boolean(run.checks?.length) && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[20rem] border-collapse text-left">
-            <caption className="sr-only">{t('reliability.checks')}</caption>
-            <thead>
-              <tr className="border-b border-rule-2">
-                <th scope="col">{t('reliability.check')}</th>
-                <th scope="col">{t('reliability.expected')}</th>
-                <th scope="col">{t('reliability.actual')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {run.checks!.map((item) => (
-                <tr key={item.name} className="border-b border-rule">
-                  <th scope="row" className="font-normal">
-                    <span aria-hidden="true">{item.passed ? '✓ ' : '✗ '}</span>
-                    <span className="sr-only">
-                      {t(item.passed ? 'reliability.status.PASSED' : 'reliability.status.FAILED')}
-                    </span>
-                    {item.name}
-                  </th>
-                  <td>{item.expected}</td>
-                  <td>{item.actual}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {metrics.length > 0 && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-          {metrics.map(([name, value]) => (
-            <div key={name}>
-              <dt className="text-muted">{name}</dt>
-              <dd className="text-ink">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-  )
-}
-
-const ACTIVE: Verdict[] = ['QUEUED', 'RUNNING']
 
 function blockedReason(
   scenario: ReliabilityScenario,
@@ -124,66 +31,86 @@ function blockedReason(
     return scenario.requiresKubernetes
       ? 'reliability.blocked.kubernetes'
       : 'reliability.blocked.unsupported'
+  if (isActive(scenario)) return 'reliability.blocked.running'
   return busy ? 'reliability.blocked.busy' : null
 }
 
-function ScenarioCard({
-  scenario,
-  blocked,
+function RunnerNotice({ runner }: { runner: RunnerState | undefined }) {
+  const { t } = useI18n()
+  if (!runner || (runner.enabled && runner.online)) return null
+  return (
+    <p role="status" className="break-words rounded-control bg-paper-2 px-4 py-3 text-ink">
+      {t(runner.enabled ? 'reliability.runner.offline' : 'reliability.runner.disabled')}
+    </p>
+  )
+}
+
+function ScenarioExplorer({
+  scenarios,
+  runner,
+  isStarting,
   onRun,
 }: {
-  scenario: ReliabilityScenario
-  blocked: MessageKey | null
+  scenarios: ReliabilityScenario[]
+  runner: RunnerState | undefined
+  isStarting: boolean
   onRun: (scenarioId: string) => void
 }) {
-  const { t, locale } = useI18n()
-  const [latest, ...history] = scenario.runs
+  const { t } = useI18n()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const listRef = useRef<HTMLElement>(null)
+  const wasDetailOpen = useRef(false)
+
+  useEffect(() => {
+    if (wasDetailOpen.current === isDetailOpen) return
+    wasDetailOpen.current = isDetailOpen
+    if (!isDetailOpen) {
+      listRef.current?.querySelector<HTMLElement>('[aria-current]')?.focus()
+      return
+    }
+    const isListHidden = listRef.current ? listRef.current.offsetParent === null : false
+    if (isListHidden) titleRef.current?.focus()
+  }, [isDetailOpen])
+
+  const selected =
+    scenarios.find((scenario) => scenario.id === selectedId) ?? defaultScenario(scenarios)
+  if (!selected) return null
+
+  const select = (scenarioId: string) => {
+    setSelectedId(scenarioId)
+    setIsDetailOpen(true)
+  }
+  const run = (scenarioId: string) => {
+    setSelectedId(scenarioId)
+    onRun(scenarioId)
+  }
+
   return (
-    <li className="border-t-4 border-rule-2 bg-paper-2 px-4 py-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-label text-lg text-ink">
-          {t(`reliability.scenario.${scenario.id}.name` as MessageKey)}
-        </h3>
-        {scenario.critical && (
-          <span className="font-label rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-            {t('reliability.critical')}
-          </span>
-        )}
-        <VerdictBadge verdict={verdictOf(scenario)} />
-      </div>
-      <p className="mt-2 text-sm text-ink-2">
-        {t(`reliability.scenario.${scenario.id}.description` as MessageKey)}
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="font-label min-h-11 rounded border border-ink px-4 text-sm text-ink disabled:cursor-not-allowed disabled:border-rule-2 disabled:text-muted"
-          disabled={blocked !== null}
-          onClick={() => onRun(scenario.id)}
+    <div className="@container">
+      <div className="grid gap-8 @4xl:grid-cols-[21rem_minmax(0,1fr)]">
+        <section
+          ref={listRef}
+          aria-label={t('reliability.list.label')}
+          className={`min-w-0 flex-col @4xl:sticky @4xl:top-18 @4xl:flex @4xl:max-h-[calc(100dvh-6rem)] @4xl:self-start ${isDetailOpen ? 'hidden' : 'flex'}`}
         >
-          {t('reliability.run')}
-          <span className="sr-only">
-            {' '}
-            {t(`reliability.scenario.${scenario.id}.name` as MessageKey)}
-          </span>
-        </button>
-        {blocked && <span className="text-xs text-muted">{t(blocked)}</span>}
+          <ScenarioList scenarios={scenarios} selectedId={selected.id} onSelect={select} />
+        </section>
+        <section
+          aria-labelledby="scenario-title"
+          className={`min-w-0 @4xl:block @4xl:border-l @4xl:border-rule @4xl:pl-8 ${isDetailOpen ? 'block' : 'hidden'}`}
+        >
+          <ScenarioDetail
+            scenario={selected}
+            blocked={blockedReason(selected, runner, isStarting || scenarios.some(isActive))}
+            onRun={run}
+            onBack={() => setIsDetailOpen(false)}
+            titleRef={titleRef}
+          />
+        </section>
       </div>
-      {latest && <RunDetail run={latest} />}
-      {history.length > 0 && (
-        <details className="mt-3 text-sm">
-          <summary className="min-h-11 cursor-pointer">{t('reliability.history')}</summary>
-          <ul className="flex flex-col gap-1">
-            {history.map((run) => (
-              <li key={run.runId} className="flex flex-wrap items-center gap-2">
-                <VerdictBadge verdict={run.status} />
-                {new Date(run.startedAt).toLocaleString(locale)}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </li>
+    </div>
   )
 }
 
@@ -205,73 +132,26 @@ export function ReliabilityMonitor() {
 
   if (!scenarios.data)
     return scenarios.isFetched ? (
-      <div className="mt-6">
-        <FormAlert message={t('reliability.loadError')} />
-      </div>
+      <FormAlert message={t('reliability.loadError')} />
     ) : (
-      <p role="status" className="mt-6 text-ink-2">
+      <p role="status" className="text-ink-2">
         {t('reliability.loading')}
       </p>
     )
 
-  const busy =
-    start.isPending || scenarios.data.some((scenario) => ACTIVE.includes(verdictOf(scenario)))
-  const critical = scenarios.data.filter((scenario) => scenario.critical)
-  const summary: Array<[MessageKey, number]> = [
-    ['reliability.summary.passed', critical.filter((s) => verdictOf(s) === 'PASSED').length],
-    [
-      'reliability.summary.failed',
-      critical.filter((s) => ['FAILED', 'ERROR'].includes(verdictOf(s))).length,
-    ],
-    ['reliability.summary.notRun', critical.filter((s) => verdictOf(s) === 'NOT_RUN').length],
-  ]
-
   return (
-    <div className="mt-6 flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {scenarios.isError && (
         <StaleNotice message="reliability.stale" updatedAt={scenarios.dataUpdatedAt} />
       )}
-      {runner.data && (
-        <p role="status" className="text-sm text-ink-2">
-          {t(
-            !runner.data.enabled
-              ? 'reliability.runner.disabled'
-              : runner.data.online
-                ? 'reliability.runner.online'
-                : 'reliability.runner.offline'
-          )}
-        </p>
-      )}
+      <RunnerNotice runner={runner.data} />
       {start.isError && <FormAlert message={t('reliability.startError')} />}
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {summary.map(([label, count]) => (
-          <div key={label} className="border-t border-rule bg-paper-2 px-4 py-3">
-            <dt className="text-sm text-muted">{t(label)}</dt>
-            <dd className="text-2xl text-ink">
-              {count}/{critical.length}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {CATEGORIES.map((category) => (
-        <section key={category} aria-labelledby={`category-${category}`}>
-          <h2 id={`category-${category}`} className="text-xl">
-            {t(`reliability.category.${category}` as MessageKey)}
-          </h2>
-          <ul className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {scenarios.data
-              .filter((scenario) => scenario.category === category)
-              .map((scenario) => (
-                <ScenarioCard
-                  key={scenario.id}
-                  scenario={scenario}
-                  blocked={blockedReason(scenario, runner.data, busy)}
-                  onRun={start.mutate}
-                />
-              ))}
-          </ul>
-        </section>
-      ))}
+      <ScenarioExplorer
+        scenarios={scenarios.data}
+        runner={runner.data}
+        isStarting={start.isPending}
+        onRun={start.mutate}
+      />
     </div>
   )
 }

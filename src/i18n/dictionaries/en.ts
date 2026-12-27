@@ -4,6 +4,9 @@ import { warehouseEn } from './admin/warehouse'
 import { catalogEn } from './admin/catalog'
 import { financeEn } from './admin/finance'
 import { accessEn } from './admin/access'
+import { reliabilityEn } from './admin/reliability'
+import { reliabilityChecksEn } from './admin/reliability-checks'
+import { reliabilityScenariosEn } from './admin/reliability-scenarios-en'
 import { storeAccountEn } from './store/account'
 import { storeShopEn } from './store/shop'
 
@@ -348,7 +351,7 @@ export const en = {
   'admin.nav.link.auditLog': 'Audit log',
   'reliability.title': 'Reliability',
   'reliability.intro':
-    'Load, consistency, deployment and outage tests. Press Run to start one; the local test runner executes it and reports here.',
+    'Choose a test to see what it checks, what is required and what was measured.',
   'reliability.loading': 'Loading results…',
   'reliability.loadError': 'We could not load the results. Please reload the page.',
   'reliability.stale': 'Scenario results are stale. Showing the last results received.',
@@ -369,11 +372,9 @@ export const en = {
   'reliability.live.services': 'Services',
   'reliability.live.dependencies': 'Dependencies',
   'reliability.live.rps': 'Requests/s',
-  'reliability.live.errorRate': 'Error rate (%)',
-  'reliability.live.p95': 'p95 latency (ms)',
-  'reliability.live.outboxPending': 'Outbox pending',
-  'reliability.live.outboxOldest': 'Oldest pending (s)',
-  'reliability.live.gatewayTrend': 'Gateway trend',
+  'reliability.live.errorRate': 'Error rate at the entry gateway',
+  'reliability.live.p95': 'p95 latency at the entry gateway',
+  'reliability.live.gatewayTrend': 'Over time',
   'reliability.live.trendSummary': 'latest {latest}, peak {max}',
   'reliability.live.noTraffic': 'No traffic yet',
   'reliability.live.incidents': 'Incident timeline',
@@ -384,7 +385,7 @@ export const en = {
   'reliability.live.kind.RESTART': 'Restarted',
   'reliability.live.kind.ERRORS': 'High error rate',
   'reliability.live.kind.SLOW': 'Slow responses',
-  'reliability.live.kind.BACKLOG': 'Outbox backlog',
+  'reliability.live.kind.BACKLOG': 'Events waiting too long',
   'reliability.critical': 'Critical',
   'reliability.history': 'Earlier runs',
   'reliability.progress': 'Test progress',
@@ -392,9 +393,6 @@ export const en = {
   'reliability.check': 'Check',
   'reliability.expected': 'Expected',
   'reliability.actual': 'Actual',
-  'reliability.summary.passed': 'Critical tests passed',
-  'reliability.summary.failed': 'Critical tests failing',
-  'reliability.summary.notRun': 'Critical tests not run',
   'reliability.status.PASSED': 'Passed',
   'reliability.status.FAILED': 'Failed',
   'reliability.status.ERROR': 'Error',
@@ -402,7 +400,6 @@ export const en = {
   'reliability.run': 'Run',
   'reliability.startError': 'The run could not be started. Another run may be in progress.',
   'reliability.status.QUEUED': 'Waiting for runner',
-  'reliability.runner.online': 'Test runner connected.',
   'reliability.runner.offline':
     'No test runner connected. Start it with: bash scripts/local-lab.sh runner (in the backend repository).',
   'reliability.runner.disabled': 'Starting runs from this page is disabled in this environment.',
@@ -415,114 +412,19 @@ export const en = {
   'reliability.category.RESOURCE': 'Resources',
   'reliability.category.DATA': 'Data',
   'reliability.category.SECURITY': 'Abuse and security',
-  'reliability.scenario.memory-pressure.name': 'Memory pressure',
-  'reliability.scenario.memory-pressure.description':
-    'The catalog holds 120 MB of its 250 MB limit. It must keep serving without restarting.',
-  'reliability.scenario.memory-exhaustion.name': 'Out of memory',
-  'reliability.scenario.memory-exhaustion.description':
-    'The catalog allocates past its limit, is killed and must come back by itself.',
-  'reliability.scenario.cpu-saturation.name': 'CPU saturation',
-  'reliability.scenario.cpu-saturation.description':
-    'Busy loops take the whole CPU quota of the catalog while traffic continues.',
-  'reliability.scenario.redeploy-under-pressure.name': 'Redeploy while saturated',
-  'reliability.scenario.redeploy-under-pressure.description':
-    'A saturated instance is replaced. Downtime of the single replica is measured.',
-  'reliability.scenario.graceful-shutdown.name': 'Graceful shutdown',
-  'reliability.scenario.graceful-shutdown.description':
-    'Requests in flight must finish when the service is restarted.',
-  'reliability.scenario.cold-start.name': 'Cold start',
-  'reliability.scenario.cold-start.description':
-    'Time from restart until the service answers again.',
-  'reliability.scenario.migration-rerun.name': 'Migration rerun',
-  'reliability.scenario.migration-rerun.description':
-    'Every migration is applied again while traffic continues.',
-  'reliability.scenario.bad-release-rollback.name': 'Bad release rollback',
-  'reliability.scenario.bad-release-rollback.description':
-    'A release that never becomes ready must not replace the old one.',
-  'reliability.scenario.hpa-scale-out.name': 'Autoscaling',
-  'reliability.scenario.hpa-scale-out.description':
-    'Replicas must grow under load and shrink afterwards.',
-  'reliability.scenario.node-drain.name': 'Node drain',
-  'reliability.scenario.node-drain.description': 'Draining a node must not fail requests.',
-  'reliability.scenario.process-crash-loop.name': 'Repeated crashes',
-  'reliability.scenario.process-crash-loop.description':
-    'The process exits three times in a row and must restart each time.',
-  'reliability.scenario.mongo-outage.name': 'Document store outage',
-  'reliability.scenario.mongo-outage.description': 'MongoDB stops and starts again.',
-  'reliability.scenario.search-outage.name': 'Search outage',
-  'reliability.scenario.search-outage.description': 'OpenSearch stops; browsing must keep working.',
-  'reliability.scenario.payment-outage.name': 'Payment service outage',
-  'reliability.scenario.payment-outage.description':
-    'Payment stops; browsing keeps working and checkout recovers.',
-  'reliability.scenario.inventory-outage.name': 'Inventory service outage',
-  'reliability.scenario.inventory-outage.description': 'Inventory stops and checkout must recover.',
-  'reliability.scenario.slow-dependency.name': 'Slow dependency',
-  'reliability.scenario.slow-dependency.description':
-    'The catalog answers after 3 seconds; the gateway must stay fast.',
-  'reliability.scenario.error-burst.name': 'Error burst',
-  'reliability.scenario.error-burst.description':
-    'Half the catalog requests fail, then the service must recover.',
-  'reliability.scenario.backup-restore.name': 'Backup and restore',
-  'reliability.scenario.backup-restore.description':
-    'The database is dumped, restored into a new one and row counts compared.',
-  'reliability.scenario.forged-webhook.name': 'Forged payment notice',
-  'reliability.scenario.forged-webhook.description':
-    'A webhook with a wrong signature must be refused.',
-  'reliability.scenario.forged-tokens.name': 'Forged tokens',
-  'reliability.scenario.forged-tokens.description':
-    'Forged access tokens on admin routes must all be refused.',
-  'reliability.scenario.oversized-body.name': 'Oversized request',
-  'reliability.scenario.oversized-body.description':
-    'A 5 MB body must be refused without harming the service.',
-  'reliability.scenario.slow-clients.name': 'Slow clients',
-  'reliability.scenario.slow-clients.description':
-    'A hundred clients never finish their request and must be disconnected.',
   'reliability.category.LOAD': 'Load',
   'reliability.category.CONSISTENCY': 'Correctness under concurrency',
   'reliability.category.DEPLOYMENT': 'Deployment',
   'reliability.category.RESILIENCE': 'Failure recovery',
-  'reliability.scenario.step-load.name': 'Step load',
-  'reliability.scenario.step-load.description':
-    'Traffic rises in three steps. Errors and p95 latency must stay within limits.',
-  'reliability.scenario.spike.name': 'Traffic spike',
-  'reliability.scenario.spike.description':
-    'Traffic jumps tenfold, as in a flash sale, then drops back.',
-  'reliability.scenario.soak.name': 'Soak',
-  'reliability.scenario.soak.description':
-    'Steady traffic for a long time to expose leaks and slow decay.',
-  'reliability.scenario.breakpoint.name': 'Breaking point',
-  'reliability.scenario.breakpoint.description':
-    'Traffic doubles until a limit is broken, to find the capacity.',
-  'reliability.scenario.last-item-contention.name': 'Last items',
-  'reliability.scenario.last-item-contention.description':
-    'Many buyers order the last units at once. Nothing may be oversold.',
-  'reliability.scenario.duplicate-checkout.name': 'Double checkout',
-  'reliability.scenario.duplicate-checkout.description':
-    'The same order is submitted ten times at once and must be created once.',
-  'reliability.scenario.duplicate-webhook.name': 'Repeated payment notice',
-  'reliability.scenario.duplicate-webhook.description':
-    'The gateway repeats a notice ten times and money is captured once.',
-  'reliability.scenario.zero-downtime-deploy.name': 'Zero-downtime deploy',
-  'reliability.scenario.zero-downtime-deploy.description':
-    'A new version rolls out under traffic. No request may fail.',
-  'reliability.scenario.service-kill.name': 'Service crash',
-  'reliability.scenario.service-kill.description':
-    'A service instance is killed and must recover by itself.',
-  'reliability.scenario.database-outage.name': 'Database outage',
-  'reliability.scenario.database-outage.description':
-    'The database stops and comes back. The system must recover.',
-  'reliability.scenario.redis-outage.name': 'Cache outage',
-  'reliability.scenario.redis-outage.description':
-    'Redis stops and comes back. The system must recover.',
-  'reliability.scenario.broker-outage.name': 'Message broker outage',
-  'reliability.scenario.broker-outage.description':
-    'The broker stops and comes back. The system must recover.',
   ...sharedEn,
   ...salesEn,
   ...warehouseEn,
   ...catalogEn,
   ...financeEn,
   ...accessEn,
+  ...reliabilityEn,
+  ...reliabilityChecksEn,
+  ...reliabilityScenariosEn,
   ...storeAccountEn,
   ...storeShopEn,
 } as const

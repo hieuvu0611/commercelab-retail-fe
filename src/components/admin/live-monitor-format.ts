@@ -2,8 +2,6 @@ import type { LiveIncident, LiveSnapshot } from '@/reliability/reliability-api'
 
 export type OverallState = 'HEALTHY' | 'DEGRADED' | 'DOWN' | 'UNKNOWN'
 
-export const DASH = '—'
-
 export function overallState({ services, dependencies, incidents }: LiveSnapshot): OverallState {
   const targets = [...services, ...dependencies]
   if (targets.some((target) => target.status === 'DOWN')) return 'DOWN'
@@ -11,10 +9,6 @@ export function overallState({ services, dependencies, incidents }: LiveSnapshot
   if (services.length === 0 || targets.some((target) => target.status === 'UNKNOWN'))
     return 'UNKNOWN'
   return 'HEALTHY'
-}
-
-export function formatMetric(value: number | null): string {
-  return value === null ? DASH : String(Math.round(value * 100) / 100)
 }
 
 export function formatDuration(milliseconds: number): string {
@@ -32,8 +26,12 @@ export function sortIncidents(incidents: LiveIncident[]): LiveIncident[] {
   ]
 }
 
-export function trendPath(values: (number | null)[], width: number, height: number): string {
-  const max = Math.max(0, ...values.map((value) => value ?? 0))
+export function trendPath(
+  values: (number | null)[],
+  width: number,
+  height: number,
+  max: number
+): string {
   const step = values.length > 1 ? width / (values.length - 1) : 0
   const round = (value: number) => Math.round(value * 100) / 100
   const point = (value: number, index: number) =>

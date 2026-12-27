@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { I18nProvider } from '@/i18n'
 import type { LiveSnapshot } from '@/reliability/reliability-api'
 import { LiveMonitor } from '../live-monitor'
@@ -14,11 +14,19 @@ const since = '2026-12-23T10:00:00Z'
 const snapshot: LiveSnapshot = {
   generatedAt: '2026-12-23T10:05:00Z',
   intervalSeconds: 2,
+  limits: {
+    errorRatePct: 5,
+    p95Ms: 500,
+    outboxOldestSeconds: 30,
+    minRequests: 10,
+    windowSeconds: 5,
+  },
   services: [
     {
       id: 'api-gateway',
       status: 'UP',
       since,
+      windowRequests: 0,
       rps: 0,
       errorRatePct: null,
       p95Ms: 120,
@@ -29,6 +37,7 @@ const snapshot: LiveSnapshot = {
       id: 'payment-service',
       status: 'UNKNOWN',
       since,
+      windowRequests: null,
       rps: null,
       errorRatePct: null,
       p95Ms: null,
@@ -42,7 +51,7 @@ const snapshot: LiveSnapshot = {
     {
       id: 'i2',
       kind: 'SLOW',
-      target: 'catalog-service',
+      target: 'catalog-pricing-service',
       startedAt: '2026-12-23T10:03:00Z',
       resolvedAt: '2026-12-23T10:03:10Z',
     },
@@ -67,6 +76,9 @@ function renderLive(locale: 'en' | 'vi' = 'en') {
   )
 }
 
+const openDetails = () =>
+  fireEvent.click(screen.getByRole('button', { name: /live measurements|số đo trực tiếp/ }))
+
 const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
 
 beforeEach(() => {
@@ -78,27 +90,77 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-it('shows state, metrics and dashes for missing values', async () => {
+it('names what is down and keeps the measurements closed until asked', async () => {
   mockLive.mockResolvedValue(snapshot)
   renderLive()
   await advance(0)
 
   expect(screen.getByText('Outage')).toBeInTheDocument()
-  const gateway = within(screen.getByRole('listitem', { name: 'api-gateway' }))
-  expect(gateway.getByText('Up')).toBeInTheDocument()
-  expect(gateway.getByText('Requests/s').nextSibling).toHaveTextContent(/^0$/)
-  expect(gateway.getByText('Error rate (%)').nextSibling).toHaveTextContent('—')
-  const payment = within(screen.getByRole('listitem', { name: 'payment-service' }))
-  expect(payment.getByText('Unknown')).toBeInTheDocument()
-  expect(payment.getByText('Outbox pending').nextSibling).toHaveTextContent('7')
-  expect(within(screen.getByRole('listitem', { name: 'postgres' })).getByText('Down')).toBeVisible()
+  expect(screen.getByText(/^Down: PostgreSQL\./)).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+  openDetails()
+  expect(screen.getByRole('table', { name: 'Services' })).toBeInTheDocument()
   expect(screen.getAllByRole('img')).toHaveLength(2)
+  expect(
+    within(screen.getByRole('listitem', { name: 'PostgreSQL' })).getByText('Down')
+  ).toBeVisible()
+})
+
+it('judges each service against the limits sent by the backend', async () => {
+  const [gateway] = snapshot.services
+  mockLive.mockResolvedValue({
+    ...snapshot,
+    services: [
+      { ...gateway, windowRequests: 100, rps: 20, errorRatePct: 0, p95Ms: 742 },
+      {
+        ...gateway,
+        id: 'notification-service',
+        windowRequests: 9,
+        rps: 2,
+        errorRatePct: 100,
+        p95Ms: 900,
+      },
+      {
+        ...gateway,
+        id: 'order-checkout-service',
+        windowRequests: 100,
+        rps: 20,
+        errorRatePct: 0,
+        p95Ms: 90,
+        outboxOldestSeconds: 48,
+      },
+      {
+        ...gateway,
+        id: 'iam-auth-service',
+        windowRequests: 100,
+        rps: 20,
+        errorRatePct: 5,
+        p95Ms: 500,
+      },
+      snapshot.services[1],
+    ],
+  })
+  renderLive()
+  await advance(0)
+  openDetails()
+
+  const row = (name: RegExp) => screen.getByRole('row', { name })
+  expect(screen.getByRole('columnheader', { name: /p95 latency\s*at most 500 ms/ })).toBeVisible()
+  expect(row(/Entry gateway/)).toHaveTextContent('Over the limit: p95 latency')
+  expect(row(/Entry gateway/)).toHaveTextContent('742 ms, over the limit')
+  expect(row(/^Notifications/)).toHaveTextContent('too little traffic to judge')
+  expect(row(/^Payments/)).toHaveTextContent('Could not be read')
+  expect(row(/^Payments/)).toHaveTextContent('No data')
+  expect(row(/^Orders/)).toHaveTextContent('Over the limit: Longest wait')
+  expect(row(/^Sign-in/)).toHaveTextContent('Normal')
 })
 
 it('lists open incidents first with their duration', async () => {
   mockLive.mockResolvedValue(snapshot)
   renderLive()
   await advance(0)
+  openDetails()
 
   const items = within(screen.getByRole('list', { name: 'Incident timeline' })).getAllByRole(
     'listitem'
@@ -119,10 +181,11 @@ it('translates every incident kind', async () => {
   })
   renderLive('vi')
   await advance(0)
+  openDetails()
 
   const timeline = screen.getByRole('list', { name: 'Dòng thời gian sự cố' })
   expect(timeline).not.toHaveTextContent('reliability.live')
-  for (const label of ['Ngừng', 'Khởi động lại', 'Nhiều lỗi', 'Phản hồi chậm', 'Tồn đọng'])
+  for (const label of ['Ngừng', 'Khởi động lại', 'Nhiều lỗi', 'Phản hồi chậm', 'chờ gửi quá lâu'])
     expect(timeline).toHaveTextContent(label)
 })
 
@@ -134,7 +197,6 @@ it('keeps the last snapshot and reports its age when polling fails', async () =>
 
   await advance(2100)
   expect(screen.getByRole('alert')).toHaveTextContent('Live data is stale')
-  expect(screen.getByRole('listitem', { name: 'api-gateway' })).toBeInTheDocument()
   expect(screen.getByText('Last known state')).toBeInTheDocument()
 
   await advance(10_000)
@@ -167,14 +229,37 @@ it('shows a steady error while there has never been a snapshot', async () => {
 it.each([
   ['en', 'No traffic yet'],
   ['vi', 'Chưa có lưu lượng'],
-] as const)('says in %s there is no traffic instead of drawing an empty chart', async (locale, text) => {
+] as const)(
+  'says in %s there is no traffic instead of drawing an empty chart',
+  async (locale, text) => {
+    mockLive.mockResolvedValue({
+      ...snapshot,
+      series: [{ at: since, rps: 0, errorRatePct: null, p95Ms: null }],
+    })
+    renderLive(locale)
+    await advance(0)
+    openDetails()
+
+    expect(screen.getAllByText(text)).toHaveLength(2)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  }
+)
+
+it.each([
+  ['en', 'Catalog and prices (one instance)'],
+  ['vi', 'Danh mục và giá (một bản)'],
+] as const)('names a lost instance in %s while the service stays up', async (locale, name) => {
+  const [gateway] = snapshot.services
   mockLive.mockResolvedValue({
     ...snapshot,
-    series: [{ at: since, rps: 0, errorRatePct: null, p95Ms: null }],
+    services: [gateway, { ...gateway, id: 'catalog-pricing-service' }],
+    dependencies: [],
+    incidents: [
+      { ...snapshot.incidents[1], kind: 'DOWN', target: 'catalog-pricing-service replica' },
+    ],
   })
   renderLive(locale)
   await advance(0)
 
-  expect(screen.getAllByText(text)).toHaveLength(2)
-  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  expect(screen.getByText((text) => text.includes(name))).toBeInTheDocument()
 })

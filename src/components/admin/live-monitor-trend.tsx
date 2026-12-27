@@ -2,65 +2,106 @@
 
 import { useI18n, type MessageKey } from '@/i18n'
 import type { LiveSnapshot } from '@/reliability/reliability-api'
-import { formatMetric, trendPath } from './live-monitor-format'
+import type { Unit } from '@/reliability/run-evaluation'
+import { useReliabilityText } from '@/reliability/use-reliability-text'
+import { trendPath } from './live-monitor-format'
 
-const WIDTH = 300
-const HEIGHT = 60
-const PADDING = 3
+const WIDTH = 600
+const HEIGHT = 100
+const LIMIT_HEADROOM = 1.2
+const SECONDS_PER_MINUTE = 60
 
-function Sparkline({ label, values }: { label: MessageKey; values: (number | null)[] }) {
+interface TrendChartProps {
+  label: MessageKey
+  unit: Unit
+  limit: number
+  values: (number | null)[]
+  minutes: string
+}
+
+function TrendChart({ label, unit, limit, values, minutes }: TrendChartProps) {
   const { t } = useI18n()
+  const text = useReliabilityText()
   const measured = values.filter((value) => value !== null)
-  const summary = t('reliability.live.trendSummary', {
-    latest: formatMetric(values.at(-1) ?? null),
-    max: formatMetric(measured.length ? Math.max(...measured) : null),
-  })
   if (measured.length === 0) {
     return (
-      <figure className="min-w-0 bg-paper-2 px-4 py-3">
-        <figcaption className="text-sm text-muted">{t(label)}</figcaption>
-        <p className="mt-2 flex h-16 items-center text-sm text-muted">
-          {t('reliability.live.noTraffic')}
-        </p>
+      <figure className="min-w-0">
+        <figcaption className="font-semibold text-ink">{t(label)}</figcaption>
+        <p className="mt-2 flex h-28 items-center text-muted">{t('reliability.live.noTraffic')}</p>
       </figure>
     )
   }
+  const latest = values.at(-1) ?? null
+  const peak = Math.max(...measured)
+  const top = Math.max(limit * LIMIT_HEADROOM, peak)
+  const limitY = HEIGHT - (limit / top) * HEIGHT
+  const shown = (value: number | null) =>
+    value === null ? t('reliability.live.noValue') : text.amount(value, unit)
+  const summary = `${t('reliability.live.trendSummary', { latest: shown(latest), max: shown(peak) })}, ${t('reliability.live.limit', { amount: text.amount(limit, unit) })}`
+  const isOver = latest !== null && latest > limit
   return (
-    <figure className="min-w-0 bg-paper-2 px-4 py-3">
-      <figcaption className="text-sm text-muted">
-        {t(label)} · <span className="text-ink">{summary}</span>
+    <figure className="min-w-0">
+      <figcaption>
+        <span className="block font-semibold text-ink">{t(label)}</span>
+        <span className="text-sm">{summary}</span>
       </figcaption>
       <svg
         role="img"
         aria-label={`${t(label)}: ${summary}`}
-        viewBox={`${-PADDING} ${-PADDING} ${WIDTH + 2 * PADDING} ${HEIGHT + 2 * PADDING}`}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
-        className="mt-2 h-16 w-full text-ink"
+        className="mt-2 h-28 w-full border-b border-rule-2"
       >
         <path
-          d={trendPath(values, WIDTH, HEIGHT)}
+          d={`M0 ${limitY}H${WIDTH}`}
+          className="stroke-ink-2"
+          strokeDasharray="5 4"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d={trendPath(values, WIDTH, HEIGHT, top)}
           fill="none"
-          stroke="currentColor"
+          className={isOver ? 'stroke-error' : 'stroke-accent'}
           strokeWidth={2}
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+      <p className="mt-1 flex flex-wrap justify-between gap-x-3 text-sm text-muted">
+        <span>{t('reliability.live.trendRange', { minutes })}</span>
+        <span>{t('reliability.live.trendLimit')}</span>
+        <span>{t('reliability.live.now')}</span>
+      </p>
     </figure>
   )
 }
 
-export function LiveTrend({ series }: { series: LiveSnapshot['series'] }) {
+export function LiveTrend({
+  series,
+  limits,
+  intervalSeconds,
+}: Pick<LiveSnapshot, 'series' | 'limits' | 'intervalSeconds'>) {
   const { t } = useI18n()
+  const text = useReliabilityText()
+  const minutes = text.number((series.length * intervalSeconds) / SECONDS_PER_MINUTE)
   return (
     <div>
-      <h3 className="font-label text-lg text-ink">{t('reliability.live.gatewayTrend')}</h3>
-      <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Sparkline
+      <h3 className="text-lg">{t('reliability.live.gatewayTrend')}</h3>
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-8">
+        <TrendChart
           label="reliability.live.errorRate"
+          unit="percent"
+          limit={limits.errorRatePct}
           values={series.map((point) => point.errorRatePct)}
+          minutes={minutes}
         />
-        <Sparkline label="reliability.live.p95" values={series.map((point) => point.p95Ms)} />
+        <TrendChart
+          label="reliability.live.p95"
+          unit="ms"
+          limit={limits.p95Ms}
+          values={series.map((point) => point.p95Ms)}
+          minutes={minutes}
+        />
       </div>
     </div>
   )

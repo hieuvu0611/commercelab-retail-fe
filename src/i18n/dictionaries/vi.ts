@@ -6,6 +6,9 @@ import { warehouseVi } from './admin/warehouse'
 import { catalogVi } from './admin/catalog'
 import { financeVi } from './admin/finance'
 import { accessVi } from './admin/access'
+import { reliabilityVi } from './admin/reliability'
+import { reliabilityChecksVi } from './admin/reliability-checks'
+import { reliabilityScenariosVi } from './admin/reliability-scenarios-vi'
 import { storeAccountVi } from './store/account'
 import { storeShopVi } from './store/shop'
 
@@ -352,7 +355,7 @@ export const vi: Record<MessageKey, string> = {
   'admin.nav.link.auditLog': 'Nhật ký kiểm toán',
   'reliability.title': 'Độ tin cậy',
   'reliability.intro':
-    'Các bài test tải, tính đúng đắn, triển khai và sự cố. Bấm Chạy để bắt đầu; trình chạy test trên máy sẽ thực hiện và báo kết quả về đây.',
+    'Chọn một bài để xem nó kiểm điều gì, yêu cầu bao nhiêu và đo được bao nhiêu.',
   'reliability.loading': 'Đang tải kết quả…',
   'reliability.loadError': 'Không tải được kết quả. Hãy tải lại trang.',
   'reliability.stale': 'Kết quả bài kiểm tra đã cũ. Đang hiển thị kết quả nhận được gần nhất.',
@@ -373,11 +376,9 @@ export const vi: Record<MessageKey, string> = {
   'reliability.live.services': 'Dịch vụ',
   'reliability.live.dependencies': 'Hạ tầng phụ thuộc',
   'reliability.live.rps': 'Request/giây',
-  'reliability.live.errorRate': 'Tỷ lệ lỗi (%)',
-  'reliability.live.p95': 'Độ trễ p95 (ms)',
-  'reliability.live.outboxPending': 'Outbox chờ gửi',
-  'reliability.live.outboxOldest': 'Chờ lâu nhất (giây)',
-  'reliability.live.gatewayTrend': 'Xu hướng tại gateway',
+  'reliability.live.errorRate': 'Tỷ lệ lỗi tại cổng vào',
+  'reliability.live.p95': 'Độ trễ p95 tại cổng vào',
+  'reliability.live.gatewayTrend': 'Diễn biến gần đây',
   'reliability.live.trendSummary': 'mới nhất {latest}, đỉnh {max}',
   'reliability.live.noTraffic': 'Chưa có lưu lượng',
   'reliability.live.incidents': 'Dòng thời gian sự cố',
@@ -388,7 +389,7 @@ export const vi: Record<MessageKey, string> = {
   'reliability.live.kind.RESTART': 'Khởi động lại',
   'reliability.live.kind.ERRORS': 'Nhiều lỗi',
   'reliability.live.kind.SLOW': 'Phản hồi chậm',
-  'reliability.live.kind.BACKLOG': 'Tồn đọng outbox',
+  'reliability.live.kind.BACKLOG': 'Sự kiện chờ gửi quá lâu',
   'reliability.critical': 'Trọng yếu',
   'reliability.history': 'Lần chạy trước',
   'reliability.progress': 'Tiến độ test',
@@ -396,9 +397,6 @@ export const vi: Record<MessageKey, string> = {
   'reliability.check': 'Tiêu chí',
   'reliability.expected': 'Kỳ vọng',
   'reliability.actual': 'Thực tế',
-  'reliability.summary.passed': 'Test trọng yếu đạt',
-  'reliability.summary.failed': 'Test trọng yếu lỗi',
-  'reliability.summary.notRun': 'Test trọng yếu chưa chạy',
   'reliability.status.PASSED': 'Đạt',
   'reliability.status.FAILED': 'Không đạt',
   'reliability.status.ERROR': 'Lỗi khi chạy',
@@ -406,7 +404,6 @@ export const vi: Record<MessageKey, string> = {
   'reliability.run': 'Chạy',
   'reliability.startError': 'Không bắt đầu được. Có thể đang có bài khác chạy.',
   'reliability.status.QUEUED': 'Chờ trình chạy',
-  'reliability.runner.online': 'Trình chạy test đã kết nối.',
   'reliability.runner.offline':
     'Chưa có trình chạy test. Khởi động bằng: bash scripts/local-lab.sh runner (trong repo backend).',
   'reliability.runner.disabled': 'Môi trường này không cho phép chạy test từ trang.',
@@ -419,112 +416,19 @@ export const vi: Record<MessageKey, string> = {
   'reliability.category.RESOURCE': 'Tài nguyên',
   'reliability.category.DATA': 'Dữ liệu',
   'reliability.category.SECURITY': 'Lạm dụng và bảo mật',
-  'reliability.scenario.memory-pressure.name': 'Ép bộ nhớ',
-  'reliability.scenario.memory-pressure.description':
-    'Catalog giữ thêm 120 MB trên trần 250 MB. Phải phục vụ tiếp và không khởi động lại.',
-  'reliability.scenario.memory-exhaustion.name': 'Hết RAM',
-  'reliability.scenario.memory-exhaustion.description':
-    'Catalog cấp phát vượt trần, bị hệ điều hành giết và phải tự đứng dậy.',
-  'reliability.scenario.cpu-saturation.name': 'Quá tải CPU',
-  'reliability.scenario.cpu-saturation.description':
-    'Vòng lặp chiếm hết hạn mức CPU của catalog trong khi vẫn có tải.',
-  'reliability.scenario.redeploy-under-pressure.name': 'Deploy lại khi đang quá tải',
-  'reliability.scenario.redeploy-under-pressure.description':
-    'Thay instance đang đầy CPU và RAM, đo thời gian gián đoạn của một bản sao.',
-  'reliability.scenario.graceful-shutdown.name': 'Tắt êm',
-  'reliability.scenario.graceful-shutdown.description':
-    'Request đang xử lý phải hoàn tất khi dịch vụ khởi động lại.',
-  'reliability.scenario.cold-start.name': 'Khởi động nguội',
-  'reliability.scenario.cold-start.description':
-    'Thời gian từ lúc khởi động lại đến khi trả lời được.',
-  'reliability.scenario.migration-rerun.name': 'Chạy lại migration',
-  'reliability.scenario.migration-rerun.description':
-    'Áp dụng lại toàn bộ migration trong khi vẫn có tải.',
-  'reliability.scenario.bad-release-rollback.name': 'Bản lỗi và rollback',
-  'reliability.scenario.bad-release-rollback.description':
-    'Bản không bao giờ sẵn sàng không được thay bản cũ.',
-  'reliability.scenario.hpa-scale-out.name': 'Tự động co giãn',
-  'reliability.scenario.hpa-scale-out.description':
-    'Số bản sao phải tăng khi tải cao rồi giảm lại.',
-  'reliability.scenario.node-drain.name': 'Rút node',
-  'reliability.scenario.node-drain.description': 'Rút một node ra không được làm lỗi request.',
-  'reliability.scenario.process-crash-loop.name': 'Sập liên tiếp',
-  'reliability.scenario.process-crash-loop.description':
-    'Tiến trình thoát ba lần liền và lần nào cũng phải tự dậy.',
-  'reliability.scenario.mongo-outage.name': 'Mất MongoDB',
-  'reliability.scenario.mongo-outage.description': 'MongoDB dừng rồi chạy lại.',
-  'reliability.scenario.search-outage.name': 'Mất tìm kiếm',
-  'reliability.scenario.search-outage.description': 'OpenSearch dừng, việc xem hàng vẫn phải chạy.',
-  'reliability.scenario.payment-outage.name': 'Mất dịch vụ thanh toán',
-  'reliability.scenario.payment-outage.description':
-    'Thanh toán dừng, vẫn xem hàng được và đặt hàng phục hồi.',
-  'reliability.scenario.inventory-outage.name': 'Mất dịch vụ kho',
-  'reliability.scenario.inventory-outage.description': 'Kho dừng, đặt hàng phải phục hồi.',
-  'reliability.scenario.slow-dependency.name': 'Phụ thuộc bị chậm',
-  'reliability.scenario.slow-dependency.description':
-    'Catalog trả lời sau 3 giây, gateway vẫn phải nhanh.',
-  'reliability.scenario.error-burst.name': 'Bùng lỗi',
-  'reliability.scenario.error-burst.description':
-    'Một nửa request catalog bị lỗi rồi dịch vụ phải phục hồi.',
-  'reliability.scenario.backup-restore.name': 'Sao lưu và khôi phục',
-  'reliability.scenario.backup-restore.description':
-    'Dump database, khôi phục sang database mới và đối chiếu số dòng.',
-  'reliability.scenario.forged-webhook.name': 'Giả mạo thông báo thanh toán',
-  'reliability.scenario.forged-webhook.description': 'Webhook sai chữ ký phải bị từ chối.',
-  'reliability.scenario.forged-tokens.name': 'Token giả',
-  'reliability.scenario.forged-tokens.description':
-    'Token giả gọi vào trang quản trị phải bị từ chối hết.',
-  'reliability.scenario.oversized-body.name': 'Request quá lớn',
-  'reliability.scenario.oversized-body.description':
-    'Body 5 MB phải bị từ chối, dịch vụ không bị ảnh hưởng.',
-  'reliability.scenario.slow-clients.name': 'Client cố tình chậm',
-  'reliability.scenario.slow-clients.description':
-    'Một trăm client không gửi xong request phải bị ngắt.',
   'reliability.category.LOAD': 'Chịu tải',
   'reliability.category.CONSISTENCY': 'Đúng đắn khi đồng thời',
   'reliability.category.DEPLOYMENT': 'Triển khai',
   'reliability.category.RESILIENCE': 'Phục hồi sự cố',
-  'reliability.scenario.step-load.name': 'Tải tăng dần',
-  'reliability.scenario.step-load.description':
-    'Lưu lượng tăng ba bậc. Tỉ lệ lỗi và độ trễ p95 phải nằm trong ngưỡng.',
-  'reliability.scenario.spike.name': 'Tăng tải đột biến',
-  'reliability.scenario.spike.description': 'Lưu lượng tăng gấp mười như flash sale rồi giảm lại.',
-  'reliability.scenario.soak.name': 'Chạy bền',
-  'reliability.scenario.soak.description':
-    'Tải đều trong thời gian dài để lộ rò rỉ và suy giảm dần.',
-  'reliability.scenario.breakpoint.name': 'Điểm gãy',
-  'reliability.scenario.breakpoint.description':
-    'Tải nhân đôi đến khi vượt ngưỡng để tìm sức chịu tối đa.',
-  'reliability.scenario.last-item-contention.name': 'Tranh hàng cuối',
-  'reliability.scenario.last-item-contention.description':
-    'Nhiều người đặt những đơn vị cuối cùng cùng lúc. Không được bán âm.',
-  'reliability.scenario.duplicate-checkout.name': 'Đặt hàng trùng',
-  'reliability.scenario.duplicate-checkout.description':
-    'Một đơn gửi mười lần cùng lúc chỉ được tạo một lần.',
-  'reliability.scenario.duplicate-webhook.name': 'Thông báo thanh toán lặp',
-  'reliability.scenario.duplicate-webhook.description':
-    'Cổng thanh toán gửi lặp mười lần, tiền chỉ được ghi nhận một lần.',
-  'reliability.scenario.zero-downtime-deploy.name': 'Triển khai không gián đoạn',
-  'reliability.scenario.zero-downtime-deploy.description':
-    'Phát hành bản mới khi đang có tải. Không request nào được lỗi.',
-  'reliability.scenario.service-kill.name': 'Dịch vụ bị sập',
-  'reliability.scenario.service-kill.description':
-    'Một tiến trình bị tắt đột ngột và phải tự phục hồi.',
-  'reliability.scenario.database-outage.name': 'Mất database',
-  'reliability.scenario.database-outage.description':
-    'Database dừng rồi chạy lại. Hệ thống phải phục hồi.',
-  'reliability.scenario.redis-outage.name': 'Mất cache',
-  'reliability.scenario.redis-outage.description':
-    'Redis dừng rồi chạy lại. Hệ thống phải phục hồi.',
-  'reliability.scenario.broker-outage.name': 'Mất message broker',
-  'reliability.scenario.broker-outage.description':
-    'Broker dừng rồi chạy lại. Hệ thống phải phục hồi.',
   ...sharedVi,
   ...salesVi,
   ...warehouseVi,
   ...catalogVi,
   ...financeVi,
   ...accessVi,
+  ...reliabilityVi,
+  ...reliabilityChecksVi,
+  ...reliabilityScenariosVi,
   ...storeAccountVi,
   ...storeShopVi,
 }

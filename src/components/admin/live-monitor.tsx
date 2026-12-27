@@ -1,43 +1,64 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
-import { useI18n, type MessageKey } from '@/i18n'
+import { useI18n } from '@/i18n'
+import { affectedTargets } from '@/reliability/live-evaluation'
 import { getLive, liveKey, type LiveSnapshot } from '@/reliability/reliability-api'
+import { useReliabilityText } from '@/reliability/use-reliability-text'
 import { overallState, type OverallState } from './live-monitor-format'
+import { LiveGlossary } from './live-monitor-glossary'
 import { LiveIncidents } from './live-monitor-incidents'
 import { StaleNotice } from './live-monitor-stale'
 import { LiveDependencies, LiveServices } from './live-monitor-targets'
 import { LiveTrend } from './live-monitor-trend'
 
 const LIVE_POLL_MS = 2000
+const DETAILS_ID = 'live-measurements'
 
-const OVERALL_STYLES: Record<OverallState, { symbol: string; classes: string }> = {
-  HEALTHY: { symbol: '●', classes: 'border-success text-success' },
-  DEGRADED: { symbol: '▲', classes: 'border-amber-800 text-amber-800' },
-  DOWN: { symbol: '✗', classes: 'border-error text-error' },
-  UNKNOWN: { symbol: '?', classes: 'border-rule-2 text-muted' },
+const OVERALL_CLASSES: Record<OverallState, string> = {
+  HEALTHY: 'bg-success-soft',
+  DEGRADED: 'bg-warning-soft',
+  DOWN: 'bg-error-soft',
+  UNKNOWN: 'bg-paper-3',
 }
 
-function OverallBadge({ snapshot, isStale }: { snapshot: LiveSnapshot; isStale: boolean }) {
+function LiveSummary({ snapshot, isStale }: { snapshot: LiveSnapshot; isStale: boolean }) {
   const { t } = useI18n()
+  const text = useReliabilityText()
   const state = overallState(snapshot)
-  const style = OVERALL_STYLES[state]
+  const names = affectedTargets(snapshot).map(text.partName).join(', ')
   return (
-    <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted">
+    <div role="status" className="min-w-0">
+      <p className="text-sm text-ink-2">
         {t(isStale ? 'reliability.live.lastKnown' : 'reliability.live.overall')}
-      </span>
-      <span className={`font-label rounded border-2 px-3 py-1 ${style.classes}`}>
-        <span aria-hidden="true">{style.symbol} </span>
-        <span>{t(`reliability.live.overall.${state}` as MessageKey)}</span>
-      </span>
-    </p>
+      </p>
+      <p className="text-lg font-bold text-ink">{t(`reliability.live.overall.${state}`)}</p>
+      <p className="text-ink-2">{t(`reliability.live.summary.${state}`, { names })}</p>
+    </div>
   )
 }
 
-function LiveContent() {
+function LiveDetails({ snapshot }: { snapshot: LiveSnapshot }) {
+  return (
+    <div id={DETAILS_ID} className="flex flex-col gap-8 pt-4">
+      <LiveServices services={snapshot.services} limits={snapshot.limits} />
+      <LiveTrend
+        series={snapshot.series}
+        limits={snapshot.limits}
+        intervalSeconds={snapshot.intervalSeconds}
+      />
+      <LiveDependencies dependencies={snapshot.dependencies} />
+      <LiveIncidents incidents={snapshot.incidents} now={snapshot.generatedAt} />
+      <LiveGlossary limits={snapshot.limits} />
+    </div>
+  )
+}
+
+export function LiveMonitor() {
   const { t } = useI18n()
+  const [isOpen, setIsOpen] = useState(false)
   const live = useQuery({
     queryKey: liveKey,
     queryFn: getLive,
@@ -56,27 +77,25 @@ function LiveContent() {
     )
 
   return (
-    <>
+    <section aria-label={t('reliability.live.title')} className="flex flex-col gap-4">
       {live.isError && (
         <StaleNotice message="reliability.live.stale" updatedAt={live.dataUpdatedAt} />
       )}
-      <OverallBadge snapshot={live.data} isStale={live.isError} />
-      <LiveServices services={live.data.services} />
-      <LiveDependencies dependencies={live.data.dependencies} />
-      <LiveTrend series={live.data.series} />
-      <LiveIncidents incidents={live.data.incidents} now={live.data.generatedAt} />
-    </>
-  )
-}
-
-export function LiveMonitor() {
-  const { t } = useI18n()
-  return (
-    <section aria-labelledby="live-monitor" className="mt-6 flex flex-col gap-5">
-      <h2 id="live-monitor" className="text-xl">
-        {t('reliability.live.title')}
-      </h2>
-      <LiveContent />
+      <div
+        className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card p-4 ${OVERALL_CLASSES[overallState(live.data)]}`}
+      >
+        <LiveSummary snapshot={live.data} isStale={live.isError} />
+        <button
+          type="button"
+          className="btn btn-secondary bg-paper"
+          aria-expanded={isOpen}
+          aria-controls={DETAILS_ID}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          {t(isOpen ? 'reliability.live.hide' : 'reliability.live.show')}
+        </button>
+      </div>
+      {isOpen && <LiveDetails snapshot={live.data} />}
     </section>
   )
 }

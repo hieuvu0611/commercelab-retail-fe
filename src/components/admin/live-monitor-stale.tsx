@@ -16,12 +16,9 @@ export function StaleNotice({ message, updatedAt }: { message: MessageKey; updat
   }, [])
 
   return (
-    <div className="border-l-4 border-error bg-paper-2 px-4 py-3 text-sm text-ink">
-      <p role="alert">
-        <span aria-hidden="true">⚠ </span>
-        {t(message)}
-      </p>
-      <p className="text-muted">
+    <div className="rounded-control bg-warning-soft px-4 py-3 text-ink">
+      <p role="alert">{t(message)}</p>
+      <p className="text-sm">
         {t('reliability.live.age', { age: formatDuration(now - updatedAt) })}
       </p>
     </div>

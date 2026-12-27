@@ -29,11 +29,17 @@ export interface ReliabilityRun {
   startedAt: string
 }
 
+export interface ScenarioCheck {
+  name: string
+  expected: string
+}
+
 export interface ReliabilityScenario {
   id: string
   category: ScenarioCategory
   critical: boolean
   requiresKubernetes?: boolean
+  checks: ScenarioCheck[]
   runs: ReliabilityRun[]
 }
 
@@ -81,6 +87,7 @@ export interface LiveDependency {
 }
 
 export interface LiveService extends LiveDependency, LiveTraffic {
+  windowRequests: number | null
   outboxPending: number | null
   outboxOldestSeconds: number | null
 }
@@ -93,9 +100,18 @@ export interface LiveIncident {
   resolvedAt: string | null
 }
 
+export interface LiveLimits {
+  errorRatePct: number
+  p95Ms: number
+  outboxOldestSeconds: number
+  minRequests: number
+  windowSeconds: number
+}
+
 export interface LiveSnapshot {
   generatedAt: string
   intervalSeconds: number
+  limits: LiveLimits
   services: LiveService[]
   dependencies: LiveDependency[]
   series: (LiveTraffic & { at: string })[]
