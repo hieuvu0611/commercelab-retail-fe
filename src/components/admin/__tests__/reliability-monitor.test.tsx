@@ -12,7 +12,7 @@ jest.mock('@/reliability/reliability-api', () => ({
   runnerKey: ['reliability', 'runner'],
   getReliability: () => mockGet(),
   getRunner: () => mockRunner(),
-  startRun: (scenarioId: string) => mockStart(scenarioId),
+  startRun: (scenarioId: string, params: unknown) => mockStart(scenarioId, params),
 }))
 
 function renderMonitor() {
@@ -130,8 +130,49 @@ it('warns about the effect and starts the run only after confirmation', async ()
 
   await userEvent.click(run)
   await userEvent.click(screen.getByRole('button', { name: 'Run now' }))
-  expect(mockStart).toHaveBeenCalledWith('spike')
+  expect(mockStart).toHaveBeenCalledWith('spike', {})
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('validates the settings and starts the run with the chosen services and numbers', async () => {
+  mockRunner.mockResolvedValue({ enabled: true, online: true, capabilities: ['cpu-saturation'] })
+  mockStart.mockResolvedValue(undefined)
+  mockGet.mockResolvedValue([
+    {
+      ...spike,
+      id: 'cpu-saturation',
+      category: 'RESOURCE',
+      parameters: {
+        services: {
+          options: ['catalog-pricing-service', 'payment-service'],
+          defaults: ['catalog-pricing-service'],
+        },
+        numbers: [{ name: 'cpuWorkers', min: 1, max: 8, default: 4 }],
+      },
+    },
+  ])
+  renderMonitor()
+
+  const run = await screen.findByRole('button', { name: 'Run CPU saturation' })
+  await waitFor(() => expect(run).toBeEnabled())
+  await userEvent.click(run)
+  const dialog = within(screen.getByRole('dialog'))
+  const workers = dialog.getByRole('spinbutton', { name: 'CPU busy loops' })
+  await userEvent.clear(workers)
+  await userEvent.type(workers, '9')
+  await userEvent.click(dialog.getByRole('button', { name: 'Run now' }))
+  expect(dialog.getByText('Enter a number from 1 to 8.')).toBeInTheDocument()
+  expect(workers).toHaveFocus()
+  expect(mockStart).not.toHaveBeenCalled()
+
+  await userEvent.clear(workers)
+  await userEvent.type(workers, '2')
+  await userEvent.click(dialog.getByRole('checkbox', { name: /^Payments/ }))
+  await userEvent.click(dialog.getByRole('button', { name: 'Run now' }))
+  expect(mockStart).toHaveBeenCalledWith('cpu-saturation', {
+    services: ['catalog-pricing-service', 'payment-service'],
+    cpuWorkers: 2,
+  })
 })
 
 it('says the open test itself is running and keeps the keyboard on its title', async () => {
@@ -158,7 +199,7 @@ it('blocks a test the connected runner cannot run', async () => {
   mockGet.mockResolvedValue([deploy])
   renderMonitor()
 
-  expect(await screen.findByText('Needs a Kubernetes environment')).toBeInTheDocument()
+  expect(await screen.findAllByText('Needs a Kubernetes environment')).not.toHaveLength(0)
   expect(screen.getByRole('button', { name: 'Run Zero-downtime deploy' })).toBeDisabled()
 })
 

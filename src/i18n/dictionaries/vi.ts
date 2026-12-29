@@ -8,6 +8,7 @@ import { financeVi } from './admin/finance'
 import { accessVi } from './admin/access'
 import { reliabilityVi } from './admin/reliability'
 import { reliabilityChecksVi } from './admin/reliability-checks'
+import { reliabilityConfigVi } from './admin/reliability-config'
 import { reliabilityScenariosVi } from './admin/reliability-scenarios-vi'
 import { storeAccountVi } from './store/account'
 import { storeShopVi } from './store/shop'
@@ -290,7 +291,8 @@ export const vi: Record<MessageKey, string> = {
   'admin.dashboard.caseAging.openBoard': 'Mở bảng quản lý hồ sơ ngoại lệ',
   'admin.dashboard.quickActions.title': 'Cổng Điều hướng Vận hành Nhanh',
   'admin.dashboard.quickActions.approvalsTitle': 'Hàng đợi Phê duyệt',
-  'admin.dashboard.quickActions.approvalsDesc': 'Người thứ hai duyệt hoàn tiền, xuất kho và đơn mua',
+  'admin.dashboard.quickActions.approvalsDesc':
+    'Người thứ hai duyệt hoàn tiền, xuất kho và đơn mua',
   'admin.dashboard.quickActions.casesTitle': 'Hồ sơ Ngoại lệ',
   'admin.dashboard.quickActions.casesDesc': 'Theo dõi và phân công sự cố trong 30 phút',
   'admin.dashboard.quickActions.ledgerTitle': 'Sổ cái Kế toán',
@@ -323,7 +325,8 @@ export const vi: Record<MessageKey, string> = {
   'checkout.cod': 'Thanh toán khi nhận hàng (COD)',
   'checkout.codHint': 'Trả tiền mặt cho người giao khi nhận hàng.',
   'checkout.codLimit': 'COD chỉ áp dụng cho đơn từ 2.000.000 ₫ trở xuống.',
-  'checkout.acceptedPrepaid': 'Bạn đã chấp nhận báo giá. Chưa trừ tiền cho đến khi bạn thanh toán ở trang tiếp theo.',
+  'checkout.acceptedPrepaid':
+    'Bạn đã chấp nhận báo giá. Chưa trừ tiền cho đến khi bạn thanh toán ở trang tiếp theo.',
   'checkout.acceptedCod': 'Bạn đã chấp nhận báo giá. Bạn trả tiền mặt khi nhận hàng.',
   'checkout.stillProcessing':
     'Đơn hàng của bạn vẫn đang được xử lý. Vui lòng thử lại sau giây lát: bạn sẽ không bị tính tiền hai lần.',
@@ -355,7 +358,7 @@ export const vi: Record<MessageKey, string> = {
   'admin.nav.link.auditLog': 'Nhật ký kiểm toán',
   'reliability.title': 'Độ tin cậy',
   'reliability.intro':
-    'Chọn một bài để xem nó kiểm điều gì, yêu cầu bao nhiêu và đo được bao nhiêu.',
+    'Chọn bài kiểm tra, chọn dịch vụ và mức tải, rồi so kết quả đo được với yêu cầu.',
   'reliability.loading': 'Đang tải kết quả…',
   'reliability.loadError': 'Không tải được kết quả. Hãy tải lại trang.',
   'reliability.stale': 'Kết quả bài kiểm tra đã cũ. Đang hiển thị kết quả nhận được gần nhất.',
@@ -405,7 +408,7 @@ export const vi: Record<MessageKey, string> = {
   'reliability.startError': 'Không bắt đầu được. Có thể đang có bài khác chạy.',
   'reliability.status.QUEUED': 'Chờ trình chạy',
   'reliability.runner.offline':
-    'Chưa có trình chạy test. Khởi động bằng: bash scripts/local-lab.sh runner (trong repo backend).',
+    'Chưa có trình chạy nên chưa chạy được bài nào. Khởi động ở repo backend bằng lệnh: benchmarks/run-scenarios.sh staging --watch (local lab: bash scripts/local-lab.sh runner).',
   'reliability.runner.disabled': 'Môi trường này không cho phép chạy test từ trang.',
   'reliability.blocked.disabled': 'Đã tắt ở đây',
   'reliability.blocked.offline': 'Cần trình chạy test',
@@ -428,6 +431,7 @@ export const vi: Record<MessageKey, string> = {
   ...accessVi,
   ...reliabilityVi,
   ...reliabilityChecksVi,
+  ...reliabilityConfigVi,
   ...reliabilityScenariosVi,
   ...storeAccountVi,
   ...storeShopVi,

@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import type { ReliabilityRun } from '@/reliability/reliability-api'
 import { useReliabilityText } from '@/reliability/use-reliability-text'
 import { VerdictChip } from './reliability-chip'
+import { ScenarioRunSettings } from './scenario-run-settings'
 
 export function ScenarioRunDetails({ runs }: { runs: ReliabilityRun[] }) {
   const { t, locale } = useI18n()
@@ -45,6 +46,11 @@ export function ScenarioRunDetails({ runs }: { runs: ReliabilityRun[] }) {
               <li key={run.runId} className="flex flex-wrap items-center gap-2">
                 <VerdictChip verdict={run.status} />
                 {time(run)}
+                {run.params && Object.keys(run.params).length > 0 && (
+                  <div className="w-full text-sm">
+                    <ScenarioRunSettings params={run.params} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

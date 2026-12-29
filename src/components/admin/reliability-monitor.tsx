@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { FormAlert } from '@/components/auth/form-alert'
-import { useI18n, type MessageKey } from '@/i18n'
+import { useI18n } from '@/i18n'
+import { blockedReason } from '@/reliability/blocked-reason'
 import {
   getReliability,
   getRunner,
@@ -12,35 +13,39 @@ import {
   startRun,
   type ReliabilityScenario,
   type RunnerState,
+  type RunParameters,
 } from '@/reliability/reliability-api'
 import { defaultScenario, isActive } from '@/reliability/run-evaluation'
+import { useReliabilityText } from '@/reliability/use-reliability-text'
 import { StaleNotice } from './live-monitor-stale'
 import { ScenarioDetail } from './scenario-detail'
 import { ScenarioList } from './scenario-list'
 
 const POLL_MS = 3000
 
-function blockedReason(
-  scenario: ReliabilityScenario,
-  runner: RunnerState | undefined,
-  busy: boolean
-): MessageKey | null {
-  if (!runner?.enabled) return 'reliability.blocked.disabled'
-  if (!runner.online) return 'reliability.blocked.offline'
-  if (!runner.capabilities.includes(scenario.id))
-    return scenario.requiresKubernetes
-      ? 'reliability.blocked.kubernetes'
-      : 'reliability.blocked.unsupported'
-  if (isActive(scenario)) return 'reliability.blocked.running'
-  return busy ? 'reliability.blocked.busy' : null
-}
-
-function RunnerNotice({ runner }: { runner: RunnerState | undefined }) {
+function RunnerNotice({
+  runner,
+  scenarios,
+}: {
+  runner: RunnerState | undefined
+  scenarios: ReliabilityScenario[]
+}) {
   const { t } = useI18n()
-  if (!runner || (runner.enabled && runner.online)) return null
+  const text = useReliabilityText()
+  if (!runner) return null
+  const active = scenarios.find(isActive)
+  const message = () => {
+    if (!runner.enabled) return t('reliability.runner.disabled')
+    if (!runner.online) return t('reliability.runner.offline')
+    if (active) return t('reliability.runner.busy', { name: text.scenarioText(active.id, 'name') })
+    return t('reliability.runner.ready', {
+      ready: scenarios.filter((scenario) => blockedReason(scenario, runner, false) === null).length,
+      total: scenarios.length,
+    })
+  }
   return (
     <p role="status" className="break-words rounded-control bg-paper-2 px-4 py-3 text-ink">
-      {t(runner.enabled ? 'reliability.runner.offline' : 'reliability.runner.disabled')}
+      {message()}
     </p>
   )
 }
@@ -54,7 +59,7 @@ function ScenarioExplorer({
   scenarios: ReliabilityScenario[]
   runner: RunnerState | undefined
   isStarting: boolean
-  onRun: (scenarioId: string) => void
+  onRun: (scenarioId: string, params: RunParameters) => void
 }) {
   const { t } = useI18n()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -82,10 +87,7 @@ function ScenarioExplorer({
     setSelectedId(scenarioId)
     setIsDetailOpen(true)
   }
-  const run = (scenarioId: string) => {
-    setSelectedId(scenarioId)
-    onRun(scenarioId)
-  }
+  const isBusy = isStarting || scenarios.some(isActive)
 
   return (
     <div className="@container">
@@ -95,7 +97,13 @@ function ScenarioExplorer({
           aria-label={t('reliability.list.label')}
           className={`min-w-0 flex-col @4xl:sticky @4xl:top-18 @4xl:flex @4xl:max-h-[calc(100dvh-6rem)] @4xl:self-start ${isDetailOpen ? 'hidden' : 'flex'}`}
         >
-          <ScenarioList scenarios={scenarios} selectedId={selected.id} onSelect={select} />
+          <ScenarioList
+            scenarios={scenarios}
+            runner={runner}
+            isBusy={isBusy}
+            selectedId={selected.id}
+            onSelect={select}
+          />
         </section>
         <section
           aria-labelledby="scenario-title"
@@ -103,8 +111,9 @@ function ScenarioExplorer({
         >
           <ScenarioDetail
             scenario={selected}
-            blocked={blockedReason(selected, runner, isStarting || scenarios.some(isActive))}
-            onRun={run}
+            blocked={blockedReason(selected, runner, isBusy)}
+            onOpen={setSelectedId}
+            onRun={onRun}
             onBack={() => setIsDetailOpen(false)}
             titleRef={titleRef}
           />
@@ -126,7 +135,8 @@ export function ReliabilityMonitor() {
   const runner = useQuery({ queryKey: runnerKey, queryFn: getRunner, refetchInterval: POLL_MS })
   const client = useQueryClient()
   const start = useMutation({
-    mutationFn: startRun,
+    mutationFn: ({ scenarioId, params }: { scenarioId: string; params: RunParameters }) =>
+      startRun(scenarioId, params),
     onSettled: () => client.invalidateQueries({ queryKey: reliabilityKey }),
   })
 
@@ -144,13 +154,13 @@ export function ReliabilityMonitor() {
       {scenarios.isError && (
         <StaleNotice message="reliability.stale" updatedAt={scenarios.dataUpdatedAt} />
       )}
-      <RunnerNotice runner={runner.data} />
+      <RunnerNotice runner={runner.data} scenarios={scenarios.data} />
       {start.isError && <FormAlert message={t('reliability.startError')} />}
       <ScenarioExplorer
         scenarios={scenarios.data}
         runner={runner.data}
         isStarting={start.isPending}
-        onRun={start.mutate}
+        onRun={(scenarioId, params) => start.mutate({ scenarioId, params })}
       />
     </div>
   )

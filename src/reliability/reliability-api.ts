@@ -10,6 +10,30 @@ export type ScenarioCategory =
   | 'DATA'
   | 'SECURITY'
 
+export type NumberParameterName =
+  | 'rps'
+  | 'durationSeconds'
+  | 'cpuWorkers'
+  | 'memoryPercent'
+  | 'delayMs'
+  | 'errorPercent'
+
+export interface NumberParameter {
+  name: NumberParameterName
+  min: number
+  max: number
+  default: number
+}
+
+export interface ScenarioParameters {
+  services?: { options: string[]; defaults: string[] }
+  numbers: NumberParameter[]
+}
+
+export type RunParameters = Partial<Record<NumberParameterName, number>> & {
+  services?: string[]
+}
+
 export interface RunCheck {
   name: string
   expected: string
@@ -26,6 +50,7 @@ export interface ReliabilityRun {
   note?: string
   metrics?: Record<string, number>
   checks?: RunCheck[]
+  params?: RunParameters
   startedAt: string
 }
 
@@ -40,6 +65,7 @@ export interface ReliabilityScenario {
   critical: boolean
   requiresKubernetes?: boolean
   checks: ScenarioCheck[]
+  parameters?: ScenarioParameters
   runs: ReliabilityRun[]
 }
 
@@ -67,8 +93,8 @@ export async function getRunner(): Promise<RunnerState> {
   return data
 }
 
-export async function startRun(scenarioId: string): Promise<void> {
-  await backofficeApi.post('/backoffice/reliability/runs', { scenarioId })
+export async function startRun(scenarioId: string, params: RunParameters): Promise<void> {
+  await backofficeApi.post('/backoffice/reliability/runs', { scenarioId, params })
 }
 
 export type LiveStatus = 'UP' | 'DOWN' | 'UNKNOWN'
