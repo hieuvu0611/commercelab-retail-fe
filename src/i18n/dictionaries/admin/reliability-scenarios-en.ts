@@ -26,7 +26,7 @@ export const reliabilityScenariosEn = {
   'reliability.scenario.soak.step2': 'Keep the rate unchanged for the chosen time',
   'reliability.scenario.soak.step3': 'Measure errors and latency over the whole run',
   'reliability.scenario.soak.impact':
-    'Creates light load for the whole run. A few minutes is not enough to judge long-term stability.',
+    'Creates steady load for the whole run. A few minutes is not enough to judge long-term stability.',
   'reliability.scenario.breakpoint.name': 'Breaking point',
   'reliability.scenario.breakpoint.description': 'Traffic keeps doubling until a limit is broken.',
   'reliability.scenario.breakpoint.why':

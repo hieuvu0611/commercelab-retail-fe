@@ -25,7 +25,7 @@ export const reliabilityScenariosVi = {
   'reliability.scenario.soak.step2': 'Giữ nguyên tốc độ trong thời gian đã chọn',
   'reliability.scenario.soak.step3': 'Đo tỷ lệ lỗi và độ trễ của cả bài',
   'reliability.scenario.soak.impact':
-    'Tạo tải nhẹ trong suốt bài. Vài phút chưa đủ để kết luận về độ bền.',
+    'Tạo tải đều trong suốt bài. Vài phút chưa đủ để kết luận về độ bền.',
   'reliability.scenario.breakpoint.name': 'Điểm gãy',
   'reliability.scenario.breakpoint.description':
     'Nhân đôi tải liên tục cho đến khi hệ thống vượt giới hạn.',

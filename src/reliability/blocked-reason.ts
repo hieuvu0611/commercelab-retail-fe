@@ -3,6 +3,7 @@ import { isActive } from './run-evaluation'
 
 export type BlockedReason =
   | 'checking'
+  | 'unreachable'
   | 'disabled'
   | 'offline'
   | 'kubernetes'
@@ -21,9 +22,10 @@ export function capabilityReason(
 export function blockedReason(
   scenario: ReliabilityScenario,
   runner: RunnerState | undefined,
-  isBusy: boolean
+  isBusy: boolean,
+  isUnreachable = false
 ): BlockedReason | null {
-  if (!runner) return 'checking'
+  if (!runner) return isUnreachable ? 'unreachable' : 'checking'
   if (!runner.enabled) return 'disabled'
   if (!runner.online) return 'offline'
   const missing = capabilityReason(scenario, runner)

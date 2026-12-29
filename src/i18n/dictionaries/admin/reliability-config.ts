@@ -65,6 +65,9 @@ export const reliabilityConfigEn = {
   'reliability.param.errorPercent.label': 'Requests that fail',
   'reliability.param.errorPercent.unit': '%',
   'reliability.param.errorPercent.value': '{value}%',
+  'reliability.blocked.unreachable': 'Test runner state unknown',
+  'reliability.blockedHelp.unreachable':
+    'The state of the test runner could not be read. It is retried automatically. Reload the page if this persists.',
 } as const
 
 export const reliabilityConfigVi = {
@@ -130,4 +133,7 @@ export const reliabilityConfigVi = {
   'reliability.param.errorPercent.label': 'Tỷ lệ request bị lỗi',
   'reliability.param.errorPercent.unit': '%',
   'reliability.param.errorPercent.value': '{value}%',
+  'reliability.blocked.unreachable': 'Không rõ trạng thái trình chạy',
+  'reliability.blockedHelp.unreachable':
+    'Không đọc được trạng thái trình chạy. Trang tự thử lại. Nếu vẫn vậy, hãy tải lại trang.',
 } as const

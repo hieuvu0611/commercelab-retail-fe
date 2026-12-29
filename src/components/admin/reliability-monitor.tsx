@@ -25,14 +25,17 @@ const POLL_MS = 3000
 
 function RunnerNotice({
   runner,
+  isUnreachable,
   scenarios,
 }: {
   runner: RunnerState | undefined
+  isUnreachable: boolean
   scenarios: ReliabilityScenario[]
 }) {
   const { t } = useI18n()
   const text = useReliabilityText()
-  if (!runner) return null
+  if (!runner)
+    return isUnreachable ? <FormAlert message={t('reliability.blockedHelp.unreachable')} /> : null
   const active = scenarios.find(isActive)
   const message = () => {
     if (!runner.enabled) return t('reliability.runner.disabled')
@@ -53,11 +56,13 @@ function RunnerNotice({
 function ScenarioExplorer({
   scenarios,
   runner,
+  isUnreachable,
   isStarting,
   onRun,
 }: {
   scenarios: ReliabilityScenario[]
   runner: RunnerState | undefined
+  isUnreachable: boolean
   isStarting: boolean
   onRun: (scenarioId: string, params: RunParameters) => void
 }) {
@@ -111,7 +116,7 @@ function ScenarioExplorer({
         >
           <ScenarioDetail
             scenario={selected}
-            blocked={blockedReason(selected, runner, isBusy)}
+            blocked={blockedReason(selected, runner, isBusy, isUnreachable)}
             onOpen={setSelectedId}
             onRun={onRun}
             onBack={() => setIsDetailOpen(false)}
@@ -154,11 +159,16 @@ export function ReliabilityMonitor() {
       {scenarios.isError && (
         <StaleNotice message="reliability.stale" updatedAt={scenarios.dataUpdatedAt} />
       )}
-      <RunnerNotice runner={runner.data} scenarios={scenarios.data} />
+      <RunnerNotice
+        runner={runner.data}
+        isUnreachable={runner.isError}
+        scenarios={scenarios.data}
+      />
       {start.isError && <FormAlert message={t('reliability.startError')} />}
       <ScenarioExplorer
         scenarios={scenarios.data}
         runner={runner.data}
+        isUnreachable={runner.isError}
         isStarting={start.isPending}
         onRun={(scenarioId, params) => start.mutate({ scenarioId, params })}
       />
