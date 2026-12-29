@@ -408,7 +408,7 @@ export const vi: Record<MessageKey, string> = {
   'reliability.startError': 'Không bắt đầu được. Có thể đang có bài khác chạy.',
   'reliability.status.QUEUED': 'Chờ trình chạy',
   'reliability.runner.offline':
-    'Chưa có trình chạy nên chưa chạy được bài nào. Khởi động ở repo backend bằng lệnh: benchmarks/run-scenarios.sh staging --watch (local lab: bash scripts/local-lab.sh runner).',
+    'Chưa có trình chạy nên chưa chạy được bài nào. Trên server: đặt RELIABILITY_RUNS_ENABLED thành "true" trong configmap.yaml, apply lại rồi kiểm tra pod reliability-runner (local lab: bash scripts/local-lab.sh runner).',
   'reliability.runner.disabled': 'Môi trường này không cho phép chạy test từ trang.',
   'reliability.blocked.disabled': 'Đã tắt ở đây',
   'reliability.blocked.offline': 'Cần trình chạy test',
