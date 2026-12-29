@@ -403,7 +403,7 @@ export const en = {
   'reliability.startError': 'The run could not be started. Another run may be in progress.',
   'reliability.status.QUEUED': 'Waiting for runner',
   'reliability.runner.offline':
-    'No test runner connected, so no test can run. Start it in the backend repository with: benchmarks/run-scenarios.sh staging --watch (local lab: bash scripts/local-lab.sh runner).',
+    'No test runner connected, so no test can run. On the server: set RELIABILITY_RUNS_ENABLED to "true" in configmap.yaml, apply it and check the reliability-runner pod (local lab: bash scripts/local-lab.sh runner).',
   'reliability.runner.disabled': 'Starting runs from this page is disabled in this environment.',
   'reliability.blocked.disabled': 'Disabled here',
   'reliability.blocked.offline': 'Needs the test runner',
