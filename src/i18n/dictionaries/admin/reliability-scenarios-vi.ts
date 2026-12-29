@@ -4,28 +4,28 @@ export const reliabilityScenariosVi = {
     'Lượng khách tăng dần theo ba bậc, bậc sau gấp đôi bậc trước.',
   'reliability.scenario.step-load.why':
     'Cho biết hệ thống có giữ được tốc độ khi khách đông lên từ từ.',
-  'reliability.scenario.step-load.step1': 'Gửi request xem hàng ở mức tải cơ bản trong 20 giây',
-  'reliability.scenario.step-load.step2': 'Tăng gấp đôi trong 20 giây',
-  'reliability.scenario.step-load.step3': 'Tăng gấp đôi lần nữa trong 20 giây',
-  'reliability.scenario.step-load.impact':
-    'Tạo tải thật trong khoảng 1 phút, trang có thể chậm đi.',
+  'reliability.scenario.step-load.step1':
+    'Gửi request xem hàng ở tốc độ đã chọn trong một phần ba thời gian',
+  'reliability.scenario.step-load.step2': 'Tăng gấp đôi trong một phần ba tiếp theo',
+  'reliability.scenario.step-load.step3': 'Tăng gấp đôi lần nữa trong một phần ba cuối',
+  'reliability.scenario.step-load.impact': 'Tạo tải thật trong lúc chạy. Trang có thể chậm đi.',
   'reliability.scenario.spike.name': 'Tăng tải đột biến',
   'reliability.scenario.spike.description':
     'Lượng khách tăng gấp 10 lần ngay lập tức, như lúc mở flash sale, rồi giảm lại.',
   'reliability.scenario.spike.why':
     'Tăng đột ngột khó hơn tăng dần vì hệ thống không có thời gian chuẩn bị.',
-  'reliability.scenario.spike.step1': 'Gửi request ở mức tải cơ bản trong 15 giây',
-  'reliability.scenario.spike.step2': 'Tăng ngay lên gấp 10 lần trong 15 giây',
-  'reliability.scenario.spike.step3': 'Giảm về mức cơ bản trong 15 giây',
-  'reliability.scenario.spike.impact': 'Tạo tải cao trong khoảng 45 giây, trang có thể chậm đi.',
+  'reliability.scenario.spike.step1': 'Gửi request ở tốc độ đã chọn trong một phần ba thời gian',
+  'reliability.scenario.spike.step2': 'Tăng vọt gấp mười lần trong một phần ba tiếp theo',
+  'reliability.scenario.spike.step3': 'Trở về tốc độ đã chọn trong một phần ba cuối',
+  'reliability.scenario.spike.impact': 'Tạo tải lớn trong lúc chạy. Trang có thể chậm đi.',
   'reliability.scenario.soak.name': 'Chạy bền',
   'reliability.scenario.soak.description': 'Giữ một mức tải đều trong thời gian dài.',
   'reliability.scenario.soak.why': 'Một số lỗi chỉ lộ ra sau khi chạy lâu, ví dụ bộ nhớ tăng dần.',
-  'reliability.scenario.soak.step1': 'Gửi request ở mức tải cơ bản',
-  'reliability.scenario.soak.step2': 'Giữ nguyên trong thời gian đặt ở trình chạy',
+  'reliability.scenario.soak.step1': 'Gửi request ở tốc độ đã chọn',
+  'reliability.scenario.soak.step2': 'Giữ nguyên tốc độ trong thời gian đã chọn',
   'reliability.scenario.soak.step3': 'Đo tỷ lệ lỗi và độ trễ của cả bài',
   'reliability.scenario.soak.impact':
-    'Tạo tải nhẹ trong suốt bài. Vài phút chưa đủ để kết luận về độ bền.',
+    'Tạo tải đều trong suốt bài. Vài phút chưa đủ để kết luận về độ bền.',
   'reliability.scenario.breakpoint.name': 'Điểm gãy',
   'reliability.scenario.breakpoint.description':
     'Nhân đôi tải liên tục cho đến khi hệ thống vượt giới hạn.',
@@ -65,34 +65,37 @@ export const reliabilityScenariosVi = {
   'reliability.scenario.duplicate-webhook.impact': 'Tạo một đơn thử đã thanh toán.',
   'reliability.scenario.memory-pressure.name': 'Gần hết bộ nhớ',
   'reliability.scenario.memory-pressure.description':
-    'Dịch vụ danh mục bị chiếm thêm 120 MB, trong khi trần là 250 MB.',
+    'Bộ nhớ của các dịch vụ đã chọn bị lấp gần tới giới hạn.',
   'reliability.scenario.memory-pressure.why':
     'Gần hết bộ nhớ thì vẫn phải phục vụ được, không được chết.',
   'reliability.scenario.memory-pressure.step1':
-    'Cho dịch vụ danh mục giữ thêm 120 MB trong 20 giây',
+    'Lấp bộ nhớ của các dịch vụ đã chọn tới mức đã chọn',
   'reliability.scenario.memory-pressure.step2': 'Gửi request xem hàng trong lúc đó',
   'reliability.scenario.memory-pressure.step3': 'Trả lại bộ nhớ rồi đo lại',
-  'reliability.scenario.memory-pressure.impact': 'Trang xem hàng có thể chậm trong khoảng 20 giây.',
+  'reliability.scenario.memory-pressure.impact':
+    'Các dịch vụ đã chọn có thể chậm trong lúc bộ nhớ bị lấp.',
   'reliability.scenario.memory-exhaustion.name': 'Hết sạch bộ nhớ',
   'reliability.scenario.memory-exhaustion.description':
-    'Dịch vụ danh mục xin nhiều bộ nhớ hơn trần và bị hệ điều hành tắt.',
+    'Các dịch vụ đã chọn đòi nhiều bộ nhớ hơn mức cho phép và bị hệ điều hành tắt.',
   'reliability.scenario.memory-exhaustion.why':
-    'Khi bị tắt vì hết bộ nhớ, dịch vụ phải tự bật lại mà không cần ai can thiệp.',
-  'reliability.scenario.memory-exhaustion.step1': 'Cho dịch vụ danh mục chiếm 600 MB',
-  'reliability.scenario.memory-exhaustion.step2': 'Đợi hệ điều hành tắt dịch vụ',
+    'Khi bị tắt vì hết bộ nhớ, dịch vụ phải tự khởi động lại mà không cần ai can thiệp.',
+  'reliability.scenario.memory-exhaustion.step1':
+    'Cho các dịch vụ đã chọn chiếm quá giới hạn bộ nhớ',
+  'reliability.scenario.memory-exhaustion.step2': 'Đợi hệ điều hành tắt các dịch vụ đó',
   'reliability.scenario.memory-exhaustion.step3': 'Đo thời gian đến khi xem hàng lại được',
   'reliability.scenario.memory-exhaustion.impact':
-    'Dịch vụ danh mục bị tắt thật. Khách không xem được hàng cho đến khi nó dậy.',
+    'Các dịch vụ đã chọn dừng thật. Chức năng của chúng không dùng được đến khi chạy lại.',
   'reliability.scenario.cpu-saturation.name': 'Quá tải CPU',
   'reliability.scenario.cpu-saturation.description':
-    'Một vòng lặp chiếm hết CPU của dịch vụ danh mục trong khi khách vẫn truy cập.',
+    'Vòng lặp bận chiếm CPU của các dịch vụ đã chọn trong khi khách vẫn xem hàng.',
   'reliability.scenario.cpu-saturation.why':
-    'Cho biết khi CPU kín thì khách còn xem được hàng không.',
-  'reliability.scenario.cpu-saturation.step1': 'Chiếm hết CPU của dịch vụ danh mục trong 20 giây',
+    'Cho biết khách còn được phục vụ khi CPU đầy hay không.',
+  'reliability.scenario.cpu-saturation.step1':
+    'Chiếm CPU của các dịch vụ đã chọn trong thời gian đã chọn',
   'reliability.scenario.cpu-saturation.step2': 'Gửi request xem hàng trong lúc đó',
   'reliability.scenario.cpu-saturation.step3': 'Dừng vòng lặp rồi đo lại',
   'reliability.scenario.cpu-saturation.impact':
-    'Phần lớn request xem hàng có thể lỗi trong khoảng 20 giây.',
+    'Request do các dịch vụ đã chọn xử lý có thể chậm hoặc lỗi trong lúc chạy.',
   'reliability.scenario.zero-downtime-deploy.name': 'Phát hành không gián đoạn',
   'reliability.scenario.zero-downtime-deploy.description':
     'Thay bản mới trong khi khách đang truy cập.',
@@ -165,23 +168,23 @@ export const reliabilityScenariosVi = {
   'reliability.scenario.node-drain.impact': 'Rút một máy chủ ra khỏi cụm.',
   'reliability.scenario.service-kill.name': 'Một dịch vụ bị sập',
   'reliability.scenario.service-kill.description':
-    'Một bản của dịch vụ danh mục bị giết trong lúc có khách.',
+    'Một bản của mỗi dịch vụ đã chọn bị giết trong khi khách đang xem hàng.',
   'reliability.scenario.service-kill.why':
     'Bản còn lại phải gánh thay, và bản đã chết phải chạy lại được.',
-  'reliability.scenario.service-kill.step1': 'Giết một bản của dịch vụ danh mục',
+  'reliability.scenario.service-kill.step1': 'Giết một bản của mỗi dịch vụ đã chọn',
   'reliability.scenario.service-kill.step2': 'Gửi request xem hàng trong 5 giây khi bản đó đã chết',
   'reliability.scenario.service-kill.step3': 'Bật lại rồi đo thời gian phục hồi',
   'reliability.scenario.service-kill.impact':
-    'Một bản của dịch vụ danh mục dừng. Nếu chỉ có một bản, khách không xem được hàng đến khi nó chạy lại.',
+    'Một bản của mỗi dịch vụ đã chọn dừng lại. Dịch vụ chỉ có một bản sẽ không dùng được đến khi chạy lại.',
   'reliability.scenario.process-crash-loop.name': 'Sập ba lần liên tiếp',
-  'reliability.scenario.process-crash-loop.description': 'Dịch vụ danh mục tự sập ba lần liền.',
+  'reliability.scenario.process-crash-loop.description': 'Các dịch vụ đã chọn tự sập ba lần liền.',
   'reliability.scenario.process-crash-loop.why':
     'Dậy được một lần chưa đủ. Lần nào sập cũng phải dậy.',
-  'reliability.scenario.process-crash-loop.step1': 'Cho dịch vụ danh mục tự thoát',
+  'reliability.scenario.process-crash-loop.step1': 'Cho các dịch vụ đã chọn tự thoát',
   'reliability.scenario.process-crash-loop.step2': 'Đợi dậy rồi lặp lại, tổng cộng 3 lần',
   'reliability.scenario.process-crash-loop.step3': 'Lấy lần phục hồi chậm nhất để chấm',
   'reliability.scenario.process-crash-loop.impact':
-    'Dịch vụ danh mục sập 3 lần. Khách không xem được hàng trong các khoảng đó.',
+    'Các dịch vụ đã chọn sập 3 lần và không dùng được trong lúc đó.',
   'reliability.scenario.database-outage.name': 'Mất database',
   'reliability.scenario.database-outage.description': 'Database PostgreSQL dừng rồi chạy lại.',
   'reliability.scenario.database-outage.why':
@@ -249,23 +252,22 @@ export const reliabilityScenariosVi = {
   'reliability.scenario.inventory-outage.step3': 'Bật lại rồi đặt một đơn thử trong vòng 60 giây',
   'reliability.scenario.inventory-outage.impact': 'Khách không đặt được hàng trong lúc test.',
   'reliability.scenario.slow-dependency.name': 'Một dịch vụ trả lời chậm',
-  'reliability.scenario.slow-dependency.description': 'Dịch vụ danh mục trả lời chậm thêm 3 giây.',
+  'reliability.scenario.slow-dependency.description': 'Dịch vụ danh mục trả lời chậm.',
   'reliability.scenario.slow-dependency.why': 'Một chỗ chậm không được kéo cả hệ thống chậm theo.',
-  'reliability.scenario.slow-dependency.step1': 'Làm chậm danh mục 3 giây',
+  'reliability.scenario.slow-dependency.step1': 'Làm chậm danh mục theo độ trễ đã chọn',
   'reliability.scenario.slow-dependency.step2': 'Cùng lúc đo một đường khác không cần danh mục',
   'reliability.scenario.slow-dependency.step3': 'Bỏ độ chậm rồi kiểm lại',
   'reliability.scenario.slow-dependency.impact':
-    'Trang xem hàng chậm hơn 3 giây trong khoảng 15 giây.',
+    'Trang xem hàng chậm thêm đúng độ trễ đã chọn trong thời gian ngắn.',
   'reliability.scenario.error-burst.name': 'Một nửa request bị lỗi',
-  'reliability.scenario.error-burst.description':
-    'Dịch vụ danh mục trả lỗi cho một nửa số request.',
+  'reliability.scenario.error-burst.description': 'Dịch vụ danh mục trả lỗi cho một phần request.',
   'reliability.scenario.error-burst.why':
     'Khi nguyên nhân hết, hệ thống phải trở lại bình thường ngay.',
-  'reliability.scenario.error-burst.step1': 'Cho danh mục trả lỗi 50% request',
+  'reliability.scenario.error-burst.step1': 'Cho danh mục trả lỗi theo tỷ lệ đã chọn',
   'reliability.scenario.error-burst.step2': 'Gửi request xem hàng trong 10 giây',
   'reliability.scenario.error-burst.step3': 'Tắt lỗi rồi đo thời gian phục hồi',
   'reliability.scenario.error-burst.impact':
-    'Khoảng một nửa request xem hàng bị lỗi trong 10 giây.',
+    'Một phần request xem hàng theo tỷ lệ đã chọn bị lỗi trong thời gian ngắn.',
   'reliability.scenario.backup-restore.name': 'Sao lưu và khôi phục',
   'reliability.scenario.backup-restore.description':
     'Sao lưu database, khôi phục sang một database mới rồi so hai bên.',

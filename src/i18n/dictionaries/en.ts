@@ -6,6 +6,7 @@ import { financeEn } from './admin/finance'
 import { accessEn } from './admin/access'
 import { reliabilityEn } from './admin/reliability'
 import { reliabilityChecksEn } from './admin/reliability-checks'
+import { reliabilityConfigEn } from './admin/reliability-config'
 import { reliabilityScenariosEn } from './admin/reliability-scenarios-en'
 import { storeAccountEn } from './store/account'
 import { storeShopEn } from './store/shop'
@@ -319,7 +320,8 @@ export const en = {
   'checkout.cod': 'Cash on Delivery (COD)',
   'checkout.codHint': 'Pay cash to the carrier upon delivery.',
   'checkout.codLimit': 'COD is only available for orders with total ≤ 2,000,000 VND.',
-  'checkout.acceptedPrepaid': 'You accepted this quote. Nothing is charged until you pay on the next page.',
+  'checkout.acceptedPrepaid':
+    'You accepted this quote. Nothing is charged until you pay on the next page.',
   'checkout.acceptedCod': 'You accepted this quote. You pay in cash when the parcel arrives.',
   'checkout.stillProcessing':
     'Your order is still being processed. Please try again in a moment: you will not be charged twice.',
@@ -351,7 +353,7 @@ export const en = {
   'admin.nav.link.auditLog': 'Audit log',
   'reliability.title': 'Reliability',
   'reliability.intro':
-    'Choose a test to see what it checks, what is required and what was measured.',
+    'Pick a test, choose what it targets and how hard it pushes, then compare the result with what is required.',
   'reliability.loading': 'Loading results…',
   'reliability.loadError': 'We could not load the results. Please reload the page.',
   'reliability.stale': 'Scenario results are stale. Showing the last results received.',
@@ -401,7 +403,7 @@ export const en = {
   'reliability.startError': 'The run could not be started. Another run may be in progress.',
   'reliability.status.QUEUED': 'Waiting for runner',
   'reliability.runner.offline':
-    'No test runner connected. Start it with: bash scripts/local-lab.sh runner (in the backend repository).',
+    'No test runner connected, so no test can run. Start it in the backend repository with: benchmarks/run-scenarios.sh staging --watch (local lab: bash scripts/local-lab.sh runner).',
   'reliability.runner.disabled': 'Starting runs from this page is disabled in this environment.',
   'reliability.blocked.disabled': 'Disabled here',
   'reliability.blocked.offline': 'Needs the test runner',
@@ -424,6 +426,7 @@ export const en = {
   ...accessEn,
   ...reliabilityEn,
   ...reliabilityChecksEn,
+  ...reliabilityConfigEn,
   ...reliabilityScenariosEn,
   ...storeAccountEn,
   ...storeShopEn,

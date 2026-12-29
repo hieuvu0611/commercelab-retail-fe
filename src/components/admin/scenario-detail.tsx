@@ -1,89 +1,21 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useI18n, type MessageKey } from '@/i18n'
-import type { ReliabilityScenario } from '@/reliability/reliability-api'
+import type { BlockedReason } from '@/reliability/blocked-reason'
+import type { ReliabilityScenario, RunParameters } from '@/reliability/reliability-api'
 import { criteriaOf, missingCount, verdictOf, type Verdict } from '@/reliability/run-evaluation'
 import { useReliabilityText } from '@/reliability/use-reliability-text'
-import { FinanceModal } from './finance-modal'
 import { VerdictChip } from './reliability-chip'
 import { ScenarioCriteria } from './scenario-criteria'
 import { ScenarioImpact } from './scenario-impact'
+import { RunControl } from './scenario-run-control'
 import { ScenarioRunDetails } from './scenario-run-details'
+import { ScenarioRunSettings } from './scenario-run-settings'
 
 function nextStep(verdict: Verdict, scenario: ReliabilityScenario): MessageKey {
   if (verdict === 'NOT_RUN' && scenario.requiresKubernetes) return 'reliability.next.kubernetes'
   return `reliability.next.${verdict}`
-}
-
-function RunControl({
-  scenario,
-  blocked,
-  onRun,
-  titleRef,
-}: {
-  scenario: ReliabilityScenario
-  blocked: MessageKey | null
-  onRun: (scenarioId: string) => void
-  titleRef: RefObject<HTMLHeadingElement | null>
-}) {
-  const { t } = useI18n()
-  const name = useReliabilityText().scenarioText(scenario.id, 'name')
-  const [isConfirming, setIsConfirming] = useState(false)
-  const hasJustStarted = useRef(false)
-
-  useEffect(() => {
-    if (!hasJustStarted.current || blocked === null) return
-    hasJustStarted.current = false
-    titleRef.current?.focus({ preventScroll: true })
-  }, [blocked, titleRef])
-
-  const confirm = () => {
-    hasJustStarted.current = true
-    setIsConfirming(false)
-    onRun(scenario.id)
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={blocked !== null}
-        aria-describedby={blocked ? 'run-blocked' : undefined}
-        onClick={() => setIsConfirming(true)}
-      >
-        {t('reliability.run')}
-        <span className="sr-only"> {name}</span>
-      </button>
-      {blocked && (
-        <span id="run-blocked" className="text-sm text-muted">
-          {t(blocked)}
-        </span>
-      )}
-      {isConfirming && (
-        <FinanceModal
-          title={t('reliability.confirm.title', { name })}
-          onClose={() => setIsConfirming(false)}
-        >
-          <div className="pt-4">
-            <ScenarioImpact scenarioId={scenario.id} />
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" className="btn btn-primary" onClick={confirm}>
-                {t('reliability.confirm.start')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setIsConfirming(false)}
-              >
-                {t('reliability.confirm.cancel')}
-              </button>
-            </div>
-          </div>
-        </FinanceModal>
-      )}
-    </div>
-  )
 }
 
 function Fact({ title, children }: { title: string; children: ReactNode }) {
@@ -102,9 +34,6 @@ function ScenarioGuide({ scenario }: { scenario: ReliabilityScenario }) {
   return (
     <div className="@container">
       <div className="grid gap-x-8 gap-y-5 @xl:grid-cols-2">
-        <Fact title={t('reliability.guide.what')}>
-          <p>{text.scenarioText(scenario.id, 'description')}</p>
-        </Fact>
         <Fact title={t('reliability.guide.why')}>
           <p>{text.scenarioText(scenario.id, 'why')}</p>
         </Fact>
@@ -129,8 +58,9 @@ function ScenarioGuide({ scenario }: { scenario: ReliabilityScenario }) {
 
 interface ScenarioDetailProps {
   scenario: ReliabilityScenario
-  blocked: MessageKey | null
-  onRun: (scenarioId: string) => void
+  blocked: BlockedReason | null
+  onOpen: (scenarioId: string) => void
+  onRun: (scenarioId: string, params: RunParameters) => void
   onBack: () => void
   titleRef: RefObject<HTMLHeadingElement | null>
 }
@@ -138,6 +68,7 @@ interface ScenarioDetailProps {
 export function ScenarioDetail({
   scenario,
   blocked,
+  onOpen,
   onRun,
   onBack,
   titleRef,
@@ -156,6 +87,7 @@ export function ScenarioDetail({
         <h2 id="scenario-title" ref={titleRef} tabIndex={-1} className="scroll-mt-20 text-2xl">
           {text.scenarioText(scenario.id, 'name')}
         </h2>
+        <p className="max-w-[70ch]">{text.scenarioText(scenario.id, 'description')}</p>
         <p className="flex flex-wrap items-center gap-3">
           <VerdictChip verdict={verdict} />
           {scenario.critical && (
@@ -175,6 +107,7 @@ export function ScenarioDetail({
           key={scenario.id}
           scenario={scenario}
           blocked={blocked}
+          onOpen={onOpen}
           onRun={onRun}
           titleRef={titleRef}
         />
@@ -192,7 +125,14 @@ export function ScenarioDetail({
           })}
         </p>
       )}
-      <ScenarioGuide scenario={scenario} />
+      {latest?.params && Object.keys(latest.params).length > 0 && (
+        <section aria-labelledby="scenario-settings">
+          <h3 id="scenario-settings" className="mb-2 text-lg">
+            {t('reliability.lastSettings')}
+          </h3>
+          <ScenarioRunSettings params={latest.params} />
+        </section>
+      )}
       <section aria-labelledby="scenario-results">
         <h3 id="scenario-results" className="mb-2 text-lg">
           {t('reliability.results')}
@@ -200,6 +140,7 @@ export function ScenarioDetail({
         <ScenarioCriteria criteria={criteria} />
       </section>
       <ScenarioRunDetails key={`${scenario.id}-details`} runs={scenario.runs} />
+      <ScenarioGuide scenario={scenario} />
     </div>
   )
 }

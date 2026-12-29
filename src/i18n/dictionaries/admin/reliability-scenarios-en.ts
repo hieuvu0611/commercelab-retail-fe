@@ -4,30 +4,29 @@ export const reliabilityScenariosEn = {
     'Traffic rises in three steps, each twice the one before.',
   'reliability.scenario.step-load.why':
     'Shows whether the shop keeps its speed as more people arrive gradually.',
-  'reliability.scenario.step-load.step1': 'Send browsing requests at the base rate for 20 seconds',
-  'reliability.scenario.step-load.step2': 'Double the rate for 20 seconds',
-  'reliability.scenario.step-load.step3': 'Double it again for 20 seconds',
-  'reliability.scenario.step-load.impact':
-    'Creates real load for about a minute. Pages may slow down.',
+  'reliability.scenario.step-load.step1':
+    'Send browsing requests at the chosen rate for a third of the time',
+  'reliability.scenario.step-load.step2': 'Double the rate for the next third',
+  'reliability.scenario.step-load.step3': 'Double it again for the last third',
+  'reliability.scenario.step-load.impact': 'Creates real load while it runs. Pages may slow down.',
   'reliability.scenario.spike.name': 'Traffic spike',
   'reliability.scenario.spike.description':
     'Traffic jumps to ten times the base rate at once, as in a flash sale, then drops back.',
   'reliability.scenario.spike.why':
     'A sudden jump is harder than a slow rise because nothing has time to prepare.',
-  'reliability.scenario.spike.step1': 'Send requests at the base rate for 15 seconds',
-  'reliability.scenario.spike.step2': 'Jump to ten times that rate for 15 seconds',
-  'reliability.scenario.spike.step3': 'Drop back to the base rate for 15 seconds',
-  'reliability.scenario.spike.impact':
-    'Creates heavy load for about 45 seconds. Pages may slow down.',
+  'reliability.scenario.spike.step1': 'Send requests at the chosen rate for a third of the time',
+  'reliability.scenario.spike.step2': 'Jump to ten times that rate for the next third',
+  'reliability.scenario.spike.step3': 'Drop back to the chosen rate for the last third',
+  'reliability.scenario.spike.impact': 'Creates heavy load while it runs. Pages may slow down.',
   'reliability.scenario.soak.name': 'Soak',
   'reliability.scenario.soak.description': 'Steady traffic is kept up for a long time.',
   'reliability.scenario.soak.why':
     'Some faults only show after a long run, such as memory that keeps growing.',
-  'reliability.scenario.soak.step1': 'Send requests at the base rate',
-  'reliability.scenario.soak.step2': 'Keep the rate unchanged for the time set on the runner',
+  'reliability.scenario.soak.step1': 'Send requests at the chosen rate',
+  'reliability.scenario.soak.step2': 'Keep the rate unchanged for the chosen time',
   'reliability.scenario.soak.step3': 'Measure errors and latency over the whole run',
   'reliability.scenario.soak.impact':
-    'Creates light load for the whole run. A few minutes is not enough to judge long-term stability.',
+    'Creates steady load for the whole run. A few minutes is not enough to judge long-term stability.',
   'reliability.scenario.breakpoint.name': 'Breaking point',
   'reliability.scenario.breakpoint.description': 'Traffic keeps doubling until a limit is broken.',
   'reliability.scenario.breakpoint.why':
@@ -70,33 +69,37 @@ export const reliabilityScenariosEn = {
   'reliability.scenario.duplicate-webhook.impact': 'Creates one paid test order.',
   'reliability.scenario.memory-pressure.name': 'Memory pressure',
   'reliability.scenario.memory-pressure.description':
-    'The catalog service holds an extra 120 MB while its limit is 250 MB.',
+    'The chosen services have their memory filled close to the limit.',
   'reliability.scenario.memory-pressure.why':
     'Close to the memory limit it must keep serving and must not die.',
-  'reliability.scenario.memory-pressure.step1': 'Make the catalog hold 120 MB more for 20 seconds',
+  'reliability.scenario.memory-pressure.step1':
+    'Fill the memory of the chosen services up to the chosen level',
   'reliability.scenario.memory-pressure.step2': 'Send browsing requests meanwhile',
   'reliability.scenario.memory-pressure.step3': 'Release the memory and measure again',
-  'reliability.scenario.memory-pressure.impact': 'Browsing may slow down for about 20 seconds.',
+  'reliability.scenario.memory-pressure.impact':
+    'The chosen services may slow down while their memory is filled.',
   'reliability.scenario.memory-exhaustion.name': 'Out of memory',
   'reliability.scenario.memory-exhaustion.description':
-    'The catalog service asks for more memory than allowed and the system kills it.',
+    'The chosen services ask for more memory than allowed and the system kills them.',
   'reliability.scenario.memory-exhaustion.why':
-    'When killed for memory, the service must start again without anyone stepping in.',
-  'reliability.scenario.memory-exhaustion.step1': 'Make the catalog take 600 MB',
-  'reliability.scenario.memory-exhaustion.step2': 'Wait for the system to kill it',
+    'When killed for memory, a service must start again without anyone stepping in.',
+  'reliability.scenario.memory-exhaustion.step1':
+    'Make the chosen services take more memory than their limit',
+  'reliability.scenario.memory-exhaustion.step2': 'Wait for the system to kill them',
   'reliability.scenario.memory-exhaustion.step3': 'Measure the time until browsing works again',
   'reliability.scenario.memory-exhaustion.impact':
-    'The catalog service really stops. Customers cannot browse until it is back.',
+    'The chosen services really stop. What they handle is unavailable until they are back.',
   'reliability.scenario.cpu-saturation.name': 'CPU saturation',
   'reliability.scenario.cpu-saturation.description':
-    'A busy loop takes all the CPU of the catalog service while customers keep browsing.',
+    'Busy loops take the CPU of the chosen services while customers keep browsing.',
   'reliability.scenario.cpu-saturation.why':
-    'Shows whether customers can still browse when the CPU is full.',
-  'reliability.scenario.cpu-saturation.step1': 'Take all the catalog CPU for 20 seconds',
+    'Shows whether customers are still served when the CPU is full.',
+  'reliability.scenario.cpu-saturation.step1':
+    'Take the CPU of the chosen services for the chosen time',
   'reliability.scenario.cpu-saturation.step2': 'Send browsing requests meanwhile',
   'reliability.scenario.cpu-saturation.step3': 'Stop the loop and measure again',
   'reliability.scenario.cpu-saturation.impact':
-    'Most browsing requests may fail for about 20 seconds.',
+    'Requests handled by the chosen services may slow down or fail while it runs.',
   'reliability.scenario.zero-downtime-deploy.name': 'Zero-downtime deploy',
   'reliability.scenario.zero-downtime-deploy.description':
     'A new version replaces the old one while customers are browsing.',
@@ -180,26 +183,26 @@ export const reliabilityScenariosEn = {
   'reliability.scenario.node-drain.impact': 'Takes one machine out of the cluster.',
   'reliability.scenario.service-kill.name': 'Service crash',
   'reliability.scenario.service-kill.description':
-    'One instance of the catalog service is killed while customers are browsing.',
+    'One instance of each chosen service is killed while customers are browsing.',
   'reliability.scenario.service-kill.why':
     'Another instance must take over, and the dead one must come back.',
-  'reliability.scenario.service-kill.step1': 'Kill one instance of the catalog service',
+  'reliability.scenario.service-kill.step1': 'Kill one instance of each chosen service',
   'reliability.scenario.service-kill.step2':
     'Send browsing requests for 5 seconds while it is dead',
   'reliability.scenario.service-kill.step3': 'Start it again and measure the recovery time',
   'reliability.scenario.service-kill.impact':
-    'One instance of the catalog service stops. With a single instance customers cannot browse until it is back.',
+    'One instance of each chosen service stops. A service with a single instance is unavailable until it is back.',
   'reliability.scenario.process-crash-loop.name': 'Repeated crashes',
   'reliability.scenario.process-crash-loop.description':
-    'The catalog service crashes three times in a row.',
+    'The chosen services crash three times in a row.',
   'reliability.scenario.process-crash-loop.why':
     'Coming back once is not enough. It must come back every time.',
-  'reliability.scenario.process-crash-loop.step1': 'Make the catalog service exit',
+  'reliability.scenario.process-crash-loop.step1': 'Make the chosen services exit',
   'reliability.scenario.process-crash-loop.step2':
-    'Wait for it to return and repeat, 3 times in total',
+    'Wait for them to return and repeat, 3 times in total',
   'reliability.scenario.process-crash-loop.step3': 'Judge the slowest recovery',
   'reliability.scenario.process-crash-loop.impact':
-    'The catalog service crashes 3 times. Customers cannot browse in between.',
+    'The chosen services crash 3 times and are unavailable in between.',
   'reliability.scenario.database-outage.name': 'Database outage',
   'reliability.scenario.database-outage.description':
     'The PostgreSQL database stops and starts again.',
@@ -272,24 +275,24 @@ export const reliabilityScenariosEn = {
     'Start it again and place a test order within 60 seconds',
   'reliability.scenario.inventory-outage.impact': 'Customers cannot order during the test.',
   'reliability.scenario.slow-dependency.name': 'Slow dependency',
-  'reliability.scenario.slow-dependency.description': 'The catalog service answers 3 seconds late.',
+  'reliability.scenario.slow-dependency.description': 'The catalog service answers late.',
   'reliability.scenario.slow-dependency.why': 'One slow part must not slow down the whole system.',
-  'reliability.scenario.slow-dependency.step1': 'Slow the catalog down by 3 seconds',
+  'reliability.scenario.slow-dependency.step1': 'Slow the catalog down by the chosen delay',
   'reliability.scenario.slow-dependency.step2':
     'Meanwhile measure a route that does not need the catalog',
   'reliability.scenario.slow-dependency.step3': 'Remove the delay and check again',
   'reliability.scenario.slow-dependency.impact':
-    'Browsing is more than 3 seconds slower for about 15 seconds.',
+    'Browsing is slower by the chosen delay for a short time.',
   'reliability.scenario.error-burst.name': 'Error burst',
   'reliability.scenario.error-burst.description':
-    'The catalog service returns an error for half of its requests.',
+    'The catalog service returns an error for part of its requests.',
   'reliability.scenario.error-burst.why':
     'Once the cause is gone, the system must be back to normal at once.',
-  'reliability.scenario.error-burst.step1': 'Make the catalog fail 50% of requests',
+  'reliability.scenario.error-burst.step1': 'Make the catalog fail the chosen share of requests',
   'reliability.scenario.error-burst.step2': 'Send browsing requests for 10 seconds',
   'reliability.scenario.error-burst.step3': 'Remove the fault and measure the recovery time',
   'reliability.scenario.error-burst.impact':
-    'About half of the browsing requests fail for 10 seconds.',
+    'The chosen share of browsing requests fails for a short time.',
   'reliability.scenario.backup-restore.name': 'Backup and restore',
   'reliability.scenario.backup-restore.description':
     'The database is backed up, restored into a new one and compared.',

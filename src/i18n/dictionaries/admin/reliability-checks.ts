@@ -301,6 +301,15 @@ export const reliabilityChecksEn = {
   'reliability.metric.closedByServer': 'Connections closed by the server',
   'reliability.metric.backlogPeakRows': 'Most events waiting',
   'reliability.metric.drainSeconds': 'Time to send every event (s)',
+  'reliability.check.targetsStressed.label': 'Chosen instances under stress',
+  'reliability.check.targetsStressed.meaning':
+    'Every instance of the chosen services must measurably reach the CPU or memory stress.',
+  'reliability.check.targetsStressed.fail':
+    'The stress did not reach every instance, so this run does not prove much.',
+  'reliability.check.targetsStressed.need': 'every chosen instance',
+  'reliability.metric.rateLimited': 'Requests refused by the rate limit',
+  'reliability.metric.instance.cpuCores': 'CPU cores used: {name} ({instance})',
+  'reliability.metric.instance.memoryPct': 'Memory used, % of limit: {name} ({instance})',
 } as const
 
 export const reliabilityChecksVi = {
@@ -593,4 +602,13 @@ export const reliabilityChecksVi = {
   'reliability.metric.closedByServer': 'Số kết nối bị máy chủ ngắt',
   'reliability.metric.backlogPeakRows': 'Số sự kiện chờ nhiều nhất',
   'reliability.metric.drainSeconds': 'Thời gian gửi hết sự kiện (giây)',
+  'reliability.check.targetsStressed.label': 'Bản dịch vụ bị ép tải đúng mức',
+  'reliability.check.targetsStressed.meaning':
+    'Mọi bản của các dịch vụ đã chọn phải đo được là đã chịu mức ép CPU hoặc bộ nhớ.',
+  'reliability.check.targetsStressed.fail':
+    'Áp lực không tới được mọi bản, nên lần chạy này chưa chứng minh được nhiều.',
+  'reliability.check.targetsStressed.need': 'mọi bản đã chọn',
+  'reliability.metric.rateLimited': 'Request bị giới hạn tốc độ từ chối',
+  'reliability.metric.instance.cpuCores': 'Số nhân CPU đã dùng: {name} ({instance})',
+  'reliability.metric.instance.memoryPct': 'Bộ nhớ đã dùng, % giới hạn: {name} ({instance})',
 } as const
