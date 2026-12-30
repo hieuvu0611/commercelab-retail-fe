@@ -313,4 +313,30 @@ export const reliabilityScenariosVi = {
   'reliability.scenario.slow-clients.step2': 'Gửi request xem hàng bình thường trong 5 giây',
   'reliability.scenario.slow-clients.step3': 'Đếm số kết nối treo bị ngắt trong 15 giây',
   'reliability.scenario.slow-clients.impact': 'Chiếm 100 kết nối trong tối đa 15 giây.',
+  'reliability.scenario.workload-image-burst.name': 'Dồn tải xử lý ảnh ở worker riêng',
+  'reliability.scenario.workload-image-burst.description':
+    'Gửi loạt tác vụ resize ảnh PNG giả lập vào dịch vụ workload-lab tách biệt trong khi khách vẫn xem hàng.',
+  'reliability.scenario.workload-image-burst.why':
+    'Chứng minh tác vụ nặng chạy ở worker riêng không làm chậm hoặc lỗi luồng xem hàng của khách.',
+  'reliability.scenario.workload-image-burst.step1':
+    'Gửi 8 tác vụ resize ảnh PNG vào workload-lab tách biệt',
+  'reliability.scenario.workload-image-burst.step2':
+    'Đồng thời gửi request xem danh mục sản phẩm bình thường',
+  'reliability.scenario.workload-image-burst.step3':
+    'Chờ mọi tác vụ hoàn tất rồi kiểm tra độ trễ và lỗi của luồng xem hàng',
+  'reliability.scenario.workload-image-burst.impact':
+    'Chỉ tiêu thụ CPU và RAM trong deployment workload-lab cô lập (chỉ dev/staging).',
+  'reliability.scenario.workload-queue-backpressure.name': 'Quá tải hàng đợi (backpressure)',
+  'reliability.scenario.workload-queue-backpressure.description':
+    'Đẩy số lượng tác vụ nặng vượt quá sức chứa hàng đợi của workload-lab trong khi khách vẫn xem hàng.',
+  'reliability.scenario.workload-queue-backpressure.why':
+    'Khi hàng đợi đầy, hệ thống phải từ chối rõ ràng bằng mã 503 thay vì sập 500 hoặc kéo chậm cửa hàng.',
+  'reliability.scenario.workload-queue-backpressure.step1':
+    'Gửi nhiều tác vụ tổng hợp dữ liệu hơn dung lượng hàng đợi',
+  'reliability.scenario.workload-queue-backpressure.step2':
+    'Kiểm tra các tác vụ dư trả về 503 thay vì lỗi 500',
+  'reliability.scenario.workload-queue-backpressure.step3':
+    'Chờ hàng đợi xả về 0 trong khi luồng xem hàng vẫn ổn định',
+  'reliability.scenario.workload-queue-backpressure.impact':
+    'Chỉ làm đầy hàng đợi cô lập trong workload-lab (chỉ dev/staging).',
 } as const

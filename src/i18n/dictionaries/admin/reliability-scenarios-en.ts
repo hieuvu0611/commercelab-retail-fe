@@ -342,4 +342,30 @@ export const reliabilityScenariosEn = {
   'reliability.scenario.slow-clients.step3':
     'Count the stalled connections closed within 15 seconds',
   'reliability.scenario.slow-clients.impact': 'Takes 100 connections for up to 15 seconds.',
+  'reliability.scenario.workload-image-burst.name': 'Heavy image worker burst',
+  'reliability.scenario.workload-image-burst.description':
+    'Submits a burst of synthetic PNG resize jobs to the isolated workload lab while customers keep browsing.',
+  'reliability.scenario.workload-image-burst.why':
+    'Proves that heavy image processing in a separate worker does not slow down or break customer browsing.',
+  'reliability.scenario.workload-image-burst.step1':
+    'Send 8 synthetic PNG resize jobs to the isolated workload lab',
+  'reliability.scenario.workload-image-burst.step2':
+    'Send normal catalog browsing requests at the same time',
+  'reliability.scenario.workload-image-burst.step3':
+    'Wait for every job to finish and check browsing latency and errors',
+  'reliability.scenario.workload-image-burst.impact':
+    'Runs CPU and memory work only in the isolated workload-lab deployment (dev/staging only).',
+  'reliability.scenario.workload-queue-backpressure.name': 'Queue overload backpressure',
+  'reliability.scenario.workload-queue-backpressure.description':
+    'Pushes more heavy jobs than the bounded workload-lab queue can hold while customers keep browsing.',
+  'reliability.scenario.workload-queue-backpressure.why':
+    'When a queue fills up, the system must reject extra work clearly with 503 instead of crashing or slowing the shop.',
+  'reliability.scenario.workload-queue-backpressure.step1':
+    'Submit more buffered aggregation jobs than the queue capacity',
+  'reliability.scenario.workload-queue-backpressure.step2':
+    'Check that excess jobs return 503 instead of 500 errors',
+  'reliability.scenario.workload-queue-backpressure.step3':
+    'Wait for the queue to drain to 0 while verifying browsing stays healthy',
+  'reliability.scenario.workload-queue-backpressure.impact':
+    'Saturates only the isolated workload-lab queue (dev/staging only).',
 } as const
