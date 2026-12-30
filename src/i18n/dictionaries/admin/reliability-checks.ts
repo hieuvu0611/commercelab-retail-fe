@@ -310,6 +310,28 @@ export const reliabilityChecksEn = {
   'reliability.metric.rateLimited': 'Requests refused by the rate limit',
   'reliability.metric.instance.cpuCores': 'CPU cores used: {name} ({instance})',
   'reliability.metric.instance.memoryPct': 'Memory used, % of limit: {name} ({instance})',
+  'reliability.check.workloadCompleted.label': 'Heavy jobs completed',
+  'reliability.check.workloadCompleted.meaning':
+    'At least one submitted image job must finish in the isolated worker.',
+  'reliability.check.workloadCompleted.fail': 'No job completed in the workload lab.',
+  'reliability.check.workloadCompleted.need': 'at least 1 job',
+  'reliability.check.backpressureTriggered.label': 'Excess jobs refused with 503',
+  'reliability.check.backpressureTriggered.meaning':
+    'When the bounded queue is full, extra submissions must be rejected cleanly with 503.',
+  'reliability.check.backpressureTriggered.fail':
+    'The queue did not shed load cleanly with 503 responses.',
+  'reliability.check.backpressureTriggered.need': 'at least 1 x 503',
+  'reliability.check.queueDrains.label': 'Queue drained afterwards',
+  'reliability.check.queueDrains.meaning':
+    'Queued and active jobs must return to 0 within 60 seconds after the burst.',
+  'reliability.check.queueDrains.fail': 'Jobs remained stuck in the queue after the burst.',
+  'reliability.check.queueDrains.need': '0 remaining within 60 s',
+  'reliability.metric.workloadCompleted': 'Heavy jobs completed',
+  'reliability.metric.workloadRemaining': 'Jobs still waiting or running',
+  'reliability.metric.labServerErrors': 'Workload-lab 5xx errors',
+  'reliability.metric.submitted': 'Jobs submitted',
+  'reliability.metric.rejected503': 'Jobs refused with 503',
+  'reliability.metric.queueRemaining': 'Queue jobs remaining',
 } as const
 
 export const reliabilityChecksVi = {
@@ -611,4 +633,26 @@ export const reliabilityChecksVi = {
   'reliability.metric.rateLimited': 'Request bị giới hạn tốc độ từ chối',
   'reliability.metric.instance.cpuCores': 'Số nhân CPU đã dùng: {name} ({instance})',
   'reliability.metric.instance.memoryPct': 'Bộ nhớ đã dùng, % giới hạn: {name} ({instance})',
+  'reliability.check.workloadCompleted.label': 'Tác vụ nặng hoàn tất',
+  'reliability.check.workloadCompleted.meaning':
+    'Ít nhất một tác vụ ảnh phải chạy xong ở worker cô lập.',
+  'reliability.check.workloadCompleted.fail': 'Không có tác vụ nào hoàn tất ở workload-lab.',
+  'reliability.check.workloadCompleted.need': 'ít nhất 1 tác vụ',
+  'reliability.check.backpressureTriggered.label': 'Từ chối quá tải bằng 503',
+  'reliability.check.backpressureTriggered.meaning':
+    'Khi hàng đợi đầy, request dư phải bị từ chối rõ ràng bằng mã 503.',
+  'reliability.check.backpressureTriggered.fail':
+    'Hàng đợi không xả tải rõ ràng bằng mã 503.',
+  'reliability.check.backpressureTriggered.need': 'ít nhất 1 lượt 503',
+  'reliability.check.queueDrains.label': 'Hàng đợi xả sạch sau đợt tải',
+  'reliability.check.queueDrains.meaning':
+    'Số tác vụ chờ và đang chạy phải về 0 trong 60 giây sau đợt tải.',
+  'reliability.check.queueDrains.fail': 'Vẫn còn tác vụ kẹt trong hàng đợi sau đợt tải.',
+  'reliability.check.queueDrains.need': 'còn 0 trong 60 giây',
+  'reliability.metric.workloadCompleted': 'Số tác vụ nặng hoàn tất',
+  'reliability.metric.workloadRemaining': 'Số tác vụ còn chờ hoặc đang chạy',
+  'reliability.metric.labServerErrors': 'Số lỗi 5xx ở workload-lab',
+  'reliability.metric.submitted': 'Số tác vụ đã gửi',
+  'reliability.metric.rejected503': 'Số tác vụ bị từ chối 503',
+  'reliability.metric.queueRemaining': 'Số tác vụ còn lại trong hàng đợi',
 } as const
